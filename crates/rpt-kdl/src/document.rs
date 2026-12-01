@@ -8,12 +8,13 @@
 
 use rpt_model::{
     Area, AreaFormat, CommandParameter, ConnectionInfo, CustomFunction, DataDefinition, Database,
-    DbFieldDef, DynamicLovBinding, Embed, FieldDef, FieldKindData, FieldValueType, FormulaField,
-    FormulaSyntax, FormulaVariable, Group, GroupAreaFormat, HierarchicalGroupValue, MultiColumn,
-    PageMargins, ParameterField, ParameterRange, ParameterType, ParameterValue, PrintOptions,
-    RangeBoundType, Report, ReportDefinition, ReportOptions, RunningTotalField, Section,
-    SectionAreaFormatBase, SectionFormat, Sort, SortKind, SpecialField, SqlExpressionField,
-    Subreport, SubreportLink, SummaryField, SummaryInfo, Table, TableLink, TopBottomNSort,
+    DbFieldDef, DiscreteOrRangeKind, DynamicLovBinding, Embed, FieldDef, FieldKindData,
+    FieldValueType, FormulaField, FormulaSyntax, FormulaVariable, Group, GroupAreaFormat,
+    HierarchicalGroupValue, MultiColumn, PageMargins, ParameterField, ParameterRange,
+    ParameterType, ParameterValue, PrintOptions, RangeBoundType, Report, ReportDefinition,
+    ReportOptions, RunningTotalField, Section, SectionAreaFormatBase, SectionFormat, Sort,
+    SortKind, SpecialField, SqlExpressionField, Subreport, SubreportLink, SummaryField,
+    SummaryInfo, Table, TableLink, TopBottomNSort,
 };
 
 use crate::build::{color, int, twips, Node};
@@ -475,6 +476,7 @@ fn parameter_node(n: Node, pf: &ParameterField) -> Node {
     let ParameterField {
         parameter_type,
         value_kind,
+        discrete_or_range_kind,
         prompt_text,
         report_name,
         edit_mask,
@@ -498,6 +500,11 @@ fn parameter_node(n: Node, pf: &ParameterField) -> Node {
     } = pf;
     let mut n = n
         .prop("kind", enums::parameter_value_kind(*value_kind))
+        .prop_if(
+            *discrete_or_range_kind != DiscreteOrRangeKind::default(),
+            "discrete-or-range",
+            enums::discrete_or_range_kind(*discrete_or_range_kind),
+        )
         .prop_if(
             *parameter_type != ParameterType::default(),
             "type",

@@ -428,6 +428,7 @@ fn parameter_details_beyond_the_basics_are_emitted() {
     let mut report = empty_report();
     let mut pf = ParameterField {
         value_kind: ParameterValueKind::StringParameter,
+        discrete_or_range_kind: DiscreteOrRangeKind::RangeValue,
         edit_mask: Some("AAAA".into()),
         report_name: Some("Sub".into()),
         has_current_value: true,
@@ -446,6 +447,10 @@ fn parameter_details_beyond_the_basics_are_emitted() {
     let doc = reparse(&report);
     let param = find(report_node(&doc), "parameter").expect("a parameter node");
     assert_eq!(
+        param.get("discrete-or-range"),
+        Some(&KdlValue::String("range".into()))
+    );
+    assert_eq!(
         param.get("edit-mask"),
         Some(&KdlValue::String("AAAA".into()))
     );
@@ -455,6 +460,43 @@ fn parameter_details_beyond_the_basics_are_emitted() {
     assert_eq!(
         current.entries().first().map(|e| e.value()),
         Some(&KdlValue::String("42".into()))
+    );
+
+    // DiscreteAndRangeValue emits "discrete-and-range"; default DiscreteValue is omitted.
+    let mut both = empty_report();
+    both.data_definition.field_definitions.push(FieldDef {
+        name: "?both".into(),
+        kind: FieldKindData::Parameter(Box::new(ParameterField {
+            value_kind: ParameterValueKind::NumberParameter,
+            discrete_or_range_kind: DiscreteOrRangeKind::DiscreteAndRangeValue,
+            ..Default::default()
+        })),
+        ..Default::default()
+    });
+    both.data_definition.field_definitions.push(FieldDef {
+        name: "?disc".into(),
+        kind: FieldKindData::Parameter(Box::new(ParameterField {
+            value_kind: ParameterValueKind::NumberParameter,
+            ..Default::default()
+        })),
+        ..Default::default()
+    });
+    let both_doc = reparse(&both);
+    let params: Vec<_> = report_node(&both_doc)
+        .children()
+        .expect("report children")
+        .nodes()
+        .iter()
+        .flat_map(|n| n.children().into_iter().flat_map(|d| d.nodes()))
+        .filter(|n| n.name().value() == "parameter")
+        .collect();
+    assert_eq!(
+        params[0].get("discrete-or-range"),
+        Some(&KdlValue::String("discrete-and-range".into()))
+    );
+    assert!(
+        params[1].get("discrete-or-range").is_none(),
+        "default DiscreteValue is omitted"
     );
 }
 

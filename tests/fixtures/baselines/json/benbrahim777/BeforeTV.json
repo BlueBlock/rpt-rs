@@ -2737,6 +2737,7 @@
                   "value": "Date(2002,05,02)"
                 }
               ],
+              "discrete_or_range_kind": "RangeValue",
               "dynamic_lov": null,
               "edit_mask": null,
               "editable_on_panel": true,

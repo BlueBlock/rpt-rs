@@ -9,14 +9,14 @@ use rpt_model::{
     AMPMFormat, Alignment, AreaSectionKind, BooleanOutputType, CalendarType, ChartCategoryPeriod,
     ChartGraphType, ChartGridType, ChartLayoutType, ChartLegendPosition, ChartViewAngle,
     ConnectionInfoKind, CurrencyPosition, CurrencySymbolFormat, DateOrder, DateSystemDefaultType,
-    DateTimeOrder, DayFormat, DayOfWeekEnclosure, DayOfWeekFormat, DayOfWeekPosition, EraFormat,
-    EvaluationConditionType, FieldRefKind, FieldValueType, FormulaSyntax, FormulaVariableScope,
-    HourFormat, HyperlinkType, LineStyle, LovSourceKind, MinuteFormat, MonthFormat, NegativeFormat,
-    PaperOrientation, PaperSize, PaperSource, ParameterDisplayType, ParameterSortOrder,
-    ParameterType, ParameterValueKind, PictureType, PrinterDuplex, RangeBoundType, ReadingOrder,
-    ReportKind, ReportStyle, ResetConditionType, RoundingFormat, SecondFormat, SortDirection,
-    SpecialFieldType, SummaryOperation, TableJoinKind, TableLinkOperator, TextFormat, TimeBase,
-    VerticalAlignment, YearFormat,
+    DateTimeOrder, DayFormat, DayOfWeekEnclosure, DayOfWeekFormat, DayOfWeekPosition,
+    DiscreteOrRangeKind, EraFormat, EvaluationConditionType, FieldRefKind, FieldValueType,
+    FormulaSyntax, FormulaVariableScope, HourFormat, HyperlinkType, LineStyle, LovSourceKind,
+    MinuteFormat, MonthFormat, NegativeFormat, PaperOrientation, PaperSize, PaperSource,
+    ParameterDisplayType, ParameterSortOrder, ParameterType, ParameterValueKind, PictureType,
+    PrinterDuplex, RangeBoundType, ReadingOrder, ReportKind, ReportStyle, ResetConditionType,
+    RoundingFormat, SecondFormat, SortDirection, SpecialFieldType, SummaryOperation, TableJoinKind,
+    TableLinkOperator, TextFormat, TimeBase, VerticalAlignment, YearFormat,
 };
 
 /// A kebab token as a KDL string value.
@@ -752,6 +752,16 @@ pub(crate) fn parameter_sort_order(v: ParameterSortOrder) -> KdlValue {
         ParameterSortOrder::AlphabeticalAscending => tok("alphabetical-ascending"),
         ParameterSortOrder::AlphabeticalDescending => tok("alphabetical-descending"),
         ParameterSortOrder::Other(c) => raw(c),
+    }
+}
+
+/// SDK `CrDiscreteOrRangeKindEnum` — whether a parameter accepts discrete values, ranges, or both.
+pub(crate) fn discrete_or_range_kind(v: DiscreteOrRangeKind) -> KdlValue {
+    match v {
+        DiscreteOrRangeKind::DiscreteValue => tok("discrete"),
+        DiscreteOrRangeKind::RangeValue => tok("range"),
+        DiscreteOrRangeKind::DiscreteAndRangeValue => tok("discrete-and-range"),
+        DiscreteOrRangeKind::Other(c) => raw(c),
     }
 }
 

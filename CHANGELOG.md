@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `ParameterField::discrete_or_range_kind` (`DiscreteOrRangeKind`) is now decoded from the `0x007a`
+  `ParameterRecord` (`allow_discrete_values` / `allow_range_values`) and exported in `json-dump` and
+  KDL (`discrete-or-range`).
+
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

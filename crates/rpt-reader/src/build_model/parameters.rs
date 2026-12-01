@@ -5,7 +5,8 @@ use crate::codec::{Dialect, RecordNode};
 use crate::field_table::table::{Cell, Row};
 use crate::field_table::tables as ft;
 use crate::model::{
-    FieldDef, FieldKindData, FieldValueType, ParameterField, ParameterValue, ParameterValueKind,
+    DiscreteOrRangeKind, FieldDef, FieldKindData, FieldValueType, ParameterField, ParameterValue,
+    ParameterValueKind,
 };
 use crate::records::RecordStream;
 use std::collections::BTreeMap;
@@ -56,6 +57,8 @@ pub(super) struct ParamRecord {
     pub(super) display_type: crate::model::ParameterDisplayType,
     /// SDK `@DefaultValueSortOrder`.
     pub(super) sort_order: crate::model::ParameterSortOrder,
+    /// SDK `DiscreteOrRangeKind`.
+    pub(super) discrete_or_range_kind: DiscreteOrRangeKind,
     /// The raw Crystal value-type code (SDK `FieldValueType`) the record states its stored values
     /// under. Used only to resolve the [`ParameterValueKind`] for a record with no PromptManager
     /// entry, which has no `ValueType` element to read.
@@ -71,6 +74,13 @@ pub(super) fn parse_param_record(node: &RecordNode, logical: &[u8]) -> ParamReco
     // of the stored default; a parameter typed into by hand allows both.
     let dynamic = row.u("dynamic_values") != 0;
     let id = row.text("id");
+    let allow_discrete = row.u("allow_discrete_values") != 0;
+    let allow_range = row.u("allow_range_values") != 0;
+    let discrete_or_range_kind = match (allow_discrete, allow_range) {
+        (false, true) => DiscreteOrRangeKind::RangeValue,
+        (true, true) => DiscreteOrRangeKind::DiscreteAndRangeValue,
+        _ => DiscreteOrRangeKind::DiscreteValue,
+    };
     ParamRecord {
         guid: (!id.is_empty()).then(|| id.to_owned()),
         prompt_text: row.text("prompt_text").to_owned(),
@@ -89,6 +99,7 @@ pub(super) fn parse_param_record(node: &RecordNode, logical: &[u8]) -> ParamReco
             1 => ParameterSortOrder::AlphabeticalAscending,
             _ => ParameterSortOrder::NoSort,
         },
+        discrete_or_range_kind,
         value_type_code: row.u("value_type"),
     }
 }
@@ -123,6 +134,7 @@ pub(super) fn build_orphan_param(rec: &ParamRecord) -> Option<FieldDef> {
     Some(FieldDef {
         kind: FieldKindData::Parameter(Box::new(ParameterField {
             value_kind,
+            discrete_or_range_kind: rec.discrete_or_range_kind,
             parameter_type: crate::model::ParameterType::ReportParameter,
             prompt_text: Some(name.clone()),
             show_on_panel: false,
@@ -402,6 +414,7 @@ pub(super) fn build_parameters(
         out.push(FieldDef {
             kind: FieldKindData::Parameter(Box::new(ParameterField {
                 value_kind,
+                discrete_or_range_kind: rec.map(|r| r.discrete_or_range_kind).unwrap_or_default(),
                 parameter_type,
                 // The stored PromptText, from the `0x007a` detail record. A parameter with no detail
                 // record (an auto-generated command parameter) stores none; the engine synthesizes
@@ -485,10 +498,9 @@ mod tests {
         out
     }
 
-    /// A `0x007a` record with no identity: a number parameter offering no values and stopping
-    /// before its tail — the shape of a parameter used only by a formula, which has no
-    /// PromptManager entry to join to and so is synthesized on its own.
-    fn identity_less_number_record(name: &[u8]) -> (Vec<u8>, RecordNode) {
+    /// The required prefix of a `0x007a` number record up through `edit_mask`, before the optional
+    /// bounds/prompting tail.
+    fn number_record_prefix(name: &[u8]) -> Vec<u8> {
         let mut run = vec![0x00, 0x00]; // parameter index
         run.extend_from_slice(&lp(name)); // prompt text
         run.extend_from_slice(&[0x00, 0x00]); // _u0
@@ -499,6 +511,47 @@ mod tests {
         run.extend_from_slice(&[0x00, 0x00]); // no bounds …
         run.extend_from_slice(&[0u8; 16]); // … and the two doubles that state them
         run.extend_from_slice(&lp(b"")); // edit mask
+        run
+    }
+
+    /// A `0x007a` record with no identity: a number parameter offering no values and stopping
+    /// before its tail — the shape of a parameter used only by a formula, which has no
+    /// PromptManager entry to join to and so is synthesized on its own.
+    fn identity_less_number_record(name: &[u8]) -> (Vec<u8>, RecordNode) {
+        param_record(&number_record_prefix(name))
+    }
+
+    /// A `0x007a` number record extending into the optional tail through `allow_discrete_values`
+    /// and `allow_range_values` (and optionally through `id` so it can join a PromptManager entry).
+    fn param_record_with_discrete_range(
+        name: &[u8],
+        allow_discrete: bool,
+        allow_range: bool,
+        id: Option<&[u8]>,
+    ) -> (Vec<u8>, RecordNode) {
+        let mut run = number_record_prefix(name);
+        run.extend_from_slice(&[0u8; 32]); // date/time/date_time min+max (8 x i32)
+        run.push(0x00); // parameter_type (VarU16: 1 byte, report parameter)
+        run.extend_from_slice(&[0x00, 0x00]); // _u1 (Bool: 2 bytes)
+        run.extend_from_slice(&[0x00, 0x00]); // dynamic_values (Bool: 2 bytes)
+        run.extend_from_slice(&[0x00, 0x00]); // allow_multiple_values (Bool: 2 bytes)
+        run.extend_from_slice(&[0x00, u8::from(allow_discrete)]); // allow_discrete_values (Bool)
+        run.extend_from_slice(&[0x00, u8::from(allow_range)]); // allow_range_values (Bool)
+        if let Some(guid) = id {
+            run.extend_from_slice(&[0x00, 0x00]); // _u4 (Bool)
+            run.extend_from_slice(&[0x00, 0x00]); // _u5 (U16Be)
+            run.extend_from_slice(&[0x00, 0x00]); // _u6 (Bool)
+            run.extend_from_slice(&lp(name)); // name
+            run.extend_from_slice(&[0x00, 0x00]); // _u7 (Bool)
+            run.push(0x00); // _u8 (VarU16)
+            run.extend_from_slice(&[0x00, 0x00]); // default_value_display_type (Bool)
+            run.push(0x00); // default_value_sort_order (VarU16)
+            run.extend_from_slice(&[0x00, 0x00]); // _u9 (Bool)
+                                                  // descriptions count is 0 (value_count = 0), then _u10 (VarU16)
+            run.push(0x00);
+            run.extend_from_slice(&lp(b"")); // field_name
+            run.extend_from_slice(&lp(guid)); // id
+        }
         param_record(&run)
     }
 
@@ -775,5 +828,67 @@ mod tests {
             range: None,
         };
         assert!(d.range.is_none());
+    }
+
+    #[test]
+    fn discrete_or_range_kind_decodes_from_0x007a_flags() {
+        for (allow_discrete, allow_range, expected) in [
+            (true, false, DiscreteOrRangeKind::DiscreteValue),
+            (false, true, DiscreteOrRangeKind::RangeValue),
+            (true, true, DiscreteOrRangeKind::DiscreteAndRangeValue),
+            (false, false, DiscreteOrRangeKind::DiscreteValue),
+        ] {
+            let (logical, node) =
+                param_record_with_discrete_range(b"p", allow_discrete, allow_range, None);
+            let rec = parse_param_record(&node, &logical);
+            assert_eq!(rec.discrete_or_range_kind, expected);
+            let orphan = build_orphan_param(&rec).expect("synthesize");
+            let FieldKindData::Parameter(pf) = &orphan.kind else {
+                panic!("expected parameter");
+            };
+            assert_eq!(pf.discrete_or_range_kind, expected);
+        }
+
+        // Truncated record without the optional tail defaults to DiscreteValue.
+        let (logical, node) = identity_less_number_record(b"trunc");
+        assert_eq!(
+            parse_param_record(&node, &logical).discrete_or_range_kind,
+            DiscreteOrRangeKind::DiscreteValue
+        );
+    }
+
+    #[test]
+    fn build_parameters_propagates_and_defaults_discrete_or_range_kind() {
+        let (logical, node) =
+            param_record_with_discrete_range(b"joined", false, true, Some(b"crobj://{JOINED}"));
+        let rec = parse_param_record(&node, &logical);
+        let mut recs = BTreeMap::new();
+        recs.insert("crobj://{JOINED}".to_owned(), rec);
+
+        let xml = "<CRMetaObjects>\
+            <MetaObject xsi:type=\"CRMetaObject\" id=\"1\">\
+              <ID>crobj://{JOINED}</ID><Desc>joined</Desc><Type>Parameter</Type>\
+              <Object xsi:type=\"Parameter\" id=\"2\"><Name>joined</Name><ValueType>Number</ValueType></Object>\
+            </MetaObject>\
+            <MetaObject xsi:type=\"CRMetaObject\" id=\"3\">\
+              <ID>crobj://{UNJOINED}</ID><Desc>unjoined</Desc><Type>Parameter</Type>\
+              <Object xsi:type=\"Parameter\" id=\"4\"><Name>unjoined</Name><ValueType>String</ValueType></Object>\
+            </MetaObject>\
+            </CRMetaObjects>";
+        let fields = build_parameters(xml, &recs, &BTreeMap::new());
+        let FieldKindData::Parameter(joined) = &fields[0].kind else {
+            panic!("expected parameter");
+        };
+        let FieldKindData::Parameter(unjoined) = &fields[1].kind else {
+            panic!("expected parameter");
+        };
+        assert_eq!(
+            joined.discrete_or_range_kind,
+            DiscreteOrRangeKind::RangeValue
+        );
+        assert_eq!(
+            unjoined.discrete_or_range_kind,
+            DiscreteOrRangeKind::DiscreteValue
+        );
     }
 }

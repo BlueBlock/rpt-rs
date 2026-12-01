@@ -434,6 +434,7 @@
                   "value": "AIR"
                 }
               ],
+              "discrete_or_range_kind": "DiscreteValue",
               "dynamic_lov": null,
               "edit_mask": null,
               "editable_on_panel": false,
@@ -481,6 +482,7 @@
                   "value": "EMEA"
                 }
               ],
+              "discrete_or_range_kind": "DiscreteValue",
               "dynamic_lov": null,
               "edit_mask": null,
               "editable_on_panel": false,
@@ -517,6 +519,7 @@
               "default_value_display_type": "DescriptionAndValue",
               "default_value_sort_order": "NoSort",
               "default_values": [],
+              "discrete_or_range_kind": "RangeValue",
               "dynamic_lov": null,
               "edit_mask": null,
               "editable_on_panel": false,

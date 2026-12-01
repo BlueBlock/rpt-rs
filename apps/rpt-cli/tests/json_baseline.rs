@@ -301,9 +301,6 @@ const DERIVED_KEYS: &[&str] = &[
     "line_style",
     "line_color",
     "fill_color",
-    // A parameter's `DiscreteOrRangeKind`, once inferred from whether a decoded value was a range;
-    // its stored `0x007a` byte is unlocated.
-    "discrete_or_range_kind",
 ];
 
 /// The document's contract: valid JSON, the `model` section, and **nothing derived**. A dump that

@@ -324,6 +324,9 @@ pub struct ParameterField {
     pub parameter_type: ParameterType,
     /// SDK `ParameterValueRangeKind` — the parameter's value type (string/number/currency/…).
     pub value_kind: ParameterValueKind,
+    /// SDK `DiscreteOrRangeKind` — whether the parameter accepts discrete values, range values,
+    /// or both (decoded from `0x007a` `allow_discrete_values` and `allow_range_values`).
+    pub discrete_or_range_kind: super::enums::DiscreteOrRangeKind,
     /// SDK `PromptText` — the text shown to the user when prompting for a value.
     pub prompt_text: Option<String>,
     /// The name of the (sub)report that declares this parameter, when it differs from the current one.
