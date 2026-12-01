@@ -86,15 +86,15 @@ pub(super) fn demote_orphan_headings(areas: &mut [Area]) {
 }
 
 /// Resolve the opener kinds that can only be told apart once the object's name is known: `0xae`
-/// is picture/chart/blob-field. A chart is identified by its name appearing in a `0xb4 CHART_BINDING`
-/// block (`chart_names`) — the engine auto-names charts `Graph…`, but a user-renamed chart carries no
-/// such prefix, so the binding block is the authoritative signal (the `Graph…` prefix is kept only as
-/// a defensive fallback). Static pictures are named `Picture…`; blob fields bind to their database
-/// field name. Line-vs-box is already resolved at the `0xec` border record via its byte-25 shape type
-/// (see [`super::DrawingShapeKind`]).
+/// is picture/chart/map/blob-field. Charts (`chart_names`) and maps (`map_names`) are identified
+/// authoritatively by their names appearing in a `0xb4 CHART_OBJECT` / `0xb6 MAP_OBJECT` binding
+/// block (the `Graph…` prefix is kept only as a defensive fallback for charts). Static pictures are
+/// named `Picture…`; blob fields bind to their database field name. Line-vs-box is already resolved
+/// at the `0xec` border record via its byte-25 shape type (see [`super::DrawingShapeKind`]).
 pub(super) fn reclassify_picture_openers(
     areas: &mut [Area],
     chart_names: &std::collections::HashSet<String>,
+    map_names: &std::collections::HashSet<String>,
 ) {
     for obj in area_objects_mut(areas) {
         match &obj.kind {
@@ -103,9 +103,12 @@ pub(super) fn reclassify_picture_openers(
             {
                 obj.kind = ReportObjectKind::Chart(Box::default());
             }
+            ReportObjectKind::Picture(_) if map_names.contains(&obj.name) => {
+                obj.kind = ReportObjectKind::Map(crate::model::MapObject::default());
+            }
             ReportObjectKind::Picture(_) if !obj.name.starts_with("Picture") => {
-                // Fallback: a picture that is neither a chart nor a static image but had no `0xb1`
-                // wrapper to supply the bound field reference (so its data source stays empty).
+                // Fallback: a picture that is neither a chart, map, nor a static image but had no
+                // `0xb1` wrapper to supply the bound field reference (so its data source stays empty).
                 obj.kind = ReportObjectKind::BlobField(crate::model::BlobFieldObject::default());
             }
             _ => {}

@@ -537,13 +537,14 @@ impl RecordTag {
             // labels, not decoded semantics — they exist so a report using one of these features shows
             // an identified type instead of raw hex.
             //
-            // Maps:
+            // Maps (structural block decoded; trailing property/layer bytes kept as Skip pending more samples):
             0x00b6 => Some("MapObject"),
-            0x00b7 => Some("MapObjectData"),
+            0x00b7 => Some("MapObjectEnd"),
             0x0119 => Some("MapDefinition"),
-            0x011a => Some("MapDefinitionData"),
-            0x011b => Some("MapDefinitionEnd"),
+            0x011a => Some("MapDefinitionEnd"),
+            0x011b => Some("MapDefinitionProperties"),
             0x012a => Some("MapLayerDefinition"),
+            // Unencountered Map family members (roles assumed from surrounding numbering):
             0x012b => Some("MapLayerData"),
             0x012c => Some("MapLayerStyle"),
             0x012d => Some("MapLayerBinding"),

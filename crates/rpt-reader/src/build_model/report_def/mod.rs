@@ -27,12 +27,13 @@ mod conditions;
 mod crosstab;
 pub(super) mod data_source;
 mod formats;
+mod map;
 mod objects;
 mod sections;
 mod summary;
 mod walk;
 
-use bindings::{attach_grid_bindings, collect_chart_object_names};
+use bindings::{attach_grid_bindings, collect_chart_object_names, collect_map_object_names};
 use formats::is_field_format_wrapper;
 use objects::{demote_orphan_headings, reclassify_picture_openers};
 use sections::sort_areas_canonical;
@@ -221,7 +222,11 @@ pub(super) fn build_report_definition(
     }
     let mut areas = walk.into_areas();
     demote_orphan_headings(&mut areas);
-    reclassify_picture_openers(&mut areas, &collect_chart_object_names(tree, logical));
+    reclassify_picture_openers(
+        &mut areas,
+        &collect_chart_object_names(tree, logical),
+        &collect_map_object_names(tree, logical),
+    );
     attach_grid_bindings(tree, logical, &mut areas, groups, field_types);
     sort_areas_canonical(&mut areas);
     let (kind, style) = report_kind_and_style(tree, logical);

@@ -63,8 +63,9 @@ pub enum ReportObjectKind {
     /// SDK: `IOlapGridObject` — an OLAP grid. Typed marker; opener rtype not yet identified, so it
     /// is not yet produced by the decoder.
     OlapGrid,
-    /// SDK: `IMapObject` — a geographic map. Typed marker; opener rtype not yet identified.
-    Map,
+    /// SDK: `IMapObject` — a geographic map, carrying its decoded geographic field, analytic
+    /// data/category bindings, layout type, and map title.
+    Map(MapObject),
     /// SDK: `IFlashObject` — an embedded Flash/Xcelsius object. Typed marker; opener rtype not yet
     /// identified.
     Flash,
@@ -505,6 +506,30 @@ pub struct ChartObject {
     /// The chart's decoded type + titles + analytic data-value label. Not exported; a pure stored-fact
     /// decode for the model and future rendering.
     pub definition: ChartDefinition,
+}
+
+/// SDK: `IMapObject` — a geographic map object and its analytic data bindings.
+///
+/// The map's layout opener (`0x00ae` under `0x00b3`) carries its name and placement; its sibling
+/// `0x00b6 MapObject` block in the binding region provides the `0x0119` geographic field,
+/// `0x007f`/`0x007e` data summary reference(s), `0x00e5` category binding(s), `0x011c` analytic
+/// layout type, and `0x011b` map title.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct MapObject {
+    /// Geographic field bound to map regions (from `0x0119 MapDefinition`, raw engine reference
+    /// such as `Customer.Region`).
+    pub geographic_field: String,
+    /// Field references bound to the map's value/data series (from `0x007f`/`0x007e` inside the
+    /// `0x00b6` block), each a raw engine reference (`Table.field` or `@name`).
+    pub data_refs: Vec<String>,
+    /// Field references bound to the map's "on change of" category grouping (from `0x00e5` grid
+    /// groups inside the `0x00b6` block).
+    pub category_refs: Vec<String>,
+    /// The map's analytic layout type (from `0x011c ChartAnalyticHeader`).
+    pub layout_type: super::enums::ChartLayoutType,
+    /// Map title stored in `0x011b MapDefinitionProperties`.
+    pub title: String,
 }
 
 /// SDK: `ICrossTabObject` — the row/column dimension field bindings of a cross-tab grid.

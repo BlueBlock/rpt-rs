@@ -145,6 +145,8 @@ pub fn summarize(node: &Node, dialect: Dialect) -> Option<RecordSummary> {
         // Read through the record type's own field table.
         GROUP_AREA_FORMAT => Some(group_area(&row(u, &ft::GROUP_AREA_FORMAT))),
         SUMMARY_FIELD_DEFINITION => summary(&row(u, &ft::SUMMARY_FIELD_DEFINITION)),
+        MAP_DEFINITION => map_definition(&row(u, &ft::MAP_DEFINITION)),
+        MAP_DEFINITION_PROPERTIES => map_properties(&row(u, &ft::MAP_DEFINITION_PROPERTIES)),
         FIELD_OBJECT => special_field(&row(u, &ft::FIELD_OBJECT)),
         CROSSTAB_CUSTOM_MEMBERS => Some(custom_members(&row(u, &ft::CROSSTAB_CUSTOM_MEMBERS))),
         // Read by hand from the first run, until each type has a field table of its own.
@@ -272,6 +274,24 @@ fn summary(row: &Row) -> Option<RecordSummary> {
         fields.push(("IsPercentageSummary", "true".to_string()));
     }
     Some(RecordSummary::new(fields))
+}
+
+/// Summarize a `0x0119 MapDefinition` record: its bound geographic field reference.
+fn map_definition(row: &Row) -> Option<RecordSummary> {
+    let field = row.get("geographic_field").and_then(Cell::text)?;
+    Some(RecordSummary::new(vec![(
+        "GeographicField",
+        field.to_owned(),
+    )]))
+}
+
+/// Summarize a `0x011b MapDefinitionProperties` record: its stored map title when non-empty.
+fn map_properties(row: &Row) -> Option<RecordSummary> {
+    let title = row.get("title").and_then(Cell::text)?;
+    if title.is_empty() {
+        return None;
+    }
+    Some(RecordSummary::new(vec![("Title", title.to_owned())]))
 }
 
 /// Summarize a page-setup DEVMODE (`0x07`): the four printer members the SDK exposes. Members the
@@ -571,5 +591,32 @@ mod tests {
             .unwrap()
             .one_line();
         assert_eq!(line, "MemberCount=0");
+    }
+
+    /// Map definition and properties records summarize geographic field and title.
+    #[test]
+    fn map_definition_and_properties_summarize_fields() {
+        let mut def_run = vec![0x00, 0x00, 0x00, 0x10];
+        def_run.extend_from_slice(b"Customer.Region\0");
+        def_run.extend_from_slice(&[0x00, 0x00, 0x01]);
+        assert_eq!(
+            summarize(&unknown(MAP_DEFINITION, def_run), Dialect::Contents)
+                .unwrap()
+                .one_line(),
+            "GeographicField=Customer.Region"
+        );
+
+        let mut prop_run = vec![0x00, 0x00, 0x00, 0x00, 0x00, 0x0a];
+        prop_run.extend_from_slice(b"USA Sales\0");
+        prop_run.extend_from_slice(&[0u8; 17]);
+        assert_eq!(
+            summarize(
+                &unknown(MAP_DEFINITION_PROPERTIES, prop_run),
+                Dialect::Contents
+            )
+            .unwrap()
+            .one_line(),
+            "Title=USA Sales"
+        );
     }
 }

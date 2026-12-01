@@ -9,7 +9,7 @@ use kdl::KdlValue;
 use rpt_model::{
     Alignment, Border, BoxShape, ChartDefinition, ChartGraphType, ChartLegendPosition, ChartObject,
     CommonFieldFormat, CrossTabDimension, CrossTabGridOptions, CrossTabObject, DrawingShape,
-    FieldHeadingObject, FieldObject, FieldRefKind, FieldValueType, Hyperlink, LineShape,
+    FieldHeadingObject, FieldObject, FieldRefKind, FieldValueType, Hyperlink, LineShape, MapObject,
     ObjectFormat, Paragraph, PictureObject, ReadingOrder, Rect, ReportObject, ReportObjectKind,
     SubreportObject, TextObject, TextRotationAngle, Twips, VerticalAlignment,
 };
@@ -42,7 +42,7 @@ pub(crate) fn object_node(obj: &ReportObject) -> Node {
         ReportObjectKind::Chart(c) => chart_node(name, bounds, c),
         ReportObjectKind::CrossTab(ct) => crosstab_node(name, bounds, ct),
         ReportObjectKind::OlapGrid => marker_node(name, bounds, "olap-grid"),
-        ReportObjectKind::Map => marker_node(name, bounds, "map"),
+        ReportObjectKind::Map(m) => map_node(name, bounds, m),
         ReportObjectKind::Flash => marker_node(name, bounds, "flash"),
         ReportObjectKind::Deferred(code) => {
             xywh(Node::new("raw").arg(name.as_str()), bounds).prop("kind", int(*code))
@@ -382,6 +382,30 @@ fn chart_node(name: &str, bounds: &Rect, c: &ChartObject) -> Node {
             series_colors
                 .iter()
                 .map(|c| Node::new("series-color").arg(color(*c))),
+        )
+}
+
+fn map_node(name: &str, bounds: &Rect, m: &MapObject) -> Node {
+    let MapObject {
+        geographic_field,
+        data_refs,
+        category_refs,
+        layout_type,
+        title,
+    } = m;
+    xywh(Node::new("map").arg(name), bounds)
+        .prop_if(
+            *layout_type != rpt_model::ChartLayoutType::default(),
+            "layout-type",
+            enums::chart_layout_type(*layout_type),
+        )
+        .str_if("geographic-field", geographic_field)
+        .str_if("title", title)
+        .children(data_refs.iter().map(|r| Node::new("data").arg(r.as_str())))
+        .children(
+            category_refs
+                .iter()
+                .map(|r| Node::new("category").arg(r.as_str())),
         )
 }
 

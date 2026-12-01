@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- Geographic map records (`0x00b6`/`0x00b7` `MapObject`/`MapObjectEnd`, `0x0119`/`0x011a` `MapDefinition`/`MapDefinitionEnd`,
+  `0x011b` `MapDefinitionProperties`, `0x012a` `MapLayerDefinition`) are now tabled and decoded into
+  `ReportObjectKind::Map(MapObject)` (capturing the geographic field, analytic data/category bindings, layout type, and
+  map title) and exported in KDL as `map`; layout map objects named in a `0x00b6` block now classify as `Map` instead
+  of falling back to `BlobField`.
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

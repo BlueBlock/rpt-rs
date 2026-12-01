@@ -646,3 +646,56 @@ fn document_and_string_agree() {
     let doc = rpt_kdl::to_document(&report);
     assert_eq!(doc.to_string(), rpt_kdl::to_kdl_string(&report));
 }
+
+#[test]
+fn map_object_is_emitted() {
+    let mut report = empty_report();
+    let mut section = Section::default();
+    section.objects.push(ReportObject {
+        name: "Map2".into(),
+        bounds: Rect {
+            left: Twips(1200),
+            top: Twips(0),
+            width: Twips(8640),
+            height: Twips(4320),
+        },
+        kind: ReportObjectKind::Map(MapObject {
+            geographic_field: "Customer.Region".into(),
+            data_refs: vec!["Orders.Order Amount".into()],
+            category_refs: vec!["Customer.Region".into()],
+            layout_type: ChartLayoutType::Detail,
+            title: "Order Distribution for USA".into(),
+        }),
+        ..Default::default()
+    });
+    report.report_definition.areas.push(Area {
+        sections: vec![section],
+        ..Default::default()
+    });
+
+    let doc = reparse(&report);
+    let map = find(report_node(&doc), "map").expect("a map node");
+    assert_eq!(
+        map.get("geographic-field"),
+        Some(&KdlValue::String("Customer.Region".into()))
+    );
+    assert_eq!(
+        map.get("title"),
+        Some(&KdlValue::String("Order Distribution for USA".into()))
+    );
+    assert_eq!(
+        map.get("layout-type"),
+        Some(&KdlValue::String("detail".into()))
+    );
+    let children = map.children().expect("map children").nodes();
+    assert_eq!(children[0].name().value(), "data");
+    assert_eq!(
+        children[0].entries()[0].value(),
+        &KdlValue::String("Orders.Order Amount".into())
+    );
+    assert_eq!(children[1].name().value(), "category");
+    assert_eq!(
+        children[1].entries()[0].value(),
+        &KdlValue::String("Customer.Region".into())
+    );
+}

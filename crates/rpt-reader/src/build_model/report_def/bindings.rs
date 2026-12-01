@@ -4,6 +4,7 @@
 
 use super::chart::ChartAttach;
 use super::crosstab::CrossTabAttach;
+use super::map::MapAttach;
 use crate::build_model::record_values::is_field_ref;
 use crate::build_model::row_of;
 use crate::build_model::tree_search::flatten;
@@ -27,11 +28,13 @@ pub(super) fn attach_grid_bindings(
     let bindings = collect_grid_bindings(tree, logical);
     let mut charts = ChartAttach::new(tree, logical, groups, field_types);
     let mut crosstabs = CrossTabAttach::new(tree, logical);
+    let mut maps = MapAttach::new(tree, logical);
     for obj in area_objects_mut(areas) {
         let refs = bindings.get(&obj.name);
         match &mut obj.kind {
             ReportObjectKind::Chart(c) => charts.attach(&obj.name, c, refs),
             ReportObjectKind::CrossTab(c) => crosstabs.attach(&obj.name, c, refs),
+            ReportObjectKind::Map(m) => maps.attach(&obj.name, m, refs),
             _ => {}
         }
     }
@@ -62,16 +65,29 @@ pub(super) fn collect_grid_bindings(
     // A chart binds a field in one of two roles the engine counts differently: a data ("show value")
     // field versus a category / cross-tab dimension (a grid group). Only field-shaped references are
     // kept; each role also captures its per-binding metadata (data → operation, category → period).
-    // A chart owns a data ("show value") role; a cross-tab owns only categories. Track which opener
-    // set the current scope so a `SUMMARY_FIELD_WRAPPER` record is only read inside a chart block.
+    // A chart or map owns a data ("show value") role; a cross-tab owns only categories. Track
+    // which opener set the current scope so a `SUMMARY_FIELD_WRAPPER` record is read inside chart
+    // and map blocks, while chart-specific `category_period` only attaches to charts.
+    let mut has_data_role = false;
     let mut is_chart = false;
-    for (current, node) in binding_scopes(tree, logical, &[CHART_OBJECT, CROSSTAB_WRAPPER]) {
+    for (current, node) in
+        binding_scopes(tree, logical, &[CHART_OBJECT, CROSSTAB_WRAPPER, MAP_OBJECT])
+    {
         match node.rtype {
-            CHART_OBJECT => is_chart = true,
-            CROSSTAB_WRAPPER => is_chart = false,
-            // A chart's data field: the summary the `0x7f` wrapper contains names it. Only inside a
-            // chart block.
-            SUMMARY_FIELD_WRAPPER if is_chart && current.is_some() => {
+            CHART_OBJECT => {
+                has_data_role = true;
+                is_chart = true;
+            }
+            MAP_OBJECT => {
+                has_data_role = true;
+                is_chart = false;
+            }
+            CROSSTAB_WRAPPER => {
+                has_data_role = false;
+                is_chart = false;
+            }
+            // A chart's or map's data field: the summary the `0x7f` wrapper contains names it.
+            SUMMARY_FIELD_WRAPPER if has_data_role && current.is_some() => {
                 let summary = node
                     .children
                     .iter()
@@ -252,6 +268,23 @@ pub(super) fn binding_scopes<'a>(
         })
 }
 
+/// Collect the object names declared inside binding blocks opening with `opener`.
+fn collect_bound_object_names(
+    tree: &[RecordNode],
+    logical: &[u8],
+    opener: u16,
+) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    for node in flatten(tree) {
+        if node.rtype == opener {
+            if let Some(name) = descendant_object_name(node, logical) {
+                out.insert(name);
+            }
+        }
+    }
+    out
+}
+
 /// The set of object names that own a chart (each is nested in a `0xb4 CHART_OBJECT` block). This is
 /// the authoritative signal that a layout picture opener is a chart — the engine auto-names charts
 /// `Graph…`, but a user-renamed chart (e.g. `Chart1`) has no such prefix, so a name-based test alone
@@ -261,15 +294,15 @@ pub(super) fn collect_chart_object_names(
     tree: &[RecordNode],
     logical: &[u8],
 ) -> std::collections::HashSet<String> {
-    let mut out = std::collections::HashSet::new();
-    for node in flatten(tree) {
-        if node.rtype == CHART_OBJECT {
-            if let Some(name) = descendant_object_name(node, logical) {
-                out.insert(name);
-            }
-        }
-    }
-    out
+    collect_bound_object_names(tree, logical, CHART_OBJECT)
+}
+
+/// The set of object names that own a geographic map (each nested in a `0xb6 MAP_OBJECT` block).
+pub(super) fn collect_map_object_names(
+    tree: &[RecordNode],
+    logical: &[u8],
+) -> std::collections::HashSet<String> {
+    collect_bound_object_names(tree, logical, MAP_OBJECT)
 }
 
 /// The object name nested in a chart/cross-tab wrapper: the name field of the first `OBJECT_NAME`

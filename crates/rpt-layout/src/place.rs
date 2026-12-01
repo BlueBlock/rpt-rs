@@ -83,7 +83,7 @@ fn unsupported_kind_name(kind: &ReportObjectKind) -> Option<&'static str> {
     match kind {
         K::FieldHeading(_) => Some("FieldHeading"),
         K::OlapGrid => Some("OlapGrid"),
-        K::Map => Some("Map"),
+        K::Map(_) => Some("Map"),
         K::Flash => Some("Flash"),
         K::Deferred(_) => Some("Deferred"),
         K::Unknown => Some("Unknown"),

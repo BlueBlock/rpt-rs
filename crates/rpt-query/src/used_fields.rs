@@ -156,6 +156,14 @@ fn collect_object(obj: &ReportObject, used: &mut HashSet<String>) {
                 add_field_ref(used, f);
             }
         }
+        ReportObjectKind::Map(m) => {
+            if !m.geographic_field.is_empty() {
+                add_field_ref(used, &m.geographic_field);
+            }
+            for f in m.data_refs.iter().chain(&m.category_refs) {
+                add_field_ref(used, f);
+            }
+        }
         _ => {}
     }
     for (_, b) in &obj.format.condition_formulas {
@@ -236,6 +244,14 @@ fn live_formulas(r: &Report) -> HashSet<String> {
                     }
                     ReportObjectKind::CrossTab(c) => {
                         for f in &c.field_refs {
+                            mention_token(f, &mut mentioned);
+                        }
+                    }
+                    ReportObjectKind::Map(m) => {
+                        if !m.geographic_field.is_empty() {
+                            mention_token(&m.geographic_field, &mut mentioned);
+                        }
+                        for f in m.data_refs.iter().chain(&m.category_refs) {
                             mention_token(f, &mut mentioned);
                         }
                     }

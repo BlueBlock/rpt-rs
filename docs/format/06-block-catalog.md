@@ -443,6 +443,20 @@ format, auto-range, auto-scale, division method and count), ten text-element fon
 weight/slant styles — and, for the pie/doughnut and 3-D families, the conditional fields only they carry (the viewing
 angle among them). A per-element *point size* is not in this record, or anywhere else in `Contents`.
 
+### `0x00b6` — MapObject
+
+Opens a geographic map's binding block, closed by `0x00b7` MapObjectEnd. Its header layout mirrors `0x00b4`
+ChartObject: one nested `0x00b3` ChartAnalyticObject (whose nested `0x00ae` graphic base nests the `0x009e` ObjectName)
+followed by its render extent as a `TwipSize` (width then height, each a narrowing twip). Inside the block:
+
+- `0x0119` MapDefinition carries the bound geographic field (`FieldRef`), closed by `0x011a` MapDefinitionEnd.
+- `0x011c` ChartAnalyticHeader, `0x0126` ChartDataLayout, `0x007f`/`0x007e` SummaryFieldDefinition (the "show value"
+  data summary), and `0x00e5` grid `Group` (`@Detail Value Grid #N Order`, the "on change of" category binding) reuse
+  the same analytic binding layout as charts.
+- `0x011b` MapDefinitionProperties carries a 2-byte prefix, the length-prefixed map title, and 17 trailing bytes whose
+  individual flags remain `Skip` pending additional map samples.
+- `0x012a` MapLayerDefinition carries 14 layer-configuration bytes preserved as `Skip` pending additional map samples.
+
 ### `0x00b8` — CrossTabObject
 
 Opens a cross-tab object, wrapped by a `0x00b9` record that starts the cross-tab binding block. The `0x009e` name is

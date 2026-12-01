@@ -111,6 +111,12 @@ numbers! {
     CHART_DATA_VALUE,
     /// v2 chart-definition/styling record (type + titles).
     CHART_DEFINITION2,
+    /// Opens a map object's binding block; mirrors `CHART_OBJECT` (`0x00b4`).
+    MAP_OBJECT,
+    /// Map definition: bound geographic `FieldRef`.
+    MAP_DEFINITION,
+    /// Map definition properties: map title and trailing map flags.
+    MAP_DEFINITION_PROPERTIES,
     /// An object's Name + Width/Height.
     OBJECT_NAME,
     /// An object's Left/Top (u16 twips).

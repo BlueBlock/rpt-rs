@@ -2218,8 +2218,16 @@
                     "vertical_alignment": "Top"
                   },
                   "kind": {
-                    "BlobField": {
-                      "data_source": ""
+                    "Map": {
+                      "category_refs": [
+                        "Customer.Region"
+                      ],
+                      "data_refs": [
+                        "Orders.Order Amount"
+                      ],
+                      "geographic_field": "Customer.Region",
+                      "layout_type": "Detail",
+                      "title": "Order Distribution for USA"
                     }
                   },
                   "name": "Map2",
