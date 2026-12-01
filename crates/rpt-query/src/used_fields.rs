@@ -115,8 +115,11 @@ fn collect(r: &Report, live: &HashSet<String>, used: &mut HashSet<String>) {
     }
 
     // Placed objects (display fields, embedded text fields, chart/cross-tab bindings) and every
-    // object/section conditional-format formula.
+    // object/section/area conditional-format formula.
     for area in &r.report_definition.areas {
+        for (_, b) in &area.condition_formulas {
+            add_body_fields(used, b);
+        }
         for sec in &area.sections {
             for (_, b) in &sec.condition_formulas {
                 add_body_fields(used, b);
@@ -217,6 +220,9 @@ fn live_formulas(r: &Report) -> HashSet<String> {
     };
 
     for area in &r.report_definition.areas {
+        for (_, body) in &area.condition_formulas {
+            mention_body(body, &mut mentioned);
+        }
         for sec in &area.sections {
             for (_, body) in &sec.condition_formulas {
                 mention_body(body, &mut mentioned);

@@ -56,6 +56,9 @@ pub struct Area {
     pub format: AreaFormat,
     /// The sections that make up this area (usually one; groups repeat per instance).
     pub sections: Vec<Section>,
+    /// Conditional-format formulas attached to this area, as `(reserved formula name, formula text)`
+    /// pairs in record order (e.g. `("New_Page_Before", "Not OnFirstRecord")`).
+    pub condition_formulas: Vec<(String, String)>,
 }
 
 /// SDK: `ISection`.

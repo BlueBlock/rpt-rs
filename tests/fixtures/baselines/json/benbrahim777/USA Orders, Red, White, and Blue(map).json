@@ -669,6 +669,7 @@
     "report_definition": {
       "areas": [
         {
+          "condition_formulas": [],
           "format": {
             "base": {
               "keep_together": false,
@@ -931,6 +932,7 @@
           ]
         },
         {
+          "condition_formulas": [],
           "format": {
             "base": {
               "keep_together": true,
@@ -1206,6 +1208,7 @@
           ]
         },
         {
+          "condition_formulas": [],
           "format": {
             "base": {
               "keep_together": false,
@@ -1254,6 +1257,7 @@
           ]
         },
         {
+          "condition_formulas": [],
           "format": {
             "base": {
               "keep_together": false,
@@ -1776,6 +1780,7 @@
           ]
         },
         {
+          "condition_formulas": [],
           "format": {
             "base": {
               "keep_together": false,
@@ -2139,6 +2144,7 @@
           ]
         },
         {
+          "condition_formulas": [],
           "format": {
             "base": {
               "keep_together": false,
@@ -2520,6 +2526,7 @@
           ]
         },
         {
+          "condition_formulas": [],
           "format": {
             "base": {
               "keep_together": true,

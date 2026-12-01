@@ -149,6 +149,7 @@ impl<'a> RdWalk<'a> {
                 // overwrite the real Detail area's (or its section's) format.
             }
             RdRecord::AreaSectionFormat => self.apply_area_section_format(node),
+            RdRecord::SectionCondition if self.in_aux_area => {}
             RdRecord::SectionCondition => self.apply_section_conditions(node),
 
             RdRecord::Other => {}
@@ -631,12 +632,37 @@ impl<'a> RdWalk<'a> {
         }
     }
 
-    /// `0xff` — the current section's conditional-format formulas.
+    /// `0xff` — conditional-format formulas for the current section or area, determined by the
+    /// nested `0xfe` format record's `is_section` flag.
     fn apply_section_conditions(&mut self, node: &RecordNode) {
         let row = self.row(&ft::SECTION_FORMAT_WRAPPER, node);
         let resolved = resolve_conditions(&condition_slots(&row), &self.conditions);
-        if let Some(sec) = current_section(&mut self.areas) {
-            sec.condition_formulas.extend(resolved);
+        if resolved.is_empty() {
+            return;
+        }
+        let is_section = node
+            .children
+            .iter()
+            .find(|c| c.rtype == crate::records::rtype::AREA_SECTION_FORMAT)
+            .map(|c| is_section_format(&self.row(&ft::AREA_SECTION_FORMAT, c)));
+        match is_section {
+            Some(true) => {
+                if let Some(sec) = current_section(&mut self.areas) {
+                    sec.condition_formulas.extend(resolved);
+                }
+            }
+            Some(false) => {
+                if let Some(area) = self.areas.last_mut() {
+                    area.condition_formulas.extend(resolved);
+                }
+            }
+            None => {
+                if let Some(sec) = current_section(&mut self.areas) {
+                    sec.condition_formulas.extend(resolved);
+                } else if let Some(area) = self.areas.last_mut() {
+                    area.condition_formulas.extend(resolved);
+                }
+            }
         }
     }
 }
@@ -1002,5 +1028,63 @@ mod tests {
         let areas = walk(&s.logical, &[&first, &marker, &marked, &second, &unmarked]);
         assert_eq!(areas[0].sections[0].kind, AreaSectionKind::GroupFooter);
         assert_eq!(areas[1].sections[0].kind, AreaSectionKind::PageHeader);
+    }
+
+    /// A `0x00ff` `SectionConditionFormat` wrapping an area-level `0x00fe` (`is_section == 0`)
+    /// attaches to the owning `Area`'s `condition_formulas`, while a section-level wrapper
+    /// (`is_section == 1`) attaches to the `Section`.
+    #[test]
+    fn section_condition_format_routes_between_area_and_section() {
+        let mut s = Stream::default();
+        let gh_area = s.area("GroupHeaderArea1");
+        let wrap_new_page = |s: &mut Stream, is_section: bool, index: u16| {
+            s.nested(
+                SECTION_FORMAT_WRAPPER,
+                AREA_SECTION_FORMAT,
+                move |e| {
+                    e.narrowing(1, 0); // area kind
+                    e.i16_be(0); // is header
+                    e.i16_be(i16::from(is_section));
+                    e.i16_be(1); // visible
+                },
+                move |e| {
+                    // FieldRef empty helper (unset index = 0xffff).
+                    let empty_ref = |e: &mut Encoder| {
+                        e.string(b"");
+                        e.narrowing(1, 0);
+                        e.u16_be(0xffff);
+                    };
+                    empty_ref(e); // visibility_formula
+                    empty_ref(e); // show_area_formula
+                    e.string(b"@New_Page_Before");
+                    e.narrowing(1, 1);
+                    e.u16_be(index);
+                    for _ in 0..7 {
+                        empty_ref(e);
+                    }
+                },
+            )
+        };
+        let area_cond = wrap_new_page(&mut s, false, 0);
+        let gh_sec = s.section(320);
+        let sec_cond = wrap_new_page(&mut s, true, 1);
+
+        let mut w = RdWalk::new(&[], &s.logical, &[]);
+        w.conditions
+            .insert(0, ("New_Page_Before".into(), "Not OnFirstRecord".into()));
+        w.conditions
+            .insert(1, ("New_Page_Before".into(), "{t.flag}".into()));
+        for node in [&gh_area, &area_cond, &gh_sec, &sec_cond] {
+            w.feed(node);
+        }
+        let areas = w.into_areas();
+        assert_eq!(
+            areas[0].condition_formulas,
+            vec![("New_Page_Before".into(), "Not OnFirstRecord".into())]
+        );
+        assert_eq!(
+            areas[0].sections[0].condition_formulas,
+            vec![("New_Page_Before".into(), "{t.flag}".into())]
+        );
     }
 }

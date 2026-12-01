@@ -115,6 +115,10 @@ pub struct ResolveState {
     pub page_number: i64,
     pub total_pages: i64,
     pub record_number: i64,
+    /// Whether the current record is the dataset's first or last detail record (`OnFirstRecord` /
+    /// `OnLastRecord`).
+    pub on_first_record: bool,
+    pub on_last_record: bool,
 }
 
 /// The in-scope summaries resolve a summary function inside a formula body the same way a placed
@@ -163,6 +167,8 @@ pub fn context<'a>(
         .with_special("recordnumber", Value::Number(state.record_number as f64))
         .with_special("pagenumber", Value::Number(state.page_number as f64))
         .with_special("totalpagecount", Value::Number(state.total_pages as f64))
+        .with_special("onfirstrecord", Value::Bool(state.on_first_record))
+        .with_special("onlastrecord", Value::Bool(state.on_last_record))
 }
 
 /// Resolve a field object to a [`Value`] in the given context, recording any runtime formula error
@@ -421,6 +427,12 @@ pub mod cond {
     pub const OBJECT_VISIBILITY: &str = "Object_Visibility";
     /// Section visibility / suppress flag (`@Section_Visibility`).
     pub const SECTION_VISIBILITY: &str = "Section_Visibility";
+    /// Start a new page before this section/area (`@New_Page_Before`).
+    pub const NEW_PAGE_BEFORE: &str = "New_Page_Before";
+    /// Start a new page after this section/area (`@New_Page_After`).
+    pub const NEW_PAGE_AFTER: &str = "New_Page_After";
+    /// Reset the page number to 1 after this section/area (`@Reset_Page_Number_After`).
+    pub const RESET_PAGE_NUMBER_AFTER: &str = "Reset_Page_Number_After";
     /// A section's own background-fill color, stored under one of several reserved names across
     /// engine versions. All map to the same section-background condition.
     pub const SECTION_BACK_COLORS: &[&str] =
@@ -869,6 +881,8 @@ fn special_value(
         "pagenumber" => Value::Number(state.page_number as f64),
         "totalpagecount" => Value::Number(state.total_pages as f64),
         "recordnumber" => Value::Number(state.record_number as f64),
+        "onfirstrecord" => Value::Bool(state.on_first_record),
+        "onlastrecord" => Value::Bool(state.on_last_record),
         "pagenofm" => Value::Str(format!(
             "Page {} of {}",
             state.page_number, state.total_pages

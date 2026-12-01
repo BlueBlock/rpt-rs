@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `Area::condition_formulas` now decodes area-level `0x00ff` `SectionConditionFormat` records (`is_section == 0`),
+  exports them on KDL `area` nodes, and scans them during used-field / referenced-formula analysis.
+
+### Fixed
+
+- Area-level `new_page_before`, `new_page_after`, and `reset_page_number_after` flags, as well as conditional
+  `New_Page_Before`, `New_Page_After`, and `Reset_Page_Number_After` formulas (including `OnFirstRecord` /
+  `OnLastRecord`), are now honoured by `rpt-layout` (while keeping `ReportHeader.new_page_before` and
+  `PageFooter.new_page_after` template defaults inert).
+
+### Added
+
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

@@ -368,7 +368,14 @@ impl<'a> Formatter<'a> {
         }
         // NewPageBefore on this band, or a deferred NewPageAfter from the previous band, starts a
         // fresh page — but not when we are already at the top of one (that would leave a blank page).
-        if (self.pending_page_break || section.format.base.new_page_before) && self.cursor_y > 0 {
+        let new_page_before = self.eval_flag(
+            section.format.base.new_page_before,
+            &section.condition_formulas,
+            crate::resolve::cond::NEW_PAGE_BEFORE,
+            row,
+            state,
+        );
+        if (self.pending_page_break || new_page_before) && self.cursor_y > 0 {
             self.finish_page();
             self.begin_page();
         }
@@ -434,14 +441,102 @@ impl<'a> Formatter<'a> {
         }
 
         // NewPageAfter: defer the break to the next flow band so a trailing one adds no blank page.
-        if section.format.base.new_page_after {
+        if crate::resolve::cond_bool(
+            &section.condition_formulas,
+            crate::resolve::cond::NEW_PAGE_AFTER,
+            ctx.as_ref(),
+        )
+        .unwrap_or(section.format.base.new_page_after)
+        {
             self.pending_page_break = true;
         }
         // ResetPageNumberAfter: restart the page-number counter at the next page top.
-        if section.format.base.reset_page_number_after {
+        if crate::resolve::cond_bool(
+            &section.condition_formulas,
+            crate::resolve::cond::RESET_PAGE_NUMBER_AFTER,
+            ctx.as_ref(),
+        )
+        .unwrap_or(section.format.base.reset_page_number_after)
+        {
             self.pending_page_number_reset = true;
         }
         true
+    }
+
+    /// Evaluate a static pagination/reset flag with its optional conditional-format override.
+    fn eval_flag(
+        &self,
+        static_flag: bool,
+        conds: &[(String, String)],
+        key: &str,
+        row: Option<&Row>,
+        state: &ResolveState,
+    ) -> bool {
+        if conds.iter().any(|(k, _)| k == key) {
+            let empty = Row::default();
+            let probe = self.context(row.unwrap_or(&empty), state);
+            if let Some(v) = crate::resolve::cond_bool(conds, key, Some(&probe)) {
+                return v;
+            }
+        }
+        static_flag
+    }
+
+    /// Apply area-level `new_page_before` ahead of emitting the area's sections (suppressed areas
+    /// trigger no break, and a page already at `cursor_y == 0` leaves no leading blank page).
+    fn break_before_area(
+        &mut self,
+        sections: &[&Section],
+        paging: &crate::AreaPaging<'a>,
+        row: Option<&Row>,
+        state: &ResolveState,
+    ) {
+        if sections.iter().any(|s| !s.format.base.suppress)
+            && self.eval_flag(
+                paging.new_page_before,
+                paging.condition_formulas,
+                crate::resolve::cond::NEW_PAGE_BEFORE,
+                row,
+                state,
+            )
+            && self.cursor_y > 0
+        {
+            self.finish_page();
+            self.begin_page();
+            self.pending_page_break = false;
+        }
+    }
+
+    /// Apply area-level `new_page_after` and `reset_page_number_after` after at least one visible
+    /// section in the area printed.
+    fn apply_area_after(
+        &mut self,
+        visible: bool,
+        paging: &crate::AreaPaging<'a>,
+        row: Option<&Row>,
+        state: &ResolveState,
+    ) {
+        if !visible {
+            return;
+        }
+        if self.eval_flag(
+            paging.new_page_after,
+            paging.condition_formulas,
+            crate::resolve::cond::NEW_PAGE_AFTER,
+            row,
+            state,
+        ) {
+            self.pending_page_break = true;
+        }
+        if self.eval_flag(
+            paging.reset_page_number_after,
+            paging.condition_formulas,
+            crate::resolve::cond::RESET_PAGE_NUMBER_AFTER,
+            row,
+            state,
+        ) {
+            self.pending_page_number_reset = true;
+        }
     }
 
     /// Emit a footer area's sections. When the **area** stores "Print at Bottom of Page" the sections are one
@@ -454,9 +549,11 @@ impl<'a> Formatter<'a> {
         &mut self,
         sections: &[&'a Section],
         pinned: bool,
+        paging: &crate::AreaPaging<'a>,
         row: Option<&Row>,
         state: &ResolveState,
     ) {
+        self.break_before_area(sections, paging, row, state);
         if pinned {
             let total: i32 = sections
                 .iter()
@@ -471,9 +568,11 @@ impl<'a> Formatter<'a> {
                 self.cursor_y = (self.body_bottom - total).max(self.cursor_y);
             }
         }
+        let mut visible = false;
         for s in sections {
-            self.emit_band(s, row, state, None);
+            visible |= self.emit_band(s, row, state, None);
         }
+        self.apply_area_after(visible, paging, row, state);
     }
 
     /// Open an "Underlay Following Sections" span for a band just emitted at `bottom - height`.
@@ -747,11 +846,21 @@ impl<'a> Formatter<'a> {
         let mut state = self.state(key.clone());
         state.summaries = Rc::new(g.summaries.clone());
         // Group header for this level.
+        let gh_paging = self
+            .bands
+            .group_header_paging
+            .get(g.level)
+            .copied()
+            .unwrap_or_default();
         if let Some(hdr) = self.bands.group_headers.get(g.level).cloned() {
             let first = g.details.first().or_else(|| first_row(g));
+            self.break_before_area(&hdr, &gh_paging, first, &state);
+            let mut visible = false;
             for s in hdr {
-                self.emit_band(s, first, &state, Some(UnderlayEnd::GroupFooter(g.level)));
+                visible |=
+                    self.emit_band(s, first, &state, Some(UnderlayEnd::GroupFooter(g.level)));
             }
+            self.apply_area_after(visible, &gh_paging, first, &state);
         }
         // Children: subgroups or detail rows.
         if g.subgroups.is_empty() {
@@ -780,7 +889,13 @@ impl<'a> Formatter<'a> {
         if let Some(ftr) = self.bands.group_footers.get(g.level).cloned() {
             let last = g.details.last().or_else(|| crate::last_row(g));
             let pinned = self.bands.group_footer_pinned[g.level];
-            self.emit_footer_area(&ftr, pinned, last, &state);
+            let gf_paging = self
+                .bands
+                .group_footer_paging
+                .get(g.level)
+                .copied()
+                .unwrap_or_default();
+            self.emit_footer_area(&ftr, pinned, &gf_paging, last, &state);
         }
         self.group_stack.pop();
         self.refresh_group_summaries();
@@ -804,12 +919,19 @@ impl<'a> Formatter<'a> {
         for (level, ftr) in footers.iter().enumerate().rev() {
             self.close_underlay_spans(UnderlayEnd::GroupFooter(level));
             let pinned = self.bands.group_footer_pinned[level];
-            self.emit_footer_area(ftr, pinned, None, &state);
+            let gf_paging = self
+                .bands
+                .group_footer_paging
+                .get(level)
+                .copied()
+                .unwrap_or_default();
+            self.emit_footer_area(ftr, pinned, &gf_paging, None, &state);
         }
     }
 
     pub(crate) fn emit_details(&mut self, rows: &'a [Row], summaries: &[rpt_data::Summary]) {
         let detail_bands: Vec<&Section> = self.bands.detail.clone();
+        let detail_paging = self.bands.detail_paging;
         if let Some(mc) = self.multi_column {
             if mc.columns > 1 {
                 self.emit_details_multicol(rows, summaries, &detail_bands, mc);
@@ -832,6 +954,7 @@ impl<'a> Formatter<'a> {
             // Advance running totals in print order before emitting the band, so a `{#name}` object
             // shows the value accumulated up to and including this record.
             self.advance_running_totals(row, &state);
+            self.break_before_area(&detail_bands, &detail_paging, Some(row), &state);
             let mut visible = false;
             for s in &detail_bands {
                 visible |= self.emit_band(s, Some(row), &state, None);
@@ -840,6 +963,7 @@ impl<'a> Formatter<'a> {
             if visible {
                 self.records_on_page += 1;
             }
+            self.apply_area_after(visible, &detail_paging, Some(row), &state);
         }
     }
 
@@ -883,9 +1007,26 @@ impl<'a> Formatter<'a> {
                 .collect();
             let rec_h: i32 = banded.iter().map(|(_, _, h)| h).sum();
 
-            // NewPageBefore on the detail section, or a break deferred from a prior band, starts a
-            // fresh page before this record and resets the column cursor (mirrors `emit_band`).
-            let new_page_before = banded.iter().any(|(s, _, _)| s.format.base.new_page_before);
+            // NewPageBefore on the detail area/section, or a break deferred from a prior band, starts
+            // a fresh page before this record and resets the column cursor (mirrors `emit_band`).
+            let detail_paging = self.bands.detail_paging;
+            let area_before = !banded.is_empty()
+                && self.eval_flag(
+                    detail_paging.new_page_before,
+                    detail_paging.condition_formulas,
+                    crate::resolve::cond::NEW_PAGE_BEFORE,
+                    Some(row),
+                    &state,
+                );
+            let new_page_before = area_before
+                || banded.iter().any(|(s, _, _)| {
+                    crate::resolve::cond_bool(
+                        &s.condition_formulas,
+                        crate::resolve::cond::NEW_PAGE_BEFORE,
+                        Some(&ctx),
+                    )
+                    .unwrap_or(s.format.base.new_page_before)
+                });
             // A "Records per page" cap breaks before the record it has no room for, exactly as in the
             // single-column path.
             if (self.pending_page_break || new_page_before || self.record_limit_reached())
@@ -934,13 +1075,25 @@ impl<'a> Formatter<'a> {
             cur.dirty = true;
             // NewPageAfter / ResetPageNumberAfter defer to the next flow band, exactly as `emit_band`
             // does (the break-before check above consumes the deferred page break).
-            if banded.iter().any(|(s, _, _)| s.format.base.new_page_after) {
+            self.apply_area_after(!banded.is_empty(), &detail_paging, Some(row), &state);
+            if banded.iter().any(|(s, _, _)| {
+                crate::resolve::cond_bool(
+                    &s.condition_formulas,
+                    crate::resolve::cond::NEW_PAGE_AFTER,
+                    Some(&ctx),
+                )
+                .unwrap_or(s.format.base.new_page_after)
+            }) {
                 self.pending_page_break = true;
             }
-            if banded
-                .iter()
-                .any(|(s, _, _)| s.format.base.reset_page_number_after)
-            {
+            if banded.iter().any(|(s, _, _)| {
+                crate::resolve::cond_bool(
+                    &s.condition_formulas,
+                    crate::resolve::cond::RESET_PAGE_NUMBER_AFTER,
+                    Some(&ctx),
+                )
+                .unwrap_or(s.format.base.reset_page_number_after)
+            }) {
                 self.pending_page_number_reset = true;
             }
         }
@@ -1056,8 +1209,10 @@ impl<'a> Formatter<'a> {
         // record context) so its field/formula objects populate.
         let first = self.dataset.iter_detail_rows().first().copied();
         let rh: Vec<&Section> = self.bands.report_header.clone();
+        let rh_paging = self.bands.report_header_paging;
         self.in_report_header = true;
-        for s in rh {
+        let mut any_visible = false;
+        for s in &rh {
             let state = self.state(None);
             if s.format.base.suppress {
                 continue;
@@ -1081,7 +1236,28 @@ impl<'a> Formatter<'a> {
                     self.cursor_y += height;
                 }
             }
+            any_visible = true;
+            if crate::resolve::cond_bool(
+                &s.condition_formulas,
+                crate::resolve::cond::NEW_PAGE_AFTER,
+                ctx.as_ref(),
+            )
+            .unwrap_or(s.format.base.new_page_after)
+            {
+                self.pending_page_break = true;
+            }
+            if crate::resolve::cond_bool(
+                &s.condition_formulas,
+                crate::resolve::cond::RESET_PAGE_NUMBER_AFTER,
+                ctx.as_ref(),
+            )
+            .unwrap_or(s.format.base.reset_page_number_after)
+            {
+                self.pending_page_number_reset = true;
+            }
         }
+        let rh_state = self.state(None);
+        self.apply_area_after(any_visible, &rh_paging, first, &rh_state);
         self.in_report_header = false;
         self.emit_page_header();
     }
@@ -1092,11 +1268,36 @@ impl<'a> Formatter<'a> {
         let page_row = self.current_row;
         let pf: Vec<&Section> = self.bands.page_footer.clone();
         self.cursor_y = self.body_bottom;
-        for s in pf {
+        for s in &pf {
             let state = self.state(None);
             // Page Footer is a fixed repeating band — can-grow is inert (it must fit the space
             // reserved at the page bottom).
             self.emit_band_no_paginate(s, page_row, &state, false);
+        }
+        // ResetPageNumberAfter on the PageFooter area/section restarts the counter on the next
+        // page. Note: PageFooterArea.new_page_after is intentionally ignored because Crystal seeds it
+        // by default on templates and `finish_page` already terminates the page.
+        if pf.iter().any(|s| !s.format.base.suppress) {
+            let pf_paging = self.bands.page_footer_paging;
+            let pf_state = self.state(None);
+            if self.eval_flag(
+                pf_paging.reset_page_number_after,
+                pf_paging.condition_formulas,
+                crate::resolve::cond::RESET_PAGE_NUMBER_AFTER,
+                page_row,
+                &pf_state,
+            ) || pf.iter().any(|s| {
+                !s.format.base.suppress
+                    && self.eval_flag(
+                        s.format.base.reset_page_number_after,
+                        &s.condition_formulas,
+                        crate::resolve::cond::RESET_PAGE_NUMBER_AFTER,
+                        page_row,
+                        &pf_state,
+                    )
+            }) {
+                self.pending_page_number_reset = true;
+            }
         }
         // Spans still open end here: the page body is their bottom.
         self.end_spans_at_page_break();

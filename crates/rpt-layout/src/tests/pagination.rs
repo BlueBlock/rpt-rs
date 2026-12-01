@@ -1696,3 +1696,127 @@ fn a_group_carried_over_a_page_break_counts_against_the_next_page_cap() {
         "group B's remaining rows and the whole of group C"
     );
 }
+
+/// Area-level `new_page_before` combined with conditional `"Not OnFirstRecord"` keeps group 1 on
+/// page 1 beneath a report header while starting every subsequent group on a fresh page.
+#[test]
+fn group_header_area_conditional_new_page_before_skips_first_record() {
+    let (mut report, saved) = paging_limit_report(9000, 3, 1, 0, 0);
+    report.report_definition.areas.insert(
+        0,
+        area(
+            AreaSectionKind::ReportHeader,
+            vec![section(
+                AreaSectionKind::ReportHeader,
+                "RH",
+                300,
+                vec![text_object("Rh", "TITLE", 0)],
+            )],
+        ),
+    );
+    let gh = report
+        .report_definition
+        .areas
+        .iter_mut()
+        .find(|a| a.kind == AreaSectionKind::GroupHeader)
+        .expect("group header area");
+    gh.format.base.new_page_before = true;
+    gh.condition_formulas = vec![("New_Page_Before".into(), "Not OnFirstRecord".into())];
+
+    let doc = rendered(&report, &saved);
+    assert_eq!(
+        doc.pages.len(),
+        3,
+        "group 1 shares page 1 with the report header; groups 2 and 3 break"
+    );
+    assert_eq!(page_text_tops(&doc.pages[0], "TITLE"), vec![0]);
+    assert_eq!(page_text_tops(&doc.pages[0], "GH"), vec![300]);
+    assert_eq!(page_text_tops(&doc.pages[1], "GH"), vec![0]);
+    assert_eq!(page_text_tops(&doc.pages[2], "GH"), vec![0]);
+}
+
+/// Area-level `new_page_before` on `ReportFooter` pushes the report footer onto its own trailing
+/// page even when space remains on page 1.
+#[test]
+fn report_footer_area_new_page_before_breaks_onto_new_page() {
+    let mut report = tiny_report(9000);
+    let mut rf_area = area(
+        AreaSectionKind::ReportFooter,
+        vec![section(
+            AreaSectionKind::ReportFooter,
+            "RF",
+            300,
+            vec![text_object("Rf", "END", 0)],
+        )],
+    );
+    rf_area.format.base.new_page_before = true;
+    report.report_definition.areas.push(rf_area);
+
+    let doc = rendered(&report, &numeric_rows(2));
+    assert_eq!(doc.pages.len(), 2);
+    assert_eq!(page_text_tops(&doc.pages[0], "line").len(), 2);
+    assert!(page_text_tops(&doc.pages[0], "END").is_empty());
+    assert_eq!(page_text_tops(&doc.pages[1], "END").len(), 1);
+}
+
+/// Area-level `reset_page_number_after` on `PageFooter` resets the page counter on every page break
+/// while ignoring Crystal's template-default `PageFooter.new_page_after`.
+#[test]
+fn page_footer_area_reset_page_number_after_restarts_each_page() {
+    let mut report = tiny_report(1500);
+    let mut pf_area = area(
+        AreaSectionKind::PageFooter,
+        vec![section(
+            AreaSectionKind::PageFooter,
+            "PF",
+            200,
+            vec![text_object("Pf", "PF", 0)],
+        )],
+    );
+    pf_area.format.base.new_page_after = true;
+    pf_area.format.base.reset_page_number_after = true;
+    report.report_definition.areas.push(pf_area);
+
+    let doc = rendered(&report, &numeric_rows(6));
+    assert_eq!(doc.pages.len(), 2);
+    let page_numbers: Vec<u32> = doc.checkpoints.iter().map(|c| c.page_number).collect();
+    assert_eq!(page_numbers, vec![1, 1]);
+}
+
+/// Section-level conditional `New_Page_Before` and `New_Page_After` evaluate `OnFirstRecord` and
+/// `OnLastRecord` in record context.
+#[test]
+fn section_conditional_page_breaks_observe_first_and_last_record() {
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(9000);
+    let mut det = section(
+        AreaSectionKind::Detail,
+        "Details",
+        300,
+        vec![text_object("Row", "line", 0)],
+    );
+    det.condition_formulas = vec![
+        ("New_Page_Before".into(), "Not OnFirstRecord".into()),
+        ("New_Page_After".into(), "OnLastRecord".into()),
+    ];
+    report.report_definition.areas = vec![
+        area(AreaSectionKind::Detail, vec![det]),
+        area(
+            AreaSectionKind::ReportFooter,
+            vec![section(
+                AreaSectionKind::ReportFooter,
+                "RF",
+                300,
+                vec![text_object("Rf", "END", 0)],
+            )],
+        ),
+    ];
+
+    let doc = rendered(&report, &numeric_rows(3));
+    assert_eq!(doc.pages.len(), 4, "3 records on 3 pages + RF on page 4");
+    for page in &doc.pages[..3] {
+        assert_eq!(page_text_tops(page, "line").len(), 1);
+    }
+    assert_eq!(page_text_tops(&doc.pages[3], "END").len(), 1);
+}
