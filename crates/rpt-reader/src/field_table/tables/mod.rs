@@ -49,10 +49,13 @@ pub(crate) const ALL: &[&Table] = &[
     &CHART_DATA_VALUE,
     &CHART_DEFINITION2,
     &CHART_OBJECT,
+    &CHART_ANALYTIC_OBJECT,
     &CROSSTAB_WRAPPER,
     &CROSSTAB_OBJECT,
     &CROSSTAB_GRID_CELL,
     &CROSSTAB_DIM_FIELD,
+    &CROSSTAB_DIMENSION_GROUP,
+    &CROSSTAB_RECORD_DIMENSION,
     &CROSSTAB_COLUMN_AXIS,
     &CROSSTAB_ROW_AXIS,
     &CROSSTAB_GRID_FORMAT,
@@ -83,6 +86,7 @@ pub(crate) const ALL: &[&Table] = &[
     &FONT_CONDITION_FORMAT,
     &SECTION_CODE_AREA_TYPE,
     &SECTION_CODE_HEADER_FOOTER,
+    &SECTION_CODE,
     &OBJECT_MARKER,
     &XML_DEFINITION,
     &SAVE_METADATA,
@@ -105,6 +109,8 @@ pub(crate) const ALL: &[&Table] = &[
     &GROUP_FOOTER_BAND,
     &SUBREPORT_OBJECT,
     &SUBREPORT_LINK,
+    &SUBREPORT_LINK_COUNT,
+    &SUBREPORT_LINK_COLLECTION,
     &SUMMARY_FIELD_DEFINITION,
     &RUNNING_TOTAL_FIELD,
     &SQL_EXPRESSION_FIELD,
@@ -121,6 +127,12 @@ pub(crate) const ALL: &[&Table] = &[
     &RECORD_SORT_FIELD,
     &FIELD_MANAGER_ENTRY,
     &GUIDELINE_ENTRY,
+    &GUIDELINE_COLLECTION,
+    &OBJECT_CONNECTION,
+    &OBJECT_CONNECTION_COLLECTION,
+    &RULER_ENTRY,
+    &RULER_DEFINITION,
+    &FORMULA_VARIABLE_TABLE,
     &FORMULA_VARIABLE,
     &PAGE_SETUP,
     &PAPER_RECT,
@@ -128,8 +140,9 @@ pub(crate) const ALL: &[&Table] = &[
     &NAMED_VALUE,
     &PAGE_DEVMODE,
     &PRINTER,
-    &OBJECT_CONNECTION,
     &REPORT_ROOT,
+    &HISTORY_INFO,
+    &HISTORY_ENTRY,
     &FIELD_HEADING_LINK,
     &SUBREPORT_REIMPORT_INFO,
     &SAVED_DATA,
@@ -140,6 +153,7 @@ pub(crate) const ALL: &[&Table] = &[
 /// number is per stream: the report definition and the query-engine session both use `0x0003` and
 /// `0x0007`, for unrelated records.
 pub(crate) const QE_ALL: &[&Table] = &[
+    &QE_SESSION,
     &QE_CONNECTION,
     &QE_TABLE,
     &QE_FIELD,
@@ -152,6 +166,7 @@ pub(crate) const QE_ALL: &[&Table] = &[
 /// Every table describing a **`DataSourceManager`** catalog record.
 pub(crate) const CATALOG_ALL: &[&Table] = &[
     &SAVED_RECORDS_STRUCTURE,
+    &SAVED_FIELD_CONTAINER,
     &SAVED_FIELD_DESCRIPTOR,
     &SAVED_FIELD_HEADER,
     &SAVED_BATCH_ENTRY,
@@ -161,7 +176,11 @@ pub(crate) const CATALOG_ALL: &[&Table] = &[
 /// are framed like the report definition's and numbered like nothing else: `0x0030`, `0x0031` and
 /// `0x003b` are the records of a parameter's saved entry here and unrelated report-definition
 /// records in [`ALL`], so a table for one may not be reached from the other.
-pub(crate) const REPORT_PARAMETERS_ALL: &[&Table] = &[&CURRENT_VALUE_RECORD];
+pub(crate) const REPORT_PARAMETERS_ALL: &[&Table] = &[
+    &DATA_SOURCE_PARAMETERS_HEADER,
+    &CURRENT_VALUE_RECORD,
+    &GROUP_VALUE_RECORD,
+];
 
 /// The newest schema each `Contents` record type is known to have, by type number.
 ///
@@ -207,7 +226,8 @@ const CONTENTS_SCHEMA_0700: &[u16] = &[
     0x00f7, 0x00f8, 0x00f9, 0x00fa, 0x00fb, 0x00fc, 0x00fd, 0x00fe, 0x00ff, 0x0100, 0x0101, 0x0102,
     0x0103, 0x0104, 0x0105, 0x0106, 0x0107, 0x0108, 0x0109, 0x010a, 0x010b, 0x010c, 0x010d, 0x010e,
     0x010f, 0x0110, 0x0111, 0x0112, 0x0114, 0x0115, 0x0116, 0x0117, 0x0118, 0x0142, 0x014f, 0x0151,
-    0x0152, 0x0153, 0x0157, 0x015f, 0x0160, 0x0163, 0x0164, 0x0165, 0x016c, 0x017b, 0x017c, 0x0183,
+    0x0152, 0x0153, 0x0157, 0x015f, 0x0160, 0x0163, 0x0164, 0x0165, 0x016c, 0x0179, 0x017b, 0x017c,
+    0x0183,
 ];
 
 /// The newest schema this reader can decode for a record type, or `None` when no maximum has been

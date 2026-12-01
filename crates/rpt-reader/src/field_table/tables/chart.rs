@@ -209,3 +209,12 @@ pub(crate) const CHART_OBJECT: Table = Table {
         Field::new("height", Kind::VarU32),
     ],
 };
+
+/// `0x00b3 ChartAnalyticObject` — wraps the `0x00ae PictureObject` inside a chart or map binding
+/// block.
+pub(crate) const CHART_ANALYTIC_OBJECT: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x00b3,
+    name: "ChartAnalyticObject",
+    fields: &[Field::new("picture", Kind::Child(0x00ae))],
+};

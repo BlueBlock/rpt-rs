@@ -333,3 +333,139 @@ fn a_saved_data_stream_id_names_a_stream_the_file_holds() {
     assert!(checked > 200, "only {checked} stream ids were checked");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// Every counted collection header we table (`0x0104`/`0x0103` `SubreportLinkCount`, `0x0116`
+/// `FormulaVariableTable`, `0x017b` `HistoryInfo`, `0x0179` `HistoryEntry`, and
+/// `ReportParametersStream` `0x012f` `DataSourceParametersHeader`) agrees with the records that
+/// follow it before its end marker across every stream in the corpus.
+#[test]
+fn counted_collection_headers_match_their_following_records() {
+    fn check_siblings(
+        siblings: &[crate::codec::RecordNode],
+        logical: &[u8],
+        path: &std::path::Path,
+        checked: &mut usize,
+    ) {
+        for (i, node) in siblings.iter().enumerate() {
+            if node.rtype == tables::HISTORY_INFO.rtype {
+                let r = read_strings(
+                    &tables::HISTORY_INFO,
+                    &content_of(node, logical),
+                    StringFormat::Enhanced,
+                );
+                assert!(r.exact() && r.complete, "{}: {r:?}", path.display());
+                let end = siblings[i + 1..]
+                    .iter()
+                    .position(|n| n.rtype == 0x017c)
+                    .unwrap_or_else(|| {
+                        panic!("{}: HistoryInfo missing closing 0x017c", path.display())
+                    });
+                let entries = siblings[i + 1..i + 1 + end]
+                    .iter()
+                    .filter(|n| n.rtype == tables::HISTORY_ENTRY.rtype)
+                    .count();
+                assert_eq!(
+                    r.row.u("entry_count") as usize,
+                    entries,
+                    "{}: HistoryInfo entry_count disagreed with {entries} 0x0179 records before 0x017c",
+                    path.display(),
+                );
+                *checked += 1;
+            }
+            let spec = match node.rtype {
+                0x0104 => node
+                    .children
+                    .iter()
+                    .find(|c| c.rtype == tables::SUBREPORT_LINK_COUNT.rtype)
+                    .map(|c| {
+                        (
+                            &tables::SUBREPORT_LINK_COUNT,
+                            "link_count",
+                            0x0106u16,
+                            0x0105u16,
+                            c,
+                        )
+                    }),
+                0x0116 => Some((
+                    &tables::FORMULA_VARIABLE_TABLE,
+                    "variable_count",
+                    0x0118u16,
+                    0x0117u16,
+                    node,
+                )),
+                0x0179 => Some((
+                    &tables::HISTORY_ENTRY,
+                    "metadata_count",
+                    0x0178u16,
+                    0x017au16,
+                    node,
+                )),
+                _ => None,
+            };
+            if let Some((table, field, item_rtype, end_rtype, count_node)) = spec {
+                let r = read_strings(
+                    table,
+                    &content_of(count_node, logical),
+                    StringFormat::Enhanced,
+                );
+                assert!(r.exact() && r.complete, "{}: {r:?}", path.display());
+                let run = siblings[i + 1..]
+                    .iter()
+                    .take_while(|n| n.rtype == item_rtype)
+                    .count();
+                assert_eq!(
+                    r.row.u(field) as usize,
+                    run,
+                    "{}: {} {} disagreed with {run} following 0x{item_rtype:04x} records",
+                    path.display(),
+                    table.name,
+                    field
+                );
+                assert_eq!(
+                    siblings.get(i + 1 + run).map(|n| n.rtype),
+                    Some(end_rtype),
+                    "{}: {} run missing closing 0x{end_rtype:04x}",
+                    path.display(),
+                    table.name
+                );
+                *checked += 1;
+            }
+            check_siblings(&node.children, logical, path, checked);
+        }
+    }
+
+    let mut checked = 0usize;
+    corpus::for_each_stream(|_, dialect, stream, path| {
+        let logical = stream.logical_bytes();
+        let tree = stream.record_tree();
+        match dialect {
+            Dialect::Contents => check_siblings(&tree, logical, path, &mut checked),
+            Dialect::ReportParameters => {
+                if let Some(hdr) = tree
+                    .iter()
+                    .find(|n| n.rtype == tables::DATA_SOURCE_PARAMETERS_HEADER.rtype)
+                {
+                    let r = read_strings(
+                        &tables::DATA_SOURCE_PARAMETERS_HEADER,
+                        &content_of(hdr, logical),
+                        StringFormat::Enhanced,
+                    );
+                    assert!(r.exact() && r.complete, "{}: {r:?}", path.display());
+                    let entries = tree.iter().filter(|n| n.rtype == 0x003b).count();
+                    assert_eq!(
+                        r.row.u("entry_count") as usize,
+                        entries,
+                        "{}: DataSourceParametersHeader entry_count disagreed with 0x003b entries",
+                        path.display()
+                    );
+                    checked += 1;
+                }
+            }
+            _ => {}
+        }
+    });
+    assert!(
+        checked > 150,
+        "expected >150 counted collection headers checked, got {checked}"
+    );
+}

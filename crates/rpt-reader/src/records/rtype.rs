@@ -211,6 +211,8 @@ numbers! {
 
     /// Saved-records structure record (parents the batch directory).
     SAVED_RECORDS_STRUCTURE,
+    /// Container of stored database-field descriptors (`0x0007` in `DataSourceManager`).
+    SAVED_FIELD_CONTAINER,
     /// One batch directory entry: count + item_size (+ packed column table).
     SAVED_BATCH_ENTRY,
     /// A stored field's header (record-layout index + byte offset).
@@ -218,13 +220,3 @@ numbers! {
     /// A stored field's descriptor (name + variable-length marker).
     SAVED_FIELD_DESCRIPTOR,
 }
-
-/// `DataSourceManager` `0x0007` — the container of stored database-field descriptors.
-///
-/// The one number here written out directly, because no field table declares this type: there is
-/// no `tables::SAVED_FIELD_CONTAINER` to read it from. It is a known remainder, not an exception to
-/// the rule above — tabling the type would replace this with a `numbers!` entry like every other.
-///
-/// Being written out, it also has to say its own dialect: this is the saved-data catalog's `0x0007`,
-/// and the report definition writes its page devmode under the same number.
-pub(crate) const SAVED_FIELD_CONTAINER: u16 = 0x0007;

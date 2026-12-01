@@ -190,3 +190,21 @@ pub(crate) const REPORT_OPTIONS: Table = Table {
         Field::optional("_u19", Kind::I16Be),
     ],
 };
+
+/// `0x017b HistoryInfo` — opens the save-history block, stating how many `0x0179 HistoryEntry`
+/// records follow.
+pub(crate) const HISTORY_INFO: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x017b,
+    name: "HistoryInfo",
+    fields: &[Field::new("entry_count", Kind::U32Be)],
+};
+
+/// `0x0179 HistoryEntry` — one save-history entry record, counting the `0x0178 SaveMetadata`
+/// entries before `0x017a HistoryEntryEnd`.
+pub(crate) const HISTORY_ENTRY: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x0179,
+    name: "HistoryEntry",
+    fields: &[Field::new("metadata_count", Kind::U32Be)],
+};

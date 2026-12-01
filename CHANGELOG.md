@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- Expanded declarative field-table coverage (`rpt dump` / `rpt patch`) with 17 round-trip-verified tables across all
+  four stream vocabularies: `QESession` (`0x0001` `QeSession`, bringing `QESession` to 100% coverage),
+  `DataSourceManager` (`0x0007` `SavedFieldContainer`), `ReportParametersStream` (`0x012f`
+  `DataSourceParametersHeader`, `0x0032` `GroupValueRecord`), and `Contents` structural/counted wrappers (`0x009d`,
+  `0x00b3`, `0x00cc`, `0x00cd`, `0x0103`, `0x0104`, `0x0107`, `0x0108`, `0x010f`, `0x0112`, `0x0116`, `0x0179`,
+  `0x017b`).
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

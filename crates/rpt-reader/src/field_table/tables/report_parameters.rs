@@ -82,3 +82,33 @@ pub(crate) const CURRENT_VALUE_RECORD: Table = Table {
         ),
     ],
 };
+
+/// `0x012f DataSourceParametersHeader` — header at the start of `ReportParametersStream`, stating
+/// how many `0x003b DataSourceParameterEntry` groups follow.
+pub(crate) const DATA_SOURCE_PARAMETERS_HEADER: Table = Table {
+    dialect: Dialect::ReportParameters,
+    rtype: 0x012f,
+    name: "DataSourceParametersHeader",
+    fields: &[
+        Field::new("entry_count", Kind::U16Be),
+        Field::new("_u0", Kind::U32Be),
+    ],
+};
+
+/// `0x0032 GroupValueRecord` — one saved group instance in `ReportParametersStream`, naming the
+/// group's condition field, value, first sorted record index, and record count.
+pub(crate) const GROUP_VALUE_RECORD: Table = Table {
+    dialect: Dialect::ReportParameters,
+    rtype: 0x0032,
+    name: "GroupValueRecord",
+    fields: &[
+        Field::new("_u0", Kind::U16Be),
+        Field::new("first_record", Kind::U32Be),
+        Field::new("record_count", Kind::U32Be),
+        Field::new("_u1", Kind::U16Be),
+        Field::new("condition_field", Kind::FieldRef),
+        Field::new("value_byte_len", Kind::U32Be),
+        Field::new("value", Kind::Str),
+        Field::new("_u2", Kind::Skip(22)),
+    ],
+};

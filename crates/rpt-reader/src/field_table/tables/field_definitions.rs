@@ -434,3 +434,44 @@ pub(crate) const SAVE_METADATA: Table = Table {
     name: "SaveMetadata",
     fields: &[Field::new("key", Kind::Str), Field::new("value", Kind::Str)],
 };
+
+/// `0x0116 FormulaVariableTable` — header opening the `0x0118 FormulaVariable` table with its count.
+pub(crate) const FORMULA_VARIABLE_TABLE: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x0116,
+    name: "FormulaVariableTable",
+    fields: &[Field::new("variable_count", Kind::U16Be)],
+};
+
+/// `0x0107 RulerEntry` — counts the guidelines belonging to a `0x0108 RulerDefinition`.
+pub(crate) const RULER_ENTRY: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x0107,
+    name: "RulerEntry",
+    fields: &[Field::new("guideline_count", Kind::U16Be)],
+};
+
+/// `0x0108 RulerDefinition` — wraps a `0x0107 RulerEntry`.
+pub(crate) const RULER_DEFINITION: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x0108,
+    name: "RulerDefinition",
+    fields: &[Field::new("entry", Kind::Child(0x0107))],
+};
+
+/// `0x010f GuidelineCollection` — wraps a horizontal/vertical `0x010c GuidelineEntry`.
+pub(crate) const GUIDELINE_COLLECTION: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x010f,
+    name: "GuidelineCollection",
+    fields: &[Field::new("entry", Kind::Child(0x010c))],
+};
+
+/// `0x0112 ObjectConnectionCollection` — wraps a `0x0111 ObjectConnection` binding a report object
+/// to a guideline.
+pub(crate) const OBJECT_CONNECTION_COLLECTION: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x0112,
+    name: "ObjectConnectionCollection",
+    fields: &[Field::new("connection", Kind::Child(0x0111))],
+};

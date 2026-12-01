@@ -242,3 +242,22 @@ fn parsing_a_literal_follows_the_fields_wire_type() {
     );
     assert_eq!(FieldEdit::parse("nope", FieldKind::U8), None);
 }
+
+/// Newly tabled structural/header records (`0x017b HistoryInfo`) expose named fields and patch
+/// cleanly through `Rpt::patch_record_field`.
+#[test]
+fn newly_tabled_history_info_reads_and_patches() {
+    let rpt = blank();
+    let history_info = RecordTag(0x017b);
+    let bytes = rpt
+        .patch_record_field(history_info, 0, "entry_count", &FieldEdit::Int(7))
+        .expect("HistoryInfo entry_count is editable");
+    let after = reopen(&bytes);
+    assert_eq!(
+        after
+            .record_field(history_info, 0, "entry_count")
+            .expect("HistoryInfo reads back")
+            .value,
+        rpt_reader::fields::FieldValue::Uint(7)
+    );
+}

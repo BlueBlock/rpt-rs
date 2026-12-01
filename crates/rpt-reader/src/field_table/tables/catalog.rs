@@ -205,3 +205,14 @@ pub(crate) const SAVED_BATCH_ENTRY: Table = Table {
         Field::optional("_u2", Kind::I16Be),
     ],
 };
+
+/// `0x0007 SavedFieldContainer` — wraps a `0x0041 SavedFieldHeader` in the saved-data catalog.
+pub(crate) const SAVED_FIELD_CONTAINER: Table = Table {
+    dialect: Dialect::Catalog,
+    rtype: 0x0007,
+    name: "SavedFieldContainer",
+    fields: &[
+        Field::new("header", Kind::Child(0x0041)),
+        Field::new("_u0", Kind::U16Be),
+    ],
+};

@@ -191,3 +191,19 @@ pub(crate) const CROSSTAB_GRID_CELL_FORMAT: Table = Table {
         Field::new("enabled", Kind::I16Be),
     ],
 };
+
+/// `0x00cc CrossTabDimensionGroup` — wraps a column axis's `0x00cb CrossTabDimensionField`.
+pub(crate) const CROSSTAB_DIMENSION_GROUP: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x00cc,
+    name: "CrossTabDimensionGroup",
+    fields: &[Field::new("field", Kind::Child(0x00cb))],
+};
+
+/// `0x00cd CrossTabRecordDimension` — wraps a row axis's `0x00cb CrossTabDimensionField`.
+pub(crate) const CROSSTAB_RECORD_DIMENSION: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x00cd,
+    name: "CrossTabRecordDimension",
+    fields: &[Field::new("field", Kind::Child(0x00cb))],
+};

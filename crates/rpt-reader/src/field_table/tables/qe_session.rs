@@ -291,6 +291,41 @@ pub(crate) const QE_COMMAND_PARAMETER: Table = Table {
     ],
 };
 
+/// One nested connection record of a `0x0001 QeSession`.
+const QE_SESSION_CONNECTION: &[Field] = &[Field::new("connection", Kind::Child(0x0002))];
+
+/// One nested join record of a `0x0001 QeSession`.
+const QE_SESSION_LINK: &[Field] = &[Field::new("link", Kind::Child(0x000a))];
+
+/// `0x0001 QeSession` — the root wrapper of every `QESession` stream, holding the nested
+/// connection(s) and join link(s).
+pub(crate) const QE_SESSION: Table = Table {
+    dialect: Dialect::QeSession,
+    rtype: 0x0001,
+    name: "QeSession",
+    fields: &[
+        Field::new("_u0", Kind::U32Be),
+        Field::new("connection_count", Kind::U32Be),
+        Field::new(
+            "connections",
+            Kind::Repeat {
+                count: Count::FromField("connection_count"),
+                body: QE_SESSION_CONNECTION,
+            },
+        ),
+        Field::new("_u1", Kind::U32Be),
+        Field::new("link_count", Kind::U32Be),
+        Field::new(
+            "links",
+            Kind::Repeat {
+                count: Count::FromField("link_count"),
+                body: QE_SESSION_LINK,
+            },
+        ),
+        Field::new("_u2", Kind::U32Be),
+    ],
+};
+
 /// `0x000a QeTableLink` — one field pair of a join. A compound key is stored as one record per
 /// pair, so a join over two columns is two of these.
 ///

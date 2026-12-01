@@ -452,3 +452,30 @@ pub(crate) const SUBREPORT_LINK: Table = Table {
         Field::when("subreport_field_index", Kind::U16Be, linked_field_stored),
     ],
 };
+
+/// `0x009d SectionCode` — wraps `0x009c SectionCodeHeaderFooter` and a trailing flag word.
+pub(crate) const SECTION_CODE: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x009d,
+    name: "SectionCode",
+    fields: &[
+        Field::new("header_footer", Kind::Child(0x009c)),
+        Field::new("_u0", Kind::U16Be),
+    ],
+};
+
+/// `0x0103 SubreportLinkCount` — counts the `0x0106 SubreportLink` records that follow its wrapper.
+pub(crate) const SUBREPORT_LINK_COUNT: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x0103,
+    name: "SubreportLinkCount",
+    fields: &[Field::new("link_count", Kind::U16Be)],
+};
+
+/// `0x0104 SubreportLinkCollection` — wraps `0x0103 SubreportLinkCount`.
+pub(crate) const SUBREPORT_LINK_COLLECTION: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x0104,
+    name: "SubreportLinkCollection",
+    fields: &[Field::new("count", Kind::Child(0x0103))],
+};
