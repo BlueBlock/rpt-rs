@@ -117,7 +117,7 @@ postgres = "0.19"
 # OS trust store for server-certificate verification.
 tokio-postgres-rustls = { version = "0.14", default-features = false, features = ["aws-lc-rs", "native-certs"] }
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
-rusqlite = "0.32"
+rusqlite = "0.41"
 # SQL Server over TDS. rustls rather than the default native-tls so the build needs no OpenSSL / system TLS
 # library (same "no system library" stance as the bundled SQLite); no winauth/tds80 — SQL logins only.
 tiberius = { version = "0.13", default-features = false, features = ["rustls", "tds73"] }
