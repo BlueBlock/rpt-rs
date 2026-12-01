@@ -99,6 +99,12 @@ fn saved_field_types(schema: &[SavedFieldDesc], report: &Report) -> Vec<FieldVal
             }
         }
     }
+    for (f, _) in report.data_definition.sql_expression_fields() {
+        by_name
+            .entry(format!("%{}", f.name))
+            .or_insert(f.value_type);
+        by_name.entry(f.name.clone()).or_insert(f.value_type);
+    }
     schema
         .iter()
         .map(|f| {

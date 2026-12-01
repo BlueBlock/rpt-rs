@@ -217,6 +217,8 @@ numbers! {
     SAVED_FIELD_HEADER,
     /// A stored field's descriptor (name + variable-length marker).
     SAVED_FIELD_DESCRIPTOR,
+    /// Container for a saved SQL Expression field (`0x0041` header + SQL expression text).
+    SAVED_SQL_EXPRESSION_CONTAINER,
 }
 
 /// `DataSourceManager` `0x0007` — the container of stored database-field descriptors.

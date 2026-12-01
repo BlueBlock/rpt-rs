@@ -14,7 +14,7 @@ use crate::field_table::table::Cell;
 use crate::field_table::tables as ft;
 use crate::records::rtype::{
     SAVED_BATCH_ENTRY, SAVED_FIELD_CONTAINER, SAVED_FIELD_DESCRIPTOR, SAVED_FIELD_HEADER,
-    SAVED_RECORDS_STRUCTURE,
+    SAVED_RECORDS_STRUCTURE, SAVED_SQL_EXPRESSION_CONTAINER,
 };
 
 /// The marker a field descriptor's word carries for a variable-length (memo) column, whose value
@@ -36,9 +36,14 @@ fn collect(node: &RecordNode, logical: &[u8], parent: u16, out: &mut SavedCatalo
     if node.rtype == SAVED_RECORDS_STRUCTURE {
         read_structure(node, logical, out);
     }
-    // Only a field header directly under a field container describes a stored database-field slot;
-    // the headers under the other containers carry offsets in an unrelated space.
-    if node.rtype == SAVED_FIELD_HEADER && parent == SAVED_FIELD_CONTAINER {
+    // Only field headers under a stored-field or SQL-expression container describe a saved-record
+    // column slot; headers under other containers carry offsets in an unrelated space.
+    if node.rtype == SAVED_FIELD_HEADER
+        && matches!(
+            parent,
+            SAVED_FIELD_CONTAINER | SAVED_SQL_EXPRESSION_CONTAINER
+        )
+    {
         if let Some(field) = read_field(node, logical) {
             out.fields.push(field);
         }

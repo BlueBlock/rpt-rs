@@ -476,9 +476,15 @@ impl EvalContext for DataContext<'_> {
                 params.get(scratch.as_str()).cloned()
             }
             // A SQL expression (`{%name}`) is evaluated by the database server, so its value arrives
-            // as a column in the result set (live fetch: aliased by rpt-query; saved data: stored
-            // under the field name). Resolve it like any fetched field.
-            RefKind::SqlExpr => self.row.get(name).cloned(),
+            // as a column in the result set (live fetch: aliased by rpt-query as `name`; saved
+            // data: stored under `%name`). Check both forms.
+            RefKind::SqlExpr => self.row.get(name).cloned().or_else(|| {
+                let mut scratch = self.scratch.borrow_mut();
+                scratch.clear();
+                scratch.push('%');
+                scratch.push_str(name);
+                self.row.get(scratch.as_str()).cloned()
+            }),
             // A running total (`{#name}`) resolves to the print-order value accumulated up to the
             // current record. The group-level value (a group header/footer total) is
             // resolved separately by the layout from the group's `#name` summary.

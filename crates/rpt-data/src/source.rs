@@ -350,6 +350,11 @@ impl DeclaredTypes {
                 }
             }
         }
+        for (f, _) in report.data_definition.sql_expression_fields() {
+            map.entry(format!("%{}", f.name).to_lowercase())
+                .or_insert(f.value_type);
+            map.entry(f.name.to_lowercase()).or_insert(f.value_type);
+        }
         DeclaredTypes(map)
     }
 

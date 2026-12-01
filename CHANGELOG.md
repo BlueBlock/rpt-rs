@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Saved SQL Expression columns stored in `DataSourceManager` under `0x003f` (`SavedSqlExpressionContainer`) are now
+  decoded into `SavedData` with their declared `FieldDef::value_type`, and `DataContext::resolve` for `RefKind::SqlExpr`
+  falls back to `%<name>` when a saved batch stores the column with its leading `%`.
+
 ### Added
 
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust

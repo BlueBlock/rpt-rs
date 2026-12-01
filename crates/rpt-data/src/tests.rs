@@ -1366,3 +1366,29 @@ fn every_instance_prints_exactly_once_over_a_wide_tree() {
     );
     assert_eq!(ds.iter_detail_rows().len(), 6);
 }
+
+#[test]
+fn sql_expr_resolves_both_bare_and_percent_prefixed_columns() {
+    use rpt_formula::eval::EvalContext;
+    use rpt_formula::RefKind;
+
+    let formulas = FormulaRegistry::new();
+
+    // Live SQL fetch path stores aliased column without `%`.
+    let mut live_row = Row::default();
+    live_row.insert("Amount", Value::Currency(42.5));
+    let live_ctx = DataContext::new(&live_row, &formulas);
+    assert_eq!(
+        live_ctx.resolve(RefKind::SqlExpr, "Amount"),
+        Some(Value::Currency(42.5))
+    );
+
+    // Saved data path stores the `%`-prefixed column name from DataSourceManager `0x003f`.
+    let mut saved_row = Row::default();
+    saved_row.insert("%Amount", Value::Currency(99.25));
+    let saved_ctx = DataContext::new(&saved_row, &formulas);
+    assert_eq!(
+        saved_ctx.resolve(RefKind::SqlExpr, "Amount"),
+        Some(Value::Currency(99.25))
+    );
+}

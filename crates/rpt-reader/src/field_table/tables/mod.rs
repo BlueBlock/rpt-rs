@@ -155,6 +155,7 @@ pub(crate) const CATALOG_ALL: &[&Table] = &[
     &SAVED_FIELD_DESCRIPTOR,
     &SAVED_FIELD_HEADER,
     &SAVED_BATCH_ENTRY,
+    &SAVED_SQL_EXPRESSION_CONTAINER,
 ];
 
 /// Every table describing a **`ReportParametersStream`** record — a fourth vocabulary. Its records

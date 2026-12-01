@@ -126,6 +126,7 @@ impl RecordTag {
         match self.0 {
             0x0007 => Some("SavedFieldContainer"),
             0x002d => Some("SavedRecordsStructure"),
+            0x003f => Some("SavedSqlExpressionContainer"),
             0x0040 => Some("SavedFieldDescriptor"),
             0x0041 => Some("SavedFieldHeader"),
             0x006d => Some("SavedBatchEntry"),

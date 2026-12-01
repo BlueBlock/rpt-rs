@@ -123,3 +123,23 @@ fn a_multi_batch_report_decodes_every_batch() {
         .collect();
     assert_eq!(alpha3.len(), 249, "the tail rows are not distinct values");
 }
+
+/// A saved SQL Expression column stored under `DataSourceManager` `0x003f` (`SavedSqlExpressionContainer`)
+/// is decoded alongside database columns with its declared value type and inline record values.
+#[test]
+fn saved_sql_expression_column_is_decoded_with_declared_type() {
+    let path = rpt_test_support::fixture(
+        "tests/fixtures/reports/benbrahim777/USA Orders, Red, White, and Blue.rpt",
+    );
+    let rpt = Rpt::open(&path).expect("open");
+    let saved = rpt.report().saved_data.as_ref().expect("saved data");
+
+    assert_eq!(saved.columns.len(), 5);
+    assert_eq!(saved.columns[4].name, "%Amount");
+    assert_eq!(
+        saved.columns[4].value_type,
+        rpt_reader::model::FieldValueType::Currency
+    );
+    assert_eq!(saved.rows[0][4].as_deref(), Some("2294.55"));
+    assert_eq!(saved.rows[1][4].as_deref(), Some("3147.21"));
+}

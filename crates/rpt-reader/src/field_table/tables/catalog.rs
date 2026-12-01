@@ -205,3 +205,17 @@ pub(crate) const SAVED_BATCH_ENTRY: Table = Table {
         Field::optional("_u2", Kind::I16Be),
     ],
 };
+
+/// `0x003f SavedSqlExpressionContainer` — a server-evaluated SQL Expression column saved into
+/// `DataSourceManager`: a `0x0041` header naming its layout offset and `%Name`, a word, and the
+/// SQL expression string.
+pub(crate) const SAVED_SQL_EXPRESSION_CONTAINER: Table = Table {
+    dialect: Dialect::Catalog,
+    rtype: 0x003f,
+    name: "SavedSqlExpressionContainer",
+    fields: &[
+        Field::new("header", Kind::Child(0x0041)),
+        Field::new("_u0", Kind::U16Be),
+        Field::new("sql", Kind::Str),
+    ],
+};
