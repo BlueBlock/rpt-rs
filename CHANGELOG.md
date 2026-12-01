@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `TopBottomNSort::with_ties` (`EnableWithTies`) is now decoded from the `0x00e5` `Group` record and evaluated
+  by `rpt-data`'s Top N / Bottom N group sort so groups tied at the Nth slot stay in the cut.
+
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

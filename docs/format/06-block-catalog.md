@@ -223,9 +223,11 @@ accepts, the parameter's name, how the default list is displayed and sorted, one
 ### `0x00e5` — Group
 
 A report group: the condition field (its name plus a `(pool, index)` handle), the grouping condition ordinal — for a
-date group, its granularity — and the sort direction. Then the Top N / Bottom N settings, the group-name and
-group-name-formula field references, the hierarchy fields, and the specified-order pair array. The keep-together,
-repeat-header and visible-per-page options are **not** here: they live on the `0x0088` GroupAreaFormat below.
+date group, its granularity — and the sort direction. Then the Top N / Bottom N settings (`not_in_topn_name`,
+`topn_limit`, `discard_others`), the group-name and group-name-formula field references, the hierarchy fields, the
+specified-order pair array, `with_ties` (the short immediately preceding `topn_value_formula`), and the Top-N/sort
+formulas. The keep-together, repeat-header and visible-per-page options are **not** here: they live on the `0x0088`
+GroupAreaFormat below.
 
 Two consecutive enums follow the condition ordinal: the **first** is the sort direction, and the second is one the
 engine loads and immediately throws away, so a reader that takes the second reads a value nothing uses.

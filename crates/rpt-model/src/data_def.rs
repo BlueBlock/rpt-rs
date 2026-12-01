@@ -825,9 +825,7 @@ pub struct TopBottomNSort {
     pub discard_others: bool,
     /// SDK `TextForOther` — the display name of the "Others" bucket (default `"Others"`).
     pub not_in_topn_name: String,
-    /// SDK `EnableWithTies` — include groups tied with the Nth for the last Top/Bottom slot. Not
-    /// decoded: nothing in the stored group sort names it, so a reader leaves it `false` and this
-    /// field never reports the report's own setting.
+    /// SDK `EnableWithTies` — include groups tied with the Nth for the last Top/Bottom slot.
     pub with_ties: bool,
 }
 

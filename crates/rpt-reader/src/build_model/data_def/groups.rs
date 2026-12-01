@@ -184,12 +184,9 @@ pub(super) fn build_sort(node: &RecordNode, logical: &[u8]) -> Option<SortRecord
 /// group's `0xe5` record. `number_of_groups` is the group's Top N limit, which the record stores
 /// twice — beside the "Others"-bucket name and again in its trailer.
 ///
-/// `DiscardOthers` (SDK `EnableDiscardOtherGroups`) is the short that follows the limit. Unpinned:
-/// that short reads `1` even on groups with no Top-N sort at all, so nothing here distinguishes it
-/// from a structural constant.
-///
-/// `WithTies` (the designer "Include ties" option) has no located byte in this record and is left
-/// `false`; see the `with_ties_defaults_false` test for the rationale.
+/// `DiscardOthers` (SDK `EnableDiscardOtherGroups`) is the short following `topn_limit`
+/// (`1` = discard, `0` = collapse into the "Others" bucket); `WithTies` (SDK `EnableWithTies`) is
+/// the short immediately before `topn_value_formula` (`1` = include ties, `0` = exclude ties).
 pub(super) fn decode_group_topn(
     group: &Row,
     number_of_groups: u16,
@@ -198,7 +195,7 @@ pub(super) fn decode_group_topn(
         number_of_groups,
         discard_others: group.i("discard_others") == 1,
         not_in_topn_name: group.text("not_in_topn_name").to_owned(),
-        with_ties: false,
+        with_ties: group.i("with_ties") == 1,
     }
 }
 
@@ -334,17 +331,24 @@ mod hierarchical_options_tests {
     }
 
     /// Build a `0xe5` record in its real shape: the condition field reference, the grouping ordinal
-    /// and sort direction, the Top-N "Others" bucket and its limit,
+    /// and sort direction, the Top-N "Others" bucket and its limit/flags,
     /// the two generated field references, and the trailer — whose Hierarchical-Grouping block
     /// (an enable word then the parent-ID and instance-ID references) is always written, empty and
-    /// flag-clear on a plain group.
-    fn e5_row(cond: &str, hier: Option<(&str, &str, u8)>) -> Row {
+    /// flag-clear on a plain group, followed by `with_ties` and the Top-N/sort formulas.
+    fn e5_row_with_topn(
+        cond: &str,
+        hier: Option<(&str, &str, u8)>,
+        limit: u16,
+        discard_others: u8,
+        with_ties: u8,
+    ) -> Row {
         let (parent, instance, flag) = hier.unwrap_or(("", "", 0x00));
         let mut v = lp(cond);
         v.extend([0x00, 0x00, 0x00]); // condition-field handle
         v.extend([0x00, 0x00, 0x00]); // ordinal, direction, the discarded enum
         v.extend(lp("Others"));
-        v.extend([0x00, 0x00, 0x00, 0x01]); // Top-N limit, DiscardOthers
+        v.extend(limit.to_be_bytes());
+        v.extend([0x00, discard_others]);
         v.extend(lp("Others"));
         v.extend(lp("Group #1 Name"));
         v.extend([0x04, 0x00, 0x00]);
@@ -362,12 +366,12 @@ mod hierarchical_options_tests {
         v.push(0x00);
         v.extend([0u8; 8]);
         v.extend([0x00, 0x00]); // no specified-order pairs
-        v.extend([0x00, 0x00]);
+        v.extend([0x00, with_ties]); // with_ties
         v.extend(empty_ref()); // the Top-N value formula
         v.extend([0x00, 0x00]);
         v.extend(empty_ref()); // the group-sort-order formula
         v.extend([0x00, 0x00]);
-        v.extend([0x00, 0x00]); // the Top-N limit, repeated
+        v.extend(limit.to_be_bytes()); // the Top-N limit, repeated
         v.extend([0u8; 8]);
         v.push(0x00);
         let content = RecordContent {
@@ -378,6 +382,14 @@ mod hierarchical_options_tests {
         let reading = read_strings(&ft::GROUP, &content, StringFormat::Enhanced);
         assert!(reading.exact(), "the synthetic record is table-shaped");
         reading.row
+    }
+
+    fn e5_row(cond: &str, hier: Option<(&str, &str, u8)>) -> Row {
+        e5_row_with_topn(cond, hier, 0, 1, 0)
+    }
+
+    pub(super) fn topn_e5_row(limit: u16, discard_others: u8, with_ties: u8) -> Row {
+        e5_row_with_topn("region.name", None, limit, discard_others, with_ties)
     }
 
     #[test]
@@ -519,11 +531,20 @@ mod group_option_tests {
     }
 
     #[test]
-    fn with_ties_defaults_false() {
-        // WithTies (the designer "Include ties" option) is a real RAS property but has no located
-        // storage in the `0xe5` group record: the only Top-N flag scalar there is the DiscardOthers
-        // short. It is left false.
+    fn topn_decodes_discard_others_and_with_ties() {
+        use super::hierarchical_options_tests::topn_e5_row;
         assert!(!crate::model::TopBottomNSort::default().with_ties);
+
+        for (discard_byte, ties_byte, expected_discard, expected_ties) in [
+            (1, 0, true, false),
+            (0, 0, false, false),
+            (1, 1, true, true),
+        ] {
+            let topn = super::decode_group_topn(&topn_e5_row(5, discard_byte, ties_byte), 5);
+            assert_eq!(topn.number_of_groups, 5);
+            assert_eq!(topn.discard_others, expected_discard);
+            assert_eq!(topn.with_ties, expected_ties);
+        }
     }
 
     /// `VisibleGroupNumberPerPage` is the word past the record's nested definition, and `0` is "no

@@ -1028,6 +1028,91 @@ fn topn_group_sort_collapses_others_when_not_discarded() {
     assert_eq!(others.details.len(), 1);
 }
 
+fn topn_tied_dataset(dir: SortDirection, n: u16, discard: bool, with_ties: bool) -> Dataset {
+    // Four groups whose sums rank East(50) > West(30) == South(30) > North(9).
+    let sd = saved(
+        &[
+            ("t.region", FieldValueType::String),
+            ("t.amt", FieldValueType::Number),
+        ],
+        &[
+            &["North", "9"],
+            &["South", "30"],
+            &["West", "30"],
+            &["East", "50"],
+        ],
+    );
+    let src = SavedDataSource::new(&sd);
+    let mut g = topn_group("t.region", "t.amt", n, discard);
+    g.sort.direction = dir;
+    g.sort.topn.as_mut().expect("topn").with_ties = with_ties;
+    let mut dd = DataDefinition::default();
+    dd.groups = vec![g];
+    dd.field_definitions = vec![summary_field("Sum_amt", SummaryOperation::Sum, "t.amt")];
+    build_dataset(&src, &dd)
+}
+
+#[test]
+fn topn_group_sort_with_ties_keeps_tied_boundary_groups() {
+    // Top 2 without ties drops one of the 30-ranked groups.
+    let without = topn_tied_dataset(SortDirection::TopNOrder, 2, true, false);
+    assert_eq!(without.groups.len(), 2);
+
+    // Top 2 with ties keeps East(50), South(30), West(30) and drops North(9).
+    let with = topn_tied_dataset(SortDirection::TopNOrder, 2, true, true);
+    assert_eq!(with.groups.len(), 3);
+    assert_eq!(with.groups[0].key, Value::Str("East".to_string()));
+    assert_eq!(num(&with.groups[1].summaries[0].value), 30.0);
+    assert_eq!(num(&with.groups[2].summaries[0].value), 30.0);
+}
+
+#[test]
+fn topn_group_sort_with_ties_collapses_only_beyond_ties() {
+    let ds = topn_tied_dataset(SortDirection::TopNOrder, 2, false, true);
+    // East(50), South(30), West(30) stay; only North(9) collapses into Others.
+    assert_eq!(ds.groups.len(), 4);
+    let others = &ds.groups[3];
+    assert_eq!(others.key, Value::Str("Others".to_string()));
+    assert_eq!(num(&others.summaries[0].value), 9.0);
+    assert_eq!(others.details.len(), 1);
+}
+
+#[test]
+fn topn_group_sort_with_ties_skips_empty_others_when_all_tie() {
+    // N=3 keeps East(50), South(30), West(30), North(9) only if all tie? Actually with N=3 on
+    // North(9) only 1 remains; use N=2 over three tied groups (all 30) plus East(50) by passing
+    // only tied groups below N. Here East(50), South(30), West(30) and N=2 -> all remaining tie.
+    let sd = saved(
+        &[
+            ("t.region", FieldValueType::String),
+            ("t.amt", FieldValueType::Number),
+        ],
+        &[&["South", "30"], &["West", "30"], &["East", "50"]],
+    );
+    let src = SavedDataSource::new(&sd);
+    let mut g = topn_group("t.region", "t.amt", 2, false);
+    g.sort.topn.as_mut().expect("topn").with_ties = true;
+    let mut dd = DataDefinition::default();
+    dd.groups = vec![g];
+    dd.field_definitions = vec![summary_field("Sum_amt", SummaryOperation::Sum, "t.amt")];
+    let ds = build_dataset(&src, &dd);
+    assert_eq!(ds.groups.len(), 3);
+    assert!(ds
+        .groups
+        .iter()
+        .all(|grp| grp.key != Value::Str("Others".to_string())));
+}
+
+#[test]
+fn bottomn_group_sort_with_ties_keeps_tied_boundary_groups() {
+    // Bottom 2 over North(9), South(30), West(30), East(50) keeps North(9) and both 30s.
+    let ds = topn_tied_dataset(SortDirection::BottomNOrder, 2, true, true);
+    assert_eq!(ds.groups.len(), 3);
+    assert_eq!(ds.groups[0].key, Value::Str("North".to_string()));
+    assert_eq!(num(&ds.groups[1].summaries[0].value), 30.0);
+    assert_eq!(num(&ds.groups[2].summaries[0].value), 30.0);
+}
+
 /// Every instance carries its level's decoded group condition, including the collapsed *Others*
 /// instance a Top N sort appends. A consumer cannot recover the grain from the key alone — a
 /// 1st-of-month key is equally a monthly, semi-monthly or daily bucket — so it has to travel with

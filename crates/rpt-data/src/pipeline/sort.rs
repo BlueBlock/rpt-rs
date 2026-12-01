@@ -15,10 +15,12 @@ use super::aggregate::{summarize, SummaryDef};
 /// Apply a **summary-based Top N / Bottom N** group sort to one level's group instances.
 ///
 /// A group sorted by a summary expression (`Sum of {field}`) with a Top N limit is ranked by that
-/// summary and cut to the top (or bottom) N groups; the groups outside the cut are either **discarded**
-/// (SDK `EnableDiscardOtherGroups`) or **collapsed** into a single trailing "Others" group named by
-/// `TextForOther`. Groups with no limit (`number_of_groups == 0`) keep their key ordering — this
-/// handles only the truncating Top N / Bottom N case (`topn = None` for a plain group-field sort).
+/// summary and cut to the top (or bottom) N groups; when `with_ties` is set, any group whose ranking
+/// summary equals the Nth group's rank stays in the cut. Groups outside the cut are either
+/// **discarded** (SDK `EnableDiscardOtherGroups`) or **collapsed** into a single trailing "Others"
+/// group named by `TextForOther`. Groups with no limit (`number_of_groups == 0`) keep their key
+/// ordering — this handles only the truncating Top N / Bottom N case (`topn = None` for a plain
+/// group-field sort).
 ///
 /// The collapsed "Others" group flattens the leftover groups' rows into its details (dropping any
 /// nested subgroup structure) and re-summarizes over them, so its header/footer totals are correct.
@@ -79,7 +81,22 @@ pub(super) fn apply_group_topn(
     if instances.len() <= n {
         return instances;
     }
-    let others = instances.split_off(n);
+    let mut cut = n;
+    if topn.with_ties {
+        let cutoff_rank = topn_rank(&instances[n - 1], &summed_field).expect("checked above");
+        while cut < instances.len()
+            && compare_values(
+                &topn_rank(&instances[cut], &summed_field).expect("checked above"),
+                &cutoff_rank,
+            ) == Ordering::Equal
+        {
+            cut += 1;
+        }
+        if cut >= instances.len() {
+            return instances;
+        }
+    }
+    let others = instances.split_off(cut);
     if !topn.discard_others {
         let mut rows = Vec::new();
         for g in &others {

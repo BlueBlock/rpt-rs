@@ -201,7 +201,8 @@ pub(crate) const GROUP: Table = Table {
                 body: ORDER_PAIR,
             },
         ),
-        Field::new("_u5", Kind::I16Be),
+        // `1` includes groups tied for the Nth Top/Bottom slot (SDK `TopBottomNSortField.WithTies`).
+        Field::new("with_ties", Kind::I16Be),
         Field::new("topn_value_formula", Kind::Str),
         Field::new("topn_value_formula_kind", Kind::VarU16),
         Field::new("topn_value_formula_index", Kind::U16Be),
