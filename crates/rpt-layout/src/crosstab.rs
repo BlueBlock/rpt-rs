@@ -319,9 +319,15 @@ impl crate::Formatter<'_> {
             self.placeholder_box(rect, section_name, obj, ObjectKind::CrossTab);
             return;
         }
+        // When inside a group header/footer, scope the pivot to the enclosing group's rows
+        // (Crystal evaluates group-band cross-tabs per group instance rather than report-wide).
+        let rows = match self.group_stack.last() {
+            Some(scope) => crate::aggregate::group_rows(scope.instance),
+            None => self.dataset.iter_detail_rows(),
+        };
         // Every measure is drawn stacked in each data cell (the engine renders all of them).
-        let grid = crate::aggregate::crosstab_pivot(
-            self.dataset,
+        let grid = crate::aggregate::crosstab_pivot_rows(
+            rows,
             self.formulas,
             &self.locale,
             row_field,

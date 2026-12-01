@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Cross-tabs placed inside a group header or group footer now pivot only the enclosing group's rows rather than
+  repeating the report-wide dataset aggregate in every group instance. Cross-tabs in report-level bands still pivot
+  the full dataset.
+
 ### Added
 
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust

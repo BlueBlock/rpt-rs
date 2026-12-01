@@ -18,7 +18,29 @@ type ChartSeries = (String, Vec<f64>);
 /// A chart's category-axis labels paired with its series — `(categories, series)`.
 type CategorySeries = (Vec<String>, Vec<ChartSeries>);
 
-/// Compute the cross-tab pivot: for each detail row, evaluate the row/column dimension refs and
+/// Compute the cross-tab pivot over the whole [`Dataset`] — see [`crosstab_pivot_rows`].
+#[cfg(test)]
+pub(crate) fn crosstab_pivot(
+    dataset: &Dataset,
+    formulas: &FormulaRegistry,
+    locale: &Locale,
+    row_dim: &m::CrossTabDimension,
+    col_dim: &m::CrossTabDimension,
+    measures: &[m::CrossTabMeasure],
+    diag: Option<(&crate::DiagSink, &str)>,
+) -> crosstab::Grid {
+    crosstab_pivot_rows(
+        dataset.iter_detail_rows(),
+        formulas,
+        locale,
+        row_dim,
+        col_dim,
+        measures,
+        diag,
+    )
+}
+
+/// Compute the cross-tab pivot over `rows`: for each row, evaluate the row/column dimension refs and
 /// the measure, accumulating the aggregate for each (row, column) cell. A dimension with a decoded
 /// date/time grouping [`period`](m::CrossTabDimension::period) buckets its axis by that interval
 /// (e.g. a monthly date column collapses to one bucket per calendar month, keyed and ordered by the
@@ -26,8 +48,8 @@ type CategorySeries = (Vec<String>, Vec<ChartSeries>);
 /// dimension keeps its first-seen value order.
 /// `diag` is the diagnostic sink and the label to report under (the cross-tab object's name). Passing
 /// `None` makes a per-cell formula failure silent, which is only appropriate in a unit test.
-pub(crate) fn crosstab_pivot(
-    dataset: &Dataset,
+pub(crate) fn crosstab_pivot_rows<'a>(
+    rows: impl IntoIterator<Item = &'a Row>,
     formulas: &FormulaRegistry,
     locale: &Locale,
     row_dim: &m::CrossTabDimension,
@@ -60,7 +82,7 @@ pub(crate) fn crosstab_pivot(
         Some((sink, label)) => eval_field_ref_reported(reference, ctx, sink, label),
         None => eval_field_ref(reference, ctx),
     };
-    for row in dataset.iter_detail_rows() {
+    for row in rows {
         let ctx = rpt_data::DataContext::new(row, formulas);
         let rk = rpt_data::date_bucket(resolve(&row_dim.field_ref, &ctx), row_dim.period);
         let ck = rpt_data::date_bucket(resolve(&col_dim.field_ref, &ctx), col_dim.period);
@@ -529,12 +551,15 @@ fn finite(v: f64) -> f64 {
     }
 }
 
-/// Every detail row under `g`, recursing into subgroups — the flat row set a per-category chart
-/// (e.g. the stock hi-lo range) aggregates its bound fields over.
-fn group_rows(g: &GroupInstance) -> Vec<&Row> {
+/// Every detail row under `g`, recursing into subgroups and hierarchical children — the flat row
+/// set a per-category chart or group-scoped cross-tab aggregates its bound fields over.
+pub(crate) fn group_rows(g: &GroupInstance) -> Vec<&Row> {
     let mut out: Vec<&Row> = g.details.iter().collect();
     for sub in &g.subgroups {
         out.extend(group_rows(sub));
+    }
+    for child in &g.hierarchy_children {
+        out.extend(group_rows(child));
     }
     out
 }

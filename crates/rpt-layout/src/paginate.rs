@@ -738,6 +738,7 @@ impl<'a> Formatter<'a> {
         // Enter this group: its scope is now in effect for band/summary resolution and running-total
         // reset detection.
         self.group_stack.push(GroupScope {
+            instance: g,
             key: g.key.clone(),
             condition_field: g.condition_field.clone(),
             summaries: g.summaries.clone(),

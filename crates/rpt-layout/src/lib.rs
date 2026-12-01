@@ -420,9 +420,9 @@ pub(crate) struct Formatter<'a> {
     /// context so `BeforeReading`/`WhileReading` formulas return their recorded value (single-fire).
     scheduled: &'a ScheduledValues,
     /// The enclosing group instances (outermost first) as the print walk descends, used to reset
-    /// `OnChangeOfGroup` running totals (the key path) and to resolve group-scoped 2-argument
-    /// summaries.
-    group_stack: Vec<GroupScope>,
+    /// `OnChangeOfGroup` running totals (the key path), to resolve group-scoped 2-argument
+    /// summaries, and to scope group-band cross-tabs to the enclosing group's rows.
+    group_stack: Vec<GroupScope<'a>>,
     /// The `(condition field, summaries)` projection of [`Self::group_stack`], rebuilt once per
     /// group-stack change (see [`Self::refresh_group_summaries`]) and handed to each per-record
     /// [`ResolveState`] as a cheap `Rc` clone rather than deep-cloned on every band emit.
@@ -548,9 +548,11 @@ enum PageCountFixupKind {
     Embedded(String),
 }
 
-/// One enclosing group's render-time state: its key, its condition field, and its computed summaries
-/// (for group-scoped 2-argument summary resolution and `OnChangeOfGroup` running-total resets).
-pub(crate) struct GroupScope {
+/// One enclosing group's render-time state: its instance subtree, key, condition field, and
+/// computed summaries (for group-scoped 2-argument summary resolution, `OnChangeOfGroup`
+/// running-total resets, and group-scoped cross-tabs).
+pub(crate) struct GroupScope<'a> {
+    pub(crate) instance: &'a GroupInstance,
     pub(crate) key: Value,
     pub(crate) condition_field: String,
     pub(crate) summaries: Vec<Summary>,
