@@ -214,11 +214,12 @@ entry per value. An entry states a byte count and then a payload of the width it
 null value; the count is a word up to schema `0x0700` and a long from `0x0701`. Number and currency values are a
 big-endian `f64` scaled by 100, dates a big-endian Julian day number, strings verbatim.
 
-The bounds follow, per value family rather than per parameter: a flag, two doubles, then a long each for a date and a
-time bound and two for a date-and-time one. An unset numeric bound is `±f32::MAX` — an empty interval — and the rest are
-`-1`. Everything after that is written only while the record has content left: the flags governing what the prompt
-accepts, the parameter's name, how the default list is displayed and sorted, one description per stored value, the
-`crobj://{…}` identity that joins the record to its `PromptManager` entry, and the optional-prompt flag that closes it.
+The bounds and input mask follow, per value family rather than per parameter: a flag, two doubles, the optional
+`edit_mask` string, then a long each for a date and a time bound and two for a date-and-time one. An unset numeric
+bound is `±f32::MAX` — an empty interval — and the rest are `-1`. Everything after that is written only while the
+record has content left: the flags governing what the prompt accepts, the parameter's name, how the default list is
+displayed and sorted, one description per stored value, the `crobj://{…}` identity that joins the record to its
+`PromptManager` entry, and the optional-prompt flag that closes it.
 
 ### `0x00e5` — Group
 

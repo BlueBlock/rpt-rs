@@ -58,10 +58,10 @@ parameter's name, value type, prompt-group reference, viewer-panel visibility an
 initial values; everything else a `ParameterField` carries comes from the `Contents` `0x007a` records and the
 `ReportParametersStream`. **Excluded:** every later document — the `Type=PromptGroup` objects — so the prompt-group
 definitions are entirely unmodelled: the group's own name and hidden flag, the ordered prompt list that expresses a
-cascading prompt, and the per-prompt edit mask, null/custom/discrete-vs-range flags and pick-list mirror. Four
-`ParameterField` fields consequently keep their default on every report — `edit_mask`, `allow_null_value`,
-`dynamic_lov` and `report_name`. Three of them are read from nowhere; `edit_mask` is
-[read but not modelled](#read-and-modelled), off the `0x007a` record's own bytes.
+cascading prompt, and the per-prompt edit mask, null/custom/discrete-vs-range flags and pick-list mirror. Three
+`ParameterField` fields consequently keep their default on every report — `allow_null_value`,
+`dynamic_lov` and `report_name` — all read from nowhere; `edit_mask` is now decoded into the model off the `0x007a`
+record's own bytes (though its mirror in `PromptGroup` remains unread).
 
 **`DataSourceManager`.** Read only for what saved-data decoding needs: the batch directory (`0x2d` for the persistent
 record width; `0x6d` for a batch's row count, record width, stream span and, for a packed batch, its column boundaries)

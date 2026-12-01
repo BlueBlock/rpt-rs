@@ -45,6 +45,8 @@ pub(super) struct ParamRecord {
     pub(super) allow_multiple: bool,
     pub(super) allow_custom_values: bool,
     pub(super) allow_editing_default: bool,
+    /// Input mask applied when prompting for a value (`edit_mask` on `0x007a`), or `None` when empty.
+    pub(super) edit_mask: Option<String>,
     /// The engine's global parameter index. The saved current-value records in the top-level
     /// `ReportParametersStream` (`0x0031`) reference a parameter by this same index — it is the join
     /// key between a parameter and its saved last-used value.
@@ -71,6 +73,7 @@ pub(super) fn parse_param_record(node: &RecordNode, logical: &[u8]) -> ParamReco
     // of the stored default; a parameter typed into by hand allows both.
     let dynamic = row.u("dynamic_values") != 0;
     let id = row.text("id");
+    let edit_mask = row.text("edit_mask");
     ParamRecord {
         guid: (!id.is_empty()).then(|| id.to_owned()),
         prompt_text: row.text("prompt_text").to_owned(),
@@ -79,6 +82,7 @@ pub(super) fn parse_param_record(node: &RecordNode, logical: &[u8]) -> ParamReco
         allow_multiple: row.u("allow_multiple_values") != 0,
         allow_custom_values: !dynamic,
         allow_editing_default: !dynamic,
+        edit_mask: (!edit_mask.is_empty()).then(|| edit_mask.to_owned()),
         index: row.u("parameter_index") as u16,
         default_values: default_value_list(&row),
         display_type: match row.u("default_value_display_type") {
@@ -125,6 +129,7 @@ pub(super) fn build_orphan_param(rec: &ParamRecord) -> Option<FieldDef> {
             value_kind,
             parameter_type: crate::model::ParameterType::ReportParameter,
             prompt_text: Some(name.clone()),
+            edit_mask: rec.edit_mask.clone(),
             show_on_panel: false,
             editable_on_panel: false,
             optional_prompt: rec.is_optional,
@@ -407,6 +412,7 @@ pub(super) fn build_parameters(
                 // record (an auto-generated command parameter) stores none; the engine synthesizes
                 // one at prompt time, which is not a fact about the file.
                 prompt_text: rec.map(|r| r.prompt_text.clone()),
+                edit_mask: rec.and_then(|r| r.edit_mask.clone()),
                 show_on_panel,
                 editable_on_panel: show_on_panel,
                 optional_prompt: rec.is_some_and(|r| r.is_optional),
@@ -489,6 +495,10 @@ mod tests {
     /// before its tail — the shape of a parameter used only by a formula, which has no
     /// PromptManager entry to join to and so is synthesized on its own.
     fn identity_less_number_record(name: &[u8]) -> (Vec<u8>, RecordNode) {
+        number_record_with_mask(name, b"")
+    }
+
+    fn number_record_with_mask(name: &[u8], edit_mask: &[u8]) -> (Vec<u8>, RecordNode) {
         let mut run = vec![0x00, 0x00]; // parameter index
         run.extend_from_slice(&lp(name)); // prompt text
         run.extend_from_slice(&[0x00, 0x00]); // _u0
@@ -498,7 +508,7 @@ mod tests {
         run.extend_from_slice(&[0x00, 0x00]); // value count
         run.extend_from_slice(&[0x00, 0x00]); // no bounds …
         run.extend_from_slice(&[0u8; 16]); // … and the two doubles that state them
-        run.extend_from_slice(&lp(b"")); // edit mask
+        run.extend_from_slice(&lp(edit_mask)); // edit mask
         param_record(&run)
     }
 
@@ -545,6 +555,7 @@ mod tests {
         assert!(!rec.is_optional);
         assert!(rec.allow_custom_values && rec.allow_editing_default);
         assert!(!rec.allow_multiple);
+        assert_eq!(rec.edit_mask, None);
     }
 
     #[test]
@@ -559,12 +570,53 @@ mod tests {
         };
         assert_eq!(p.value_kind, ParameterValueKind::NumberParameter);
         assert_eq!(p.prompt_text.as_deref(), Some("some_param"));
+        assert_eq!(p.edit_mask, None);
         assert!(!p.has_current_value);
         assert_eq!(
             p.parameter_type,
             crate::model::ParameterType::ReportParameter
         );
         assert!(p.default_values.is_empty());
+    }
+
+    #[test]
+    fn edit_mask_is_decoded_for_orphan_and_joined_parameters() {
+        let (logical, node) = number_record_with_mask(b"masked_param", b"AAA-000");
+        let rec = parse_param_record(&node, &logical);
+        assert_eq!(rec.edit_mask.as_deref(), Some("AAA-000"));
+
+        let orphan = build_orphan_param(&rec).expect("synthesize");
+        let FieldKindData::Parameter(op) = &orphan.kind else {
+            panic!("expected a parameter field");
+        };
+        assert_eq!(op.edit_mask.as_deref(), Some("AAA-000"));
+
+        let xml = "<CRMetaObjects>\
+            <MetaObject xsi:type=\"CRMetaObject\" id=\"1\">\
+              <ID>crobj://{AAAA}</ID><Desc>masked</Desc><Type>Parameter</Type>\
+              <Properties/>\
+              <Object xsi:type=\"Parameter\" id=\"2\"><Name>masked</Name><ValueType>String</ValueType></Object>\
+            </MetaObject>\
+            <MetaObject xsi:type=\"CRMetaObject\" id=\"3\">\
+              <ID>crobj://{BBBB}</ID><Desc>plain</Desc><Type>Parameter</Type>\
+              <Properties/>\
+              <Object xsi:type=\"Parameter\" id=\"4\"><Name>plain</Name><ValueType>String</ValueType></Object>\
+            </MetaObject>\
+            </CRMetaObjects>";
+        let (empty_logical, empty_node) = identity_less_number_record(b"plain");
+        let empty_rec = parse_param_record(&empty_node, &empty_logical);
+        let mut recs = BTreeMap::new();
+        recs.insert("crobj://{AAAA}".to_owned(), rec);
+        recs.insert("crobj://{BBBB}".to_owned(), empty_rec);
+        let fields = build_parameters(xml, &recs, &BTreeMap::new());
+        let FieldKindData::Parameter(masked) = &fields[0].kind else {
+            panic!("expected parameter");
+        };
+        let FieldKindData::Parameter(plain) = &fields[1].kind else {
+            panic!("expected parameter");
+        };
+        assert_eq!(masked.edit_mask.as_deref(), Some("AAA-000"));
+        assert_eq!(plain.edit_mask, None);
     }
 
     /// One `0x0031` record framed as a whole logical stream: the four-byte header form, its version
