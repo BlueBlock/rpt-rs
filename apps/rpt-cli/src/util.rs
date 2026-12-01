@@ -177,9 +177,9 @@ pub(crate) fn truncate(s: &str, max: usize) -> String {
 /// A note naming the subdocuments that carry their own saved-data streams, for a report whose
 /// **top-level** saved data is absent or empty.
 ///
-/// The saved-data streams are found by `StreamId` variant, and a stream inside a `Subdocument N`
-/// storage classifies as `StreamId::Other`, so a subreport's own batch is not reached — which
-/// otherwise reads as a report with no saved data, or as one whose batch class did not decode.
+/// The top-level `rpt saved` / `rpt dump --saved` inspection reads the main report's batch; when
+/// stored rows live inside a `Subdocument N` storage instead, this names where those batches live
+/// (each subreport's decoded rows sit on its entry under `subreports` in `rpt json-dump`).
 pub(crate) fn subdocument_saved_data(rpt: &rpt_reader::Rpt) -> Option<String> {
     let mut carriers: Vec<String> = rpt
         .streams()
@@ -198,8 +198,8 @@ pub(crate) fn subdocument_saved_data(rpt: &rpt_reader::Rpt) -> Option<String> {
     }
     carriers.sort();
     Some(format!(
-        "the saved data is in a subdocument, which is not decoded yet — {}. The report itself \
-         carries none",
+        "the main report carries no saved data; saved batches live in subdocument(s) (see \
+         subreports in `rpt json-dump`) — {}",
         carriers.join(", ")
     ))
 }

@@ -233,15 +233,17 @@ pub(crate) fn build_subreports(
     let mut names: BTreeMap<u32, String> = BTreeMap::new();
     let mut meta: BTreeMap<u32, SubLinkMeta> = BTreeMap::new();
     for (idx, group) in groups {
-        // Within a subdocument, locate its Contents / QESession / PromptManager by basename.
-        let by_name = |want: &str| {
-            group.iter().find(|s| {
-                s.path
-                    .file_name()
-                    .and_then(|f| f.to_str())
-                    .map(|f| f == want)
-                    .unwrap_or(false)
-            })
+        // Within a subdocument, locate direct child streams under `Subdocument N/`.
+        fn direct_leaf(s: &LoadedStream) -> Option<&str> {
+            let comps = crate::container::ole_components(&s.path);
+            (comps.len() == 2).then_some(comps[1])
+        }
+        let by_name = |want: &str| group.iter().copied().find(|s| direct_leaf(s) == Some(want));
+        let by_prefix = |prefix: &str| {
+            group
+                .iter()
+                .copied()
+                .find(|s| direct_leaf(s).is_some_and(|leaf| leaf.starts_with(prefix)))
         };
         let Some(contents_raw) = by_name("Contents") else {
             continue;
@@ -253,13 +255,26 @@ pub(crate) fn build_subreports(
         // The saved current values are the report's, not the subreport's: they live in the single
         // top-level `ReportParametersStream` and are keyed by an index the whole report shares, so
         // a subreport's parameters resolve against the same map.
-        let report = super::build_report(
+        let mut report = super::build_report(
             Some(&contents),
             qe.as_ref(),
             prompt.as_ref(),
             current_values,
             None,
         );
+        let dsm_logical = by_prefix("DataSourceManager")
+            .and_then(|s| crate::codec::decode_contents(&s.bytes).ok());
+        let srs_raw = by_prefix("SavedRecordsStream").map(|s| s.bytes.as_slice());
+        let memo_raw = by_prefix("MemoValuesStream")
+            .map(|s| s.bytes.as_slice())
+            .unwrap_or(&[]);
+        report.saved_data = super::saved::decode_saved_data_from(
+            dsm_logical.as_deref(),
+            srs_raw,
+            memo_raw,
+            &report,
+        )
+        .0;
         let name = subreport_name_from_contents(&contents);
         names.insert(idx, name.clone());
         let prompt_xml = prompt

@@ -174,8 +174,10 @@ impl RecordStream {
             // `Contents` cipher but carries QE-dialect records, so it does not split like a
             // `Contents` TSLV stream. Decode just its logical payload (decrypt + inflate) so
             // inspection can read its record tree via `record_tree`; the saved-data path
-            // reads these same logical bytes.
-            let logical = if matches!(id, StreamId::DataSourceManager(_)) {
+            // reads these same logical bytes. `dialect_of` classifies both top-level
+            // `DataSourceManager …` and nested `Subdocument N/DataSourceManager …` streams as
+            // `Dialect::Catalog`, so both expose their logical bytes while remaining unframed.
+            let logical = if dialect == Dialect::Catalog {
                 codec::decode_contents(bytes).unwrap_or_default()
             } else {
                 Vec::new()
