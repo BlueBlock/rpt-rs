@@ -102,6 +102,7 @@
       "formula_variables": [],
       "group_selection": "",
       "groups": [],
+      "prompt_groups": [],
       "record_selection": "{Customer.Country} = \"Canada\"",
       "record_sorts": [],
       "running_total_condition_formulas": [],

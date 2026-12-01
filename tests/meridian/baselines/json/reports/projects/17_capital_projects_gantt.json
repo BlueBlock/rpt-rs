@@ -689,6 +689,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "{project.project_id} = {project_task.project_id}",
       "record_sorts": [
         {

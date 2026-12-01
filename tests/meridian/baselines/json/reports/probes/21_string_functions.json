@@ -769,6 +769,7 @@
       "formula_variables": [],
       "group_selection": "",
       "groups": [],
+      "prompt_groups": [],
       "record_selection": "{customer.city_id} = {city.city_id}",
       "record_sorts": [],
       "running_total_condition_formulas": [],

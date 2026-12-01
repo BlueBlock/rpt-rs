@@ -45,7 +45,9 @@ mod typed_tree;
 use data_def::build_data_definition;
 use database::build_database;
 use document::{build_document, build_summary_info, default_options};
-use parameters::{build_orphan_param, build_parameters, parse_param_record, ParamRecord};
+use parameters::{
+    build_orphan_param, build_parameters, build_prompt_groups, parse_param_record, ParamRecord,
+};
 use print_options::build_print_options;
 use report_def::build_report_definition;
 use tree_search::nodes_where;
@@ -195,10 +197,12 @@ pub(crate) fn build_report(
     // `HasCurrentValue` is True iff the parameter has a saved current value in the
     // `ReportParametersStream` (`!current_values.is_empty()` per param).
     if let Some(stream) = prompt {
-        let params = crate::codec::decode_prompt_manager(stream.raw_bytes())
-            .map(|xml| build_parameters(&xml, &param_records, current_values))
-            .unwrap_or_default();
-        report.data_definition.field_definitions.extend(params);
+        let docs = crate::codec::decode_prompt_manager_docs(stream.raw_bytes());
+        if let Some(first) = docs.first() {
+            let params = build_parameters(first, &param_records, current_values);
+            report.data_definition.field_definitions.extend(params);
+        }
+        report.data_definition.prompt_groups = build_prompt_groups(&docs);
     }
 
     // GUID-less parameters (used only in a formula, absent from the PromptManager) are synthesized

@@ -149,6 +149,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "{Orders.Order Date} in DateTime (2001, 04, 09, 00, 00, 00) to DateTime (2002, 04, 09, 00, 00, 00)",
       "record_sorts": [
         {

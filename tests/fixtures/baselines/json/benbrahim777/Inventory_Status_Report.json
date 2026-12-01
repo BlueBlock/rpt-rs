@@ -145,6 +145,7 @@
       "formula_variables": [],
       "group_selection": "",
       "groups": [],
+      "prompt_groups": [],
       "record_selection": "{Purchases.Units in Stock} <= {Purchases.Reorder Level}",
       "record_sorts": [
         {

@@ -6,9 +6,11 @@ use crate::field_table::table::{Cell, Row};
 use crate::field_table::tables as ft;
 use crate::model::{
     FieldDef, FieldKindData, FieldValueType, ParameterField, ParameterValue, ParameterValueKind,
+    PromptDefinition, PromptGroup,
 };
 use crate::records::RecordStream;
-use std::collections::BTreeMap;
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The factor the engine scales a stored `Number`/`Currency` value by before writing it, so reading
 /// one back means dividing. The saved-data batches store their numeric cells at the same scale.
@@ -360,16 +362,7 @@ pub(super) fn build_parameters(
         let Some(name) = xml_tag(obj, "Name") else {
             continue;
         };
-        let value_kind = match xml_tag(obj, "ValueType").as_deref() {
-            Some("String") => ParameterValueKind::StringParameter,
-            Some("Number") => ParameterValueKind::NumberParameter,
-            Some("Currency") => ParameterValueKind::CurrencyParameter,
-            Some("Boolean") => ParameterValueKind::BooleanParameter,
-            Some("Date") => ParameterValueKind::DateParameter,
-            Some("Time") => ParameterValueKind::TimeParameter,
-            Some("DateTime") => ParameterValueKind::DateTimeParameter,
-            _ => ParameterValueKind::default(),
-        };
+        let value_kind = parse_value_kind(xml_tag(obj, "ValueType").as_deref());
         // The parameter is shown on (and editable on) the viewer panel iff the flag is 1.
         let show_on_panel = meta
             .split_once("Int_ShowOnViewerPanel</Name><Value VariantType=\"Integer\">")
@@ -433,6 +426,107 @@ pub(super) fn build_parameters(
             name,
             ..Default::default()
         });
+    }
+    out
+}
+
+/// Map a PromptManager `<ValueType>` token to [`ParameterValueKind`].
+fn parse_value_kind(token: Option<&str>) -> ParameterValueKind {
+    match token {
+        Some("String") => ParameterValueKind::StringParameter,
+        Some("Number") => ParameterValueKind::NumberParameter,
+        Some("Currency") => ParameterValueKind::CurrencyParameter,
+        Some("Boolean") => ParameterValueKind::BooleanParameter,
+        Some("Date") => ParameterValueKind::DateParameter,
+        Some("Time") => ParameterValueKind::TimeParameter,
+        Some("DateTime") => ParameterValueKind::DateTimeParameter,
+        _ => ParameterValueKind::default(),
+    }
+}
+
+/// Strip `<PickList…>…</PickList>` from a `<Prompt>` XML fragment so pick-list column names/types
+/// cannot shadow the prompt's own elements when those are omitted.
+fn strip_pick_list(prompt_xml: &str) -> Cow<'_, str> {
+    let Some(start) = prompt_xml.find("<PickList") else {
+        return Cow::Borrowed(prompt_xml);
+    };
+    let Some(rel_end) = prompt_xml[start..].find("</PickList>") else {
+        return Cow::Borrowed(&prompt_xml[..start]);
+    };
+    let end = start + rel_end + "</PickList>".len();
+    Cow::Owned(format!("{}{}", &prompt_xml[..start], &prompt_xml[end..]))
+}
+
+/// Read an XML element (`true` / `false`) as a boolean.
+fn xml_bool(s: &str, tag: &str) -> bool {
+    xml_tag(s, tag).is_some_and(|v| v.trim().eq_ignore_ascii_case("true"))
+}
+
+/// Read an XML element as `Some` when present and non-empty.
+fn xml_non_empty(s: &str, tag: &str) -> Option<String> {
+    xml_tag(s, tag).filter(|v| !v.is_empty())
+}
+
+/// Decode unique [`PromptGroup`] definitions across all `<CRMetaObjects>` documents in a
+/// `PromptManager` stream.
+///
+/// The stream typically emits two `Type=PromptGroup` documents with matching `crobj://{…}` IDs (the
+/// first carrying any `<PickList>` rows, the second without it); groups are deduplicated by
+/// `<ID>` on first sight, preserving document order.
+pub(super) fn build_prompt_groups(docs: &[String]) -> Vec<PromptGroup> {
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    for xml in docs {
+        for meta in xml.split("<MetaObject").skip(1) {
+            let Some((meta_head, obj_rest)) = meta.split_once("<Object xsi:type=\"PromptGroup\"")
+            else {
+                continue;
+            };
+            let id = xml_tag(meta_head, "ID").unwrap_or_default();
+            if id.is_empty() || !seen.insert(id.clone()) {
+                continue;
+            }
+            let description = xml_non_empty(meta_head, "Desc");
+            let hidden = prop_flag(meta_head, "Hidden");
+            let obj_body = obj_rest
+                .split_once("</Object>")
+                .map_or(obj_rest, |(body, _)| body);
+            let (obj_head, prompts_part) =
+                obj_body.split_once("<Prompts").unwrap_or((obj_body, ""));
+            let name = xml_tag(obj_head, "Name").unwrap_or_default();
+
+            let mut prompts = Vec::new();
+            for chunk in prompts_part.split("<Prompt ").skip(1) {
+                let raw_prompt = chunk.split_once("</Prompt>").map_or(chunk, |(p, _)| p);
+                let clean = strip_pick_list(raw_prompt);
+                let prompt = clean.as_ref();
+                prompts.push(PromptDefinition {
+                    name: xml_tag(prompt, "Name").unwrap_or_default(),
+                    field_id: xml_non_empty(prompt, "FieldID"),
+                    description: xml_non_empty(prompt, "Desc"),
+                    value_kind: parse_value_kind(xml_tag(prompt, "ValueType").as_deref()),
+                    nullable: xml_bool(prompt, "Nullable"),
+                    allow_multiple_values: xml_bool(prompt, "AllowMultiValues"),
+                    allow_discrete_values: xml_bool(prompt, "AllowDiscreteValue"),
+                    allow_range_values: xml_bool(prompt, "AllowRangeValue"),
+                    allow_custom_values: xml_bool(prompt, "AllowCustomValue"),
+                    has_range_limit: xml_bool(prompt, "HasRangeLimit"),
+                    min_value: xml_non_empty(prompt, "Min"),
+                    max_value: xml_non_empty(prompt, "Max"),
+                    edit_mask: xml_non_empty(prompt, "EditMask"),
+                    is_password: xml_bool(prompt, "IsPassword"),
+                    value_required: xml_bool(prompt, "ValueRequired"),
+                });
+            }
+
+            out.push(PromptGroup {
+                id,
+                name,
+                description,
+                hidden,
+                prompts,
+            });
+        }
     }
     out
 }
@@ -775,5 +869,85 @@ mod tests {
             range: None,
         };
         assert!(d.range.is_none());
+    }
+
+    #[test]
+    fn build_prompt_groups_deduplicates_strips_picklist_and_keeps_cascade_order() {
+        let doc0_params = "<CRMetaObjects><MetaObject xsi:type=\"CRMetaObject\" id=\"1\">\
+            <ID>crobj://{PARAM}</ID><Type>Parameter</Type>\
+            <Object xsi:type=\"Parameter\" id=\"2\"><Name>P</Name><ValueType>String</ValueType></Object>\
+            </MetaObject></CRMetaObjects>";
+        let doc1_groups = "<CRMetaObjects>\
+            <MetaObject xsi:type=\"CRMetaObject\" id=\"1\">\
+              <ID>crobj://{GRP1}</ID><Desc>First Group</Desc><Type>PromptGroup</Type>\
+              <Properties><Property><Name>Hidden</Name><Value VariantType=\"Boolean\">-1</Value></Property></Properties>\
+              <Object xsi:type=\"PromptGroup\" id=\"2\"><Name>First Group</Name>\
+                <Prompts xsi:type=\"Prompts\" id=\"3\">\
+                  <Prompt xsi:type=\"Prompt\" id=\"4\">\
+                    <FieldID>Table.Country</FieldID><Desc>Country:</Desc><ValueType>String</ValueType>\
+                    <Nullable>true</Nullable><AllowMultiValues>false</AllowMultiValues>\
+                    <AllowDiscreteValue>true</AllowDiscreteValue><AllowRangeValue>false</AllowRangeValue>\
+                    <AllowCustomValue>false</AllowCustomValue><HasRangeLimit>true</HasRangeLimit>\
+                    <Min>A</Min><Max>Z</Max><EditMask>AAA</EditMask>\
+                    <PickList xsi:type=\"PromptPickList\" id=\"5\">\
+                      <Columns><Column xsi:type=\"PromptPickListColumn\" id=\"6\"><Name>Value</Name><ValueType>Number</ValueType></Column></Columns>\
+                    </PickList>\
+                    <IsPassword>true</IsPassword><ValueRequired>true</ValueRequired>\
+                  </Prompt>\
+                  <Prompt xsi:type=\"Prompt\" id=\"7\">\
+                    <Name>City Prompt</Name><FieldID>Table.City</FieldID><Desc/><ValueType>String</ValueType>\
+                    <Nullable>false</Nullable><AllowMultiValues>true</AllowMultiValues>\
+                    <AllowDiscreteValue>true</AllowDiscreteValue><AllowRangeValue>false</AllowRangeValue>\
+                    <AllowCustomValue>true</AllowCustomValue><HasRangeLimit>false</HasRangeLimit>\
+                    <Min/><Max/><EditMask/><IsPassword>false</IsPassword><ValueRequired>false</ValueRequired>\
+                  </Prompt>\
+                </Prompts>\
+              </Object>\
+            </MetaObject>\
+            </CRMetaObjects>";
+        // Duplicate of GRP1 without PickList (mirrors Doc 2 in real PromptManager streams).
+        let doc2_dup = doc1_groups.replace("-1</Value>", "0</Value>");
+
+        let groups =
+            build_prompt_groups(&[doc0_params.to_string(), doc1_groups.to_string(), doc2_dup]);
+        assert_eq!(groups.len(), 1, "duplicate PromptGroup IDs collapse");
+        let g = &groups[0];
+        assert_eq!(g.id, "crobj://{GRP1}");
+        assert_eq!(g.name, "First Group");
+        assert_eq!(g.description.as_deref(), Some("First Group"));
+        assert!(g.hidden, "first document sets Hidden=-1");
+        assert_eq!(g.prompts.len(), 2, "cascading order preserved");
+
+        let p0 = &g.prompts[0];
+        assert_eq!(
+            p0.name, "",
+            "must not match PickListColumn <Name>Value</Name>"
+        );
+        assert_eq!(p0.field_id.as_deref(), Some("Table.Country"));
+        assert_eq!(p0.description.as_deref(), Some("Country:"));
+        assert_eq!(
+            p0.value_kind,
+            ParameterValueKind::StringParameter,
+            "must not match PickListColumn <ValueType>Number</ValueType>"
+        );
+        assert!(p0.nullable);
+        assert!(!p0.allow_multiple_values);
+        assert!(p0.allow_discrete_values);
+        assert!(!p0.allow_range_values);
+        assert!(!p0.allow_custom_values);
+        assert!(p0.has_range_limit);
+        assert_eq!(p0.min_value.as_deref(), Some("A"));
+        assert_eq!(p0.max_value.as_deref(), Some("Z"));
+        assert_eq!(p0.edit_mask.as_deref(), Some("AAA"));
+        assert!(p0.is_password);
+        assert!(p0.value_required);
+
+        let p1 = &g.prompts[1];
+        assert_eq!(p1.name, "City Prompt");
+        assert_eq!(p1.field_id.as_deref(), Some("Table.City"));
+        assert_eq!(p1.description, None);
+        assert!(p1.allow_multiple_values);
+        assert!(!p1.is_password);
+        assert!(!p1.value_required);
     }
 }

@@ -137,6 +137,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "{Customer.Country} = \"Mexico\"",
       "record_sorts": [
         {

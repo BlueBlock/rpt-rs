@@ -149,6 +149,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "{Customer.Country} = \"France\"",
       "record_sorts": [
         {

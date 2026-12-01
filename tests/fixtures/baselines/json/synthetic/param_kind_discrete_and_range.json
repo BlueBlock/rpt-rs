@@ -104,6 +104,33 @@
           }
         }
       ],
+      "prompt_groups": [
+        {
+          "description": "Amount Prompt Group",
+          "hidden": false,
+          "id": "crobj://{0D33C3BC-5521-4E19-B1CF-BE1C7ADCA2BD}",
+          "name": "Amount Prompt Group",
+          "prompts": [
+            {
+              "allow_custom_values": true,
+              "allow_discrete_values": true,
+              "allow_multiple_values": true,
+              "allow_range_values": true,
+              "description": null,
+              "edit_mask": null,
+              "field_id": null,
+              "has_range_limit": false,
+              "is_password": false,
+              "max_value": "0",
+              "min_value": "0",
+              "name": "Amount Prompt",
+              "nullable": false,
+              "value_kind": "NumberParameter",
+              "value_required": false
+            }
+          ]
+        }
+      ],
       "record_selection": "",
       "record_sorts": [
         {

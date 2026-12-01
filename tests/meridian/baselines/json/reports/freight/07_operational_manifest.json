@@ -1467,6 +1467,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "{shipment.booked_date} >= Date(2022,1,1) and {shipment.booked_date} <= Date(2023,12,31) and {shipment_status.code} <> \"EXCEPT\"",
       "record_sorts": [
         {

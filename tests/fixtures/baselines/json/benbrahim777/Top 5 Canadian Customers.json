@@ -112,6 +112,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "{Customer.Country} = \"Canada\"",
       "record_sorts": [
         {

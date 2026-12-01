@@ -704,6 +704,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "{carrier_scorecard.carrier_id} = {carrier.carrier_id} and {service_level.code} = \"STD\"",
       "record_sorts": [
         {

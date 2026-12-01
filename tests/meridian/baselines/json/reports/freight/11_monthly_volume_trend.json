@@ -566,6 +566,83 @@
           }
         }
       ],
+      "prompt_groups": [
+        {
+          "description": "Mode Prompt Group",
+          "hidden": false,
+          "id": "crobj://{955E3910-3FAB-48FF-9285-0D6423A6BC4B}",
+          "name": "Mode Prompt Group",
+          "prompts": [
+            {
+              "allow_custom_values": true,
+              "allow_discrete_values": true,
+              "allow_multiple_values": true,
+              "allow_range_values": false,
+              "description": null,
+              "edit_mask": null,
+              "field_id": null,
+              "has_range_limit": false,
+              "is_password": false,
+              "max_value": "0",
+              "min_value": "0",
+              "name": "Mode Prompt",
+              "nullable": false,
+              "value_kind": "StringParameter",
+              "value_required": false
+            }
+          ]
+        },
+        {
+          "description": "Region Prompt Group",
+          "hidden": false,
+          "id": "crobj://{72CFBB73-86C7-45D2-894D-F84EF50BABAF}",
+          "name": "Region Prompt Group",
+          "prompts": [
+            {
+              "allow_custom_values": true,
+              "allow_discrete_values": true,
+              "allow_multiple_values": true,
+              "allow_range_values": false,
+              "description": null,
+              "edit_mask": null,
+              "field_id": null,
+              "has_range_limit": false,
+              "is_password": false,
+              "max_value": "0",
+              "min_value": "0",
+              "name": "Region Prompt",
+              "nullable": false,
+              "value_kind": "StringParameter",
+              "value_required": false
+            }
+          ]
+        },
+        {
+          "description": "DateRange Prompt Group",
+          "hidden": false,
+          "id": "crobj://{2276CE6C-8C13-4636-A707-2BDC0EA8D73F}",
+          "name": "DateRange Prompt Group",
+          "prompts": [
+            {
+              "allow_custom_values": true,
+              "allow_discrete_values": false,
+              "allow_multiple_values": false,
+              "allow_range_values": true,
+              "description": null,
+              "edit_mask": null,
+              "field_id": null,
+              "has_range_limit": false,
+              "is_password": false,
+              "max_value": "Date(1899,12,30)",
+              "min_value": "Date(1899,12,30)",
+              "name": "DateRange Prompt",
+              "nullable": false,
+              "value_kind": "DateParameter",
+              "value_required": false
+            }
+          ]
+        }
+      ],
       "record_selection": "(Not HasValue({?Mode}) or {shipment_mode.code} in {?Mode}) and (Not HasValue({?Region}) or {region.code} in {?Region}) and (Not HasValue({?DateRange}) or {shipment.booked_date} in {?DateRange})",
       "record_sorts": [
         {

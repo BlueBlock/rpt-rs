@@ -333,6 +333,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "",
       "record_sorts": [
         {
@@ -5141,6 +5142,7 @@
                 }
               }
             ],
+            "prompt_groups": [],
             "record_selection": "{fuel_price.fuel_id} = 1",
             "record_sorts": [
               {

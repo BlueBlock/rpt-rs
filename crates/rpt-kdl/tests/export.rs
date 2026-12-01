@@ -646,3 +646,75 @@ fn document_and_string_agree() {
     let doc = rpt_kdl::to_document(&report);
     assert_eq!(doc.to_string(), rpt_kdl::to_kdl_string(&report));
 }
+
+#[test]
+fn prompt_groups_and_cascading_prompts_are_emitted() {
+    let mut report = empty_report();
+    report.data_definition.prompt_groups.push(PromptGroup {
+        id: "crobj://{GRP1}".into(),
+        name: "Geo Cascade".into(),
+        description: Some("Country and City".into()),
+        hidden: true,
+        prompts: vec![
+            PromptDefinition {
+                name: "".into(),
+                field_id: Some("Geo.Country".into()),
+                description: Some("Select Country:".into()),
+                value_kind: ParameterValueKind::StringParameter,
+                nullable: true,
+                allow_multiple_values: false,
+                allow_discrete_values: true,
+                allow_range_values: false,
+                allow_custom_values: false,
+                has_range_limit: true,
+                min_value: Some("A".into()),
+                max_value: Some("Z".into()),
+                edit_mask: Some("AAA".into()),
+                is_password: true,
+                value_required: true,
+            },
+            PromptDefinition {
+                name: "City Prompt".into(),
+                value_kind: ParameterValueKind::StringParameter,
+                allow_multiple_values: true,
+                ..Default::default()
+            },
+        ],
+    });
+
+    let doc = reparse(&report);
+    let pg = find(report_node(&doc), "prompt-group").expect("a prompt-group node");
+    assert_eq!(
+        pg.get("id"),
+        Some(&KdlValue::String("crobj://{GRP1}".into()))
+    );
+    assert_eq!(
+        pg.get("description"),
+        Some(&KdlValue::String("Country and City".into()))
+    );
+    assert_eq!(pg.get("hidden"), Some(&KdlValue::Bool(true)));
+    let prompts: Vec<_> = pg
+        .children()
+        .expect("prompt children")
+        .nodes()
+        .iter()
+        .filter(|n| n.name().value() == "prompt")
+        .collect();
+    assert_eq!(prompts.len(), 2);
+    assert_eq!(
+        prompts[0].get("field-id"),
+        Some(&KdlValue::String("Geo.Country".into()))
+    );
+    assert_eq!(
+        prompts[0].get("edit-mask"),
+        Some(&KdlValue::String("AAA".into()))
+    );
+    assert_eq!(prompts[0].get("nullable"), Some(&KdlValue::Bool(true)));
+    assert_eq!(prompts[0].get("password"), Some(&KdlValue::Bool(true)));
+    assert_eq!(prompts[0].get("required"), Some(&KdlValue::Bool(true)));
+    assert_eq!(
+        prompts[1].get("allow-multiple"),
+        Some(&KdlValue::Bool(true))
+    );
+    assert!(prompts[1].get("nullable").is_none(), "false flag omitted");
+}

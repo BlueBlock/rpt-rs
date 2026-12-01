@@ -1292,6 +1292,83 @@
           }
         }
       ],
+      "prompt_groups": [
+        {
+          "description": "StatementDate Prompt Group",
+          "hidden": false,
+          "id": "crobj://{7A680BC6-132B-4E3F-8047-82D84F82C31C}",
+          "name": "StatementDate Prompt Group",
+          "prompts": [
+            {
+              "allow_custom_values": true,
+              "allow_discrete_values": true,
+              "allow_multiple_values": false,
+              "allow_range_values": false,
+              "description": null,
+              "edit_mask": null,
+              "field_id": null,
+              "has_range_limit": false,
+              "is_password": false,
+              "max_value": "DateTime(1899,12,30,00,00,00)",
+              "min_value": "DateTime(1899,12,30,00,00,00)",
+              "name": "StatementDate Prompt",
+              "nullable": false,
+              "value_kind": "DateTimeParameter",
+              "value_required": true
+            }
+          ]
+        },
+        {
+          "description": "ReportingCurrency Prompt Group",
+          "hidden": false,
+          "id": "crobj://{AC8EC531-4465-4B78-BAFF-FA99754E84CE}",
+          "name": "ReportingCurrency Prompt Group",
+          "prompts": [
+            {
+              "allow_custom_values": true,
+              "allow_discrete_values": true,
+              "allow_multiple_values": false,
+              "allow_range_values": false,
+              "description": null,
+              "edit_mask": null,
+              "field_id": null,
+              "has_range_limit": false,
+              "is_password": false,
+              "max_value": "0",
+              "min_value": "0",
+              "name": "ReportingCurrency Prompt",
+              "nullable": false,
+              "value_kind": "CurrencyParameter",
+              "value_required": true
+            }
+          ]
+        },
+        {
+          "description": "Customer Prompt Group",
+          "hidden": false,
+          "id": "crobj://{6C17E4B8-3F66-425F-B5E9-D390688CBC95}",
+          "name": "Customer Prompt Group",
+          "prompts": [
+            {
+              "allow_custom_values": true,
+              "allow_discrete_values": true,
+              "allow_multiple_values": true,
+              "allow_range_values": false,
+              "description": null,
+              "edit_mask": null,
+              "field_id": null,
+              "has_range_limit": false,
+              "is_password": false,
+              "max_value": "0",
+              "min_value": "0",
+              "name": "Customer Prompt",
+              "nullable": false,
+              "value_kind": "NumberParameter",
+              "value_required": false
+            }
+          ]
+        }
+      ],
       "record_selection": "({@Balance} >= {?ReportingCurrency}) and ((Not HasValue({?Customer})) or ({invoice.customer_id} in {?Customer}))",
       "record_sorts": [
         {
@@ -11009,6 +11086,33 @@
             "formula_variables": [],
             "group_selection": "",
             "groups": [],
+            "prompt_groups": [
+              {
+                "description": "Pm-customer.customer_id Prompt Group",
+                "hidden": true,
+                "id": "crobj://{3A21A80C-D796-4609-8F17-5D203F1C316A}",
+                "name": "Pm-customer.customer_id Prompt Group",
+                "prompts": [
+                  {
+                    "allow_custom_values": true,
+                    "allow_discrete_values": true,
+                    "allow_multiple_values": false,
+                    "allow_range_values": false,
+                    "description": "Pm-customer.customer_id",
+                    "edit_mask": null,
+                    "field_id": null,
+                    "has_range_limit": false,
+                    "is_password": false,
+                    "max_value": null,
+                    "min_value": null,
+                    "name": "Pm-customer.customer_id Prompt",
+                    "nullable": true,
+                    "value_kind": "NumberParameter",
+                    "value_required": true
+                  }
+                ]
+              }
+            ],
             "record_selection": "Not ({payment_status.code} in [\"PAID\",\"VOID\"])\r\nand\r\n{invoice.customer_id}={?Pm-customer.customer_id}",
             "record_sorts": [
               {

@@ -137,3 +137,53 @@ fn a_completely_decoded_report_reports_complete() {
     // Every stream is accounted for, including the ones that decode by a non-record route.
     assert!(!coverage.streams.is_empty());
 }
+
+#[test]
+fn corpus_prompt_groups_join_parameter_prompt_group_refs() {
+    fn check_report(label: &str, r: &rpt_reader::model::Report) {
+        let group_ids: std::collections::BTreeSet<&str> = r
+            .data_definition
+            .prompt_groups
+            .iter()
+            .map(|g| {
+                assert!(
+                    !g.prompts.is_empty(),
+                    "{label}: empty prompt list in {}",
+                    g.id
+                );
+                g.id.as_str()
+            })
+            .collect();
+        for (_, pf) in r.data_definition.parameter_fields() {
+            if let Some(ref_id) = &pf.prompt_group {
+                assert!(
+                    group_ids.contains(ref_id.as_str()),
+                    "{label}: ParameterField prompt_group {ref_id} missing from prompt_groups"
+                );
+            }
+        }
+        for sr in &r.subreports {
+            check_report(label, &sr.report);
+        }
+    }
+
+    let mut checked_params = 0usize;
+    for path in corpus() {
+        let rpt = Rpt::open(&path).expect("open fixture");
+        let label = path.file_name().unwrap().to_string_lossy();
+        let report = rpt.report();
+        if !report.data_definition.prompt_groups.is_empty()
+            || report
+                .subreports
+                .iter()
+                .any(|sr| !sr.report.data_definition.prompt_groups.is_empty())
+        {
+            checked_params += 1;
+        }
+        check_report(&label, report);
+    }
+    assert!(
+        checked_params >= 10,
+        "expected >=10 parameterized reports, got {checked_params}"
+    );
+}

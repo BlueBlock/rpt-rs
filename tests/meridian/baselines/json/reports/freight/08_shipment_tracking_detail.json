@@ -370,6 +370,7 @@
       "formula_variables": [],
       "group_selection": "",
       "groups": [],
+      "prompt_groups": [],
       "record_selection": "{shipment.shipment_id} <= 5",
       "record_sorts": [],
       "running_total_condition_formulas": [],
@@ -4463,6 +4464,33 @@
             "formula_variables": [],
             "group_selection": "",
             "groups": [],
+            "prompt_groups": [
+              {
+                "description": "Pm-shipment.shipment_id Prompt Group",
+                "hidden": true,
+                "id": "crobj://{167EF508-D2B0-45A5-9E2C-F381D6215FAD}",
+                "name": "Pm-shipment.shipment_id Prompt Group",
+                "prompts": [
+                  {
+                    "allow_custom_values": true,
+                    "allow_discrete_values": true,
+                    "allow_multiple_values": false,
+                    "allow_range_values": false,
+                    "description": "Pm-shipment.shipment_id",
+                    "edit_mask": null,
+                    "field_id": null,
+                    "has_range_limit": false,
+                    "is_password": false,
+                    "max_value": null,
+                    "min_value": null,
+                    "name": "Pm-shipment.shipment_id Prompt",
+                    "nullable": true,
+                    "value_kind": "NumberParameter",
+                    "value_required": true
+                  }
+                ]
+              }
+            ],
             "record_selection": "{tracking_event.shipment_id}={?Pm-shipment.shipment_id}",
             "record_sorts": [],
             "running_total_condition_formulas": [],

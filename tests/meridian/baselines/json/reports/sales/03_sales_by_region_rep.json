@@ -635,6 +635,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "",
       "record_sorts": [
         {
@@ -7209,6 +7210,33 @@
                     "with_ties": false
                   }
                 }
+              }
+            ],
+            "prompt_groups": [
+              {
+                "description": "Pm-employee.employee_id Prompt Group",
+                "hidden": true,
+                "id": "crobj://{DEF2407B-2C88-4A52-A38B-D142776423FE}",
+                "name": "Pm-employee.employee_id Prompt Group",
+                "prompts": [
+                  {
+                    "allow_custom_values": true,
+                    "allow_discrete_values": true,
+                    "allow_multiple_values": false,
+                    "allow_range_values": false,
+                    "description": "Pm-employee.employee_id",
+                    "edit_mask": null,
+                    "field_id": null,
+                    "has_range_limit": false,
+                    "is_password": false,
+                    "max_value": null,
+                    "min_value": null,
+                    "name": "Pm-employee.employee_id Prompt",
+                    "nullable": true,
+                    "value_kind": "NumberParameter",
+                    "value_required": true
+                  }
+                ]
               }
             ],
             "record_selection": "{sales_order.sales_rep_id}={?Pm-employee.employee_id}",

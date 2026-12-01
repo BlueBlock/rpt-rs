@@ -207,15 +207,122 @@ pub(crate) fn is_qe(bytes: &[u8]) -> bool {
     bytes.len() >= 4 && &bytes[0..4] == QENG_MAGIC
 }
 
-/// Decode the `PromptManager` stream into its `<CRMetaObjects>` XML (parameter / prompt-group
-/// metadata). The `PromptManager` payload uses the *same* modified-Rijndael as `Contents`
-/// but with a **zero IV** at offset 0, and inflates to one (or more) zlib-wrapped
-/// CRMetaObjects documents. Returns the first document — the parameter definitions
-/// — as a UTF-8 string. (A multi-record prompt manager keeps subsequent prompt-group records in
-/// later blocks; the parameter objects we need are in the first.)
+/// Inflate one zlib-wrapped deflate block from the start of `input`, returning `(bytes,
+/// compressed_bytes_consumed)`. Returns `None` if `input` does not form a valid complete zlib
+/// stream.
+fn inflate_one_zlib(input: &[u8]) -> Option<(Vec<u8>, usize)> {
+    use miniz_oxide::inflate::stream::{inflate, InflateState};
+    use miniz_oxide::{DataFormat, MZFlush, MZStatus};
+
+    let mut state = InflateState::new(DataFormat::Zlib);
+    let mut out = Vec::new();
+    let mut buf = [0u8; 4096];
+    let mut consumed = 0usize;
+    loop {
+        let res = inflate(&mut state, &input[consumed..], &mut buf, MZFlush::None);
+        consumed += res.bytes_consumed;
+        out.extend_from_slice(&buf[..res.bytes_written]);
+        match res.status {
+            Ok(MZStatus::StreamEnd) => return Some((out, consumed)),
+            Ok(MZStatus::Ok) => {
+                if res.bytes_consumed == 0 && res.bytes_written == 0 {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+}
+
+/// Decode every `<CRMetaObjects>` XML document in a `PromptManager` stream alongside any trailing
+/// undecoded byte count.
+///
+/// Each document in the stream is an independent compressed XML payload encrypted from a fresh
+/// **zero IV** with the modified `Contents` cipher (concatenated end to end with no outer header).
+pub(crate) fn decode_prompt_manager_docs_with_remainder(bytes: &[u8]) -> (Vec<String>, usize) {
+    let mut docs = Vec::new();
+    let mut off = 0usize;
+    while off < bytes.len() {
+        let plain = crypto::cfb_decrypt(&[0u8; 16], &bytes[off..]);
+        let Some((inflated, consumed)) = inflate_one_zlib(&plain) else {
+            break;
+        };
+        let xml = String::from_utf8_lossy(&inflated).into_owned();
+        if xml.contains("CRMetaObjects") {
+            docs.push(xml);
+        }
+        off += consumed;
+    }
+    (docs, bytes.len() - off)
+}
+
+/// Decode all `<CRMetaObjects>` XML documents stored in a `PromptManager` stream.
+pub(crate) fn decode_prompt_manager_docs(bytes: &[u8]) -> Vec<String> {
+    decode_prompt_manager_docs_with_remainder(bytes).0
+}
+
+/// Decode the first `<CRMetaObjects>` XML document from a `PromptManager` stream (`Type=Parameter`
+/// definitions, used when joining subreport link GUIDs).
 pub(crate) fn decode_prompt_manager(bytes: &[u8]) -> Option<String> {
-    let plain = crypto::cfb_decrypt(&[0u8; 16], bytes);
-    let inflated = miniz_oxide::inflate::decompress_to_vec_zlib(&plain).ok()?;
-    let xml = String::from_utf8_lossy(&inflated).into_owned();
-    xml.contains("CRMetaObjects").then_some(xml)
+    decode_prompt_manager_docs(bytes).into_iter().next()
+}
+
+#[cfg(test)]
+mod prompt_manager_tests {
+    use super::*;
+    use miniz_oxide::deflate::compress_to_vec_zlib;
+
+    #[test]
+    fn multi_document_prompt_manager_decrypts_all_with_zero_remainder() {
+        let d0 = "<CRMetaObjects><MetaObject><Type>Parameter</Type></MetaObject></CRMetaObjects>";
+        let d1 = "<CRMetaObjects><MetaObject><Type>PromptGroup</Type></MetaObject></CRMetaObjects>";
+        let mut raw = crypto::cfb_encrypt(&[0u8; 16], &compress_to_vec_zlib(d0.as_bytes(), 6));
+        raw.extend_from_slice(&crypto::cfb_encrypt(
+            &[0u8; 16],
+            &compress_to_vec_zlib(d1.as_bytes(), 6),
+        ));
+        let (docs, rem) = decode_prompt_manager_docs_with_remainder(&raw);
+        assert_eq!(rem, 0);
+        assert_eq!(docs, vec![d0.to_string(), d1.to_string()]);
+    }
+
+    #[test]
+    fn corpus_prompt_manager_streams_decode_without_remainder() {
+        let mut checked = 0usize;
+        for path in rpt_test_support::corpus_reports() {
+            let Ok(raw) = std::fs::read(&path) else {
+                continue;
+            };
+            let Ok(container) = crate::container::Container::from_bytes(&raw) else {
+                continue;
+            };
+            for stream in container.streams() {
+                let is_pm = matches!(&stream.id, crate::StreamId::PromptManager)
+                    || matches!(&stream.id, crate::StreamId::Other(p) if p.ends_with("/PromptManager"));
+                if is_pm {
+                    let (docs, rem) = decode_prompt_manager_docs_with_remainder(&stream.bytes);
+                    assert_eq!(rem, 0, "{}: trailing PromptManager bytes", path.display());
+                    assert!(
+                        docs.iter()
+                            .any(|d| d.contains("<Object xsi:type=\"Parameter\"")),
+                        "{}: expected Parameter document in {:?}",
+                        path.display(),
+                        stream.id
+                    );
+                    assert!(
+                        docs.iter()
+                            .any(|d| d.contains("<Object xsi:type=\"PromptGroup\"")),
+                        "{}: expected PromptGroup document in {:?}",
+                        path.display(),
+                        stream.id
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        assert!(
+            checked >= 10,
+            "expected >=10 PromptManager streams in corpus, got {checked}"
+        );
+    }
 }

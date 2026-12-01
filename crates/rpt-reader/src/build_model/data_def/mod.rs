@@ -139,5 +139,6 @@ pub(super) fn build_data_definition(
         formula_variables: build_formula_variables(tree, logical),
         field_manager_census: build_field_manager_census(tree, logical),
         custom_functions: formulas.custom_functions,
+        prompt_groups: Vec::new(),
     }
 }

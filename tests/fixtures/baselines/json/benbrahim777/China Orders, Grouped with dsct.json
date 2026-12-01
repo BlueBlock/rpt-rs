@@ -161,6 +161,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "{Customer.Country} = \"China\"",
       "record_sorts": [
         {

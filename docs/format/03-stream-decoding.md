@@ -61,9 +61,9 @@ streams are close variants:
   schedule. Its IV comes from the QENG header (`crates/rpt-reader/src/codec/qe_crypto.rs`). After decryption it inflates
   and splits just like `Contents`, but its records are read in a vocabulary of its own — a type number means something
   different in each stream (see [The record tree](04-record-tree.md)).
-- **`PromptManager`** uses the same modified cipher as `Contents`, but with a **zero IV** and no stream header: the
-  encrypted, compressed payload starts at byte 0. It inflates to one or more `CRMetaObjects` XML documents (the
-  parameter definitions) rather than a record stream.
+- **`PromptManager`** uses the same modified cipher as `Contents`, but with a **zero IV** and no stream header: it is a
+  concatenation of independently zero-IV encrypted, zlib-compressed `<CRMetaObjects>` XML documents (`Type=Parameter`
+  and `Type=PromptGroup`) laid end to end with no outer framing.
 
 ## Decompression
 

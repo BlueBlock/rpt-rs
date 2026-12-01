@@ -260,6 +260,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "",
       "record_sorts": [
         {
@@ -4089,6 +4090,7 @@
                 }
               }
             ],
+            "prompt_groups": [],
             "record_selection": "",
             "record_sorts": [
               {
@@ -6048,6 +6050,7 @@
             "formula_variables": [],
             "group_selection": "",
             "groups": [],
+            "prompt_groups": [],
             "record_selection": "{exchange_rate.currency_code} in [\"EUR\",\"GBP\",\"JPY\"] and {exchange_rate.rate_date} >= Date(2023,1,1) and {exchange_rate.rate_date} <= Date(2023,6,30)",
             "record_sorts": [
               {

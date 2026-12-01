@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `PromptManager` decoding now reads every concatenated zero-IV CFB/zlib `<CRMetaObjects>` document (`Type=Parameter`
+  and `Type=PromptGroup`) into `DataDefinition::prompt_groups` (`PromptGroup` and `PromptDefinition`, covering main
+  reports and subreports) and exports `prompt-group` / `prompt` nodes in KDL.
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

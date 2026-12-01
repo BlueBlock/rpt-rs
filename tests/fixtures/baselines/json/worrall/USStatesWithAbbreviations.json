@@ -65,6 +65,7 @@
       "formula_variables": [],
       "group_selection": "",
       "groups": [],
+      "prompt_groups": [],
       "record_selection": "{provinces_all.country_id} = 2;",
       "record_sorts": [],
       "running_total_condition_formulas": [],

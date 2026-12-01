@@ -58,6 +58,11 @@ pub struct DataDefinition {
     /// definitions rather than [`field_definitions`](Self::field_definitions), since the engine lists
     /// them under `CustomFunctions`, not the formula-field collection.
     pub custom_functions: Vec<CustomFunction>,
+    /// `PromptManager` `Type=PromptGroup` definitions (`CRMetaObjects` XML). Each standalone or
+    /// cascading parameter prompt group carries its group identity (`crobj://{…}` joined by
+    /// [`ParameterField::prompt_group`]), display name, hidden flag, and ordered [`PromptDefinition`]
+    /// list (cascading prompts list parent→child levels in order).
+    pub prompt_groups: Vec<PromptGroup>,
 }
 
 /// SDK: `CrystalReports.CustomFunction` (RAS `ISCRCustomFunction`) — a named, reusable formula
@@ -432,6 +437,62 @@ pub struct DynamicLovBinding {
     pub value_field: String,
     /// The column supplying each value's description (empty when the LOV has no description column).
     pub description_field: String,
+}
+
+/// A prompt group decoded from the `PromptManager` stream (`Type=PromptGroup`).
+///
+/// Standalone parameters carry an auto-generated singleton `PromptGroup`; cascading parameters
+/// share one `PromptGroup` carrying multiple ordered [`PromptDefinition`] levels (parent→child).
+/// Joined from [`ParameterField::prompt_group`] via [`id`](Self::id).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct PromptGroup {
+    /// The `crobj://{…}` identity referenced by [`ParameterField::prompt_group`].
+    pub id: String,
+    /// The `<Object><Name>` of the prompt group.
+    pub name: String,
+    /// The optional `<MetaObject><Desc>` description when non-empty.
+    pub description: Option<String>,
+    /// The `<Property><Name>Hidden</Name>` boolean flag.
+    pub hidden: bool,
+    /// Ordered `<Prompt>` definitions belonging to this group.
+    pub prompts: Vec<PromptDefinition>,
+}
+
+/// One `<Prompt>` definition inside a [`PromptGroup`].
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct PromptDefinition {
+    /// The `<Name>` of this prompt level (empty when omitted in the XML).
+    pub name: String,
+    /// Optional `<FieldID>` identifying a cascading/database prompt level's bound field.
+    pub field_id: Option<String>,
+    /// Optional `<Desc>` prompt caption / description text when non-empty.
+    pub description: Option<String>,
+    /// `<ValueType>` for this prompt level (`String`, `Number`, `Date`, …).
+    pub value_kind: ParameterValueKind,
+    /// `<Nullable>` boolean element on the prompt definition.
+    pub nullable: bool,
+    /// `<AllowMultiValues>` boolean element.
+    pub allow_multiple_values: bool,
+    /// `<AllowDiscreteValue>` boolean element.
+    pub allow_discrete_values: bool,
+    /// `<AllowRangeValue>` boolean element.
+    pub allow_range_values: bool,
+    /// `<AllowCustomValue>` boolean element.
+    pub allow_custom_values: bool,
+    /// `<HasRangeLimit>` boolean element.
+    pub has_range_limit: bool,
+    /// `<Min>` lower bound literal when non-empty and meaningful.
+    pub min_value: Option<String>,
+    /// `<Max>` upper bound literal when non-empty and meaningful.
+    pub max_value: Option<String>,
+    /// `<EditMask>` input mask text when non-empty.
+    pub edit_mask: Option<String>,
+    /// `<IsPassword>` boolean element.
+    pub is_password: bool,
+    /// `<ValueRequired>` boolean element.
+    pub value_required: bool,
 }
 
 /// SDK: `ISummaryField`.

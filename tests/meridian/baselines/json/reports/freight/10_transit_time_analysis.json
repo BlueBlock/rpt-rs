@@ -541,6 +541,7 @@
           }
         }
       ],
+      "prompt_groups": [],
       "record_selection": "not IsNull ({shipment.actual_delivery})",
       "record_sorts": [
         {
