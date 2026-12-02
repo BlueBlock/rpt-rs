@@ -985,3 +985,70 @@ fn a_single_color_family_legends_its_series_by_name() {
         );
     }
 }
+
+/// Proportional charts (`Pie`, `Doughnut`, `Funnel`) render per-entry percentages (or amounts)
+/// and a bottom `Total:` row in their legend according to `ChartLegendLayout`.
+#[test]
+fn proportional_chart_legends_render_percentages_and_amounts() {
+    use crate::chart::{legend_with_values, ChartStyle, LegendPosition as LP, LegendValues};
+    let rect = Rect {
+        left: Twips(0),
+        top: Twips(0),
+        width: Twips(7200),
+        height: Twips(4000),
+    };
+    let series = vec![
+        ("Air".to_string(), 9.0),
+        ("Ocean".to_string(), 32.9),
+        ("Rail".to_string(), 14.8),
+        ("Road".to_string(), 43.3),
+    ];
+
+    let (pct_ops, _) = legend_with_values(
+        ChartStyle::test(rect.height),
+        rect,
+        LP::Right,
+        &series,
+        true,
+        LegendValues::Percentage,
+        "S",
+        "G",
+    );
+    let pct_texts: Vec<String> = pct_ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Text(t) => Some(t.text.clone()),
+            _ => None,
+        })
+        .collect();
+    for expected in [
+        "Air", "9.0%", "Ocean", "32.9%", "Rail", "14.8%", "Road", "43.3%", "Total:", "100.0%",
+    ] {
+        assert!(
+            pct_texts.iter().any(|t| t == expected),
+            "percentage legend missing {expected:?}: {pct_texts:?}"
+        );
+    }
+
+    let (amt_ops, _) = legend_with_values(
+        ChartStyle::test(rect.height),
+        rect,
+        LP::Right,
+        &series,
+        true,
+        LegendValues::Amount,
+        "S",
+        "G",
+    );
+    let amt_texts: Vec<String> = amt_ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Text(t) => Some(t.text.clone()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        amt_texts.contains(&"Total:".to_string()) && amt_texts.contains(&"100".to_string()),
+        "amount legend missing Total: 100: {amt_texts:?}"
+    );
+}

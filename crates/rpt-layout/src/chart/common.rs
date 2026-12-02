@@ -477,6 +477,18 @@ pub(crate) fn series_legend(
     (ops, body)
 }
 
+/// Optional per-entry numeric column drawn alongside category labels in a proportional chart's
+/// legend (`Pie`, `Doughnut`, `Funnel`), plus its bottom `Total:` footer row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum LegendValues {
+    /// Category labels only (axis families, multi-doughnut, or `ChartLegendLayout::Custom`).
+    None,
+    /// Each entry's share of the positive series total (`"9.0%"`) plus `"Total:"` / `"100.0%"`.
+    Percentage,
+    /// Each entry's numeric value plus `"Total:"` / formatted total.
+    Amount,
+}
+
 /// Reserve a band on `pos`'s side of `rect` for the legend, draw one (swatch + category label) entry
 /// per series point (colored to match the bars/slices), and return the legend draw-ops plus the
 /// reduced rect the chart body should draw into. A single-series group chart legends its categories
@@ -485,12 +497,39 @@ pub(crate) fn series_legend(
 /// per-slice fills), `false` cycles the base [`PALETTE`] (matching the bar/line/area families).
 /// Composed by the caller so each chart-type renderer stays legend-agnostic (it just draws into the
 /// returned body rect).
+#[cfg(test)]
 pub(crate) fn legend(
     style: ChartStyle,
     rect: Rect,
     pos: LegendPosition,
     series: &[(String, f64)],
     per_slice: bool,
+    section_name: &str,
+    obj_name: &str,
+) -> (Vec<DrawOp>, Rect) {
+    legend_with_values(
+        style,
+        rect,
+        pos,
+        series,
+        per_slice,
+        LegendValues::None,
+        section_name,
+        obj_name,
+    )
+}
+
+/// Like [`legend`], additionally rendering per-entry percentages or amounts and a bottom `Total:`
+/// row when `values` is [`LegendValues::Percentage`] or [`LegendValues::Amount`] and the series
+/// carries a positive total (matching Crystal's `ChartLegendLayout` on Pie/Doughnut/Funnel charts).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn legend_with_values(
+    style: ChartStyle,
+    rect: Rect,
+    pos: LegendPosition,
+    series: &[(String, f64)],
+    per_slice: bool,
+    values: LegendValues,
     section_name: &str,
     obj_name: &str,
 ) -> (Vec<DrawOp>, Rect) {
@@ -501,6 +540,19 @@ pub(crate) fn legend(
     let swatch = LEGEND_SWATCH;
     let gap = LEGEND_GAP;
     let font_pt = style.label_pt();
+
+    let total: f64 = series.iter().map(|(_, v)| v.max(0.0)).sum();
+    let show_vals = values != LegendValues::None && total > 0.0;
+    let fmt_entry = |v: f64| match values {
+        LegendValues::Percentage => format!("{:.1}%", v.max(0.0) / total * 100.0),
+        LegendValues::Amount => fmt_val(v),
+        LegendValues::None => String::new(),
+    };
+    let total_text = match values {
+        LegendValues::Percentage => "100.0%".to_string(),
+        LegendValues::Amount => fmt_val(total),
+        LegendValues::None => String::new(),
+    };
 
     let swatch_op = |ops: &mut Vec<DrawOp>, x: i32, y: i32, size: i32, i: usize| {
         let fill = if per_slice {
@@ -547,8 +599,12 @@ pub(crate) fn legend(
 
     match pos {
         LegendPosition::Right | LegendPosition::Left => {
-            let band_w = (rw / 4).clamp(1400, 3200);
-            let n = series.len().max(1) as i32;
+            let band_w = if show_vals {
+                (rw * 3 / 10).clamp(1800, 3600)
+            } else {
+                (rw / 4).clamp(1400, 3200)
+            };
+            let n = (series.len() + usize::from(show_vals)).max(1) as i32;
             // Fit entries to the band height: when the natural pitch would overflow the box, compress
             // the pitch and scale the swatch + font down with it (matching the native legend
             // auto-fit) so a high-cardinality legend stays inside the chart rect.
@@ -581,20 +637,53 @@ pub(crate) fn legend(
                     },
                 ),
             };
+            let text_left = band_left + pad + sw + gap;
+            let text_w = (band_w - pad * 2 - sw - gap).max(1);
+            let (name_w, val_w) = if show_vals {
+                let vw = (text_w * 38 / 100).clamp(480, 960).min(text_w / 2);
+                ((text_w - vw - 40).max(1), vw)
+            } else {
+                (text_w, 0)
+            };
             let mut y = rt + (rh - total_h).max(0) / 2;
-            for (i, (label, _)) in series.iter().enumerate() {
+            for (i, (label, v)) in series.iter().enumerate() {
                 let sy = y + (entry_h - sw) / 2;
                 swatch_op(&mut ops, band_left + pad, sy, sw, i);
+                label_op(&mut ops, text_left, sy, name_w, fs, label, TextAlign::Left);
+                if show_vals {
+                    let val_str = fmt_entry(*v);
+                    label_op(
+                        &mut ops,
+                        text_left + text_w - val_w,
+                        sy,
+                        val_w,
+                        fs,
+                        &val_str,
+                        TextAlign::Right,
+                    );
+                }
+                y += entry_h;
+            }
+            if show_vals {
+                let sy = y + (entry_h - sw) / 2;
                 label_op(
                     &mut ops,
-                    band_left + pad + sw + gap,
+                    text_left,
                     sy,
-                    band_w - pad * 2 - sw - gap,
+                    name_w,
                     fs,
-                    label,
-                    TextAlign::Left,
+                    "Total:",
+                    TextAlign::Right,
                 );
-                y += entry_h;
+                label_op(
+                    &mut ops,
+                    text_left + text_w - val_w,
+                    sy,
+                    val_w,
+                    fs,
+                    &total_text,
+                    TextAlign::Right,
+                );
             }
             (ops, body)
         }
@@ -621,16 +710,21 @@ pub(crate) fn legend(
                 },
             };
             let y = band_top + (band_h - swatch) / 2;
-            for (i, (label, _)) in series.iter().enumerate() {
+            for (i, (label, v)) in series.iter().enumerate() {
                 let x = rl + pad + i as i32 * slot;
                 swatch_op(&mut ops, x, y, swatch, i);
+                let text = if show_vals {
+                    format!("{label} {}", fmt_entry(*v))
+                } else {
+                    label.clone()
+                };
                 label_op(
                     &mut ops,
                     x + swatch + gap,
                     y,
                     slot - swatch - gap,
                     font_pt,
-                    label,
+                    &text,
                     TextAlign::Left,
                 );
             }

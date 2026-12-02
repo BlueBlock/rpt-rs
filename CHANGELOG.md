@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `rpt-layout`: single-series proportional charts (`Pie`, `Doughnut`, `Funnel`) now honour `ChartLegendLayout`
+  (`Percentage` and `Amount`), drawing per-entry percentages (e.g. `9.0%`) or amounts alongside category labels
+  and a bottom `Total: 100.0%` footer row in the legend.
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

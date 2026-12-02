@@ -80,7 +80,7 @@
       "bounds": {
         "left": 1980,
         "top": 615,
-        "width": 5400,
+        "width": 5040,
         "height": 360
       },
       "text": "Sum of id / created_at",
@@ -112,19 +112,19 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 4398,
+          "x": 4237,
           "y": 1005
         },
         {
-          "x": 4962,
+          "x": 4763,
           "y": 1005
         },
         {
-          "x": 5434,
+          "x": 5202,
           "y": 1645
         },
         {
-          "x": 3926,
+          "x": 3798,
           "y": 1645
         }
       ],
@@ -157,7 +157,7 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3280,
+        "left": 3100,
         "top": 1225,
         "width": 2800,
         "height": 200
@@ -191,19 +191,19 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 3926,
+          "x": 3798,
           "y": 1645
         },
         {
-          "x": 5434,
+          "x": 5202,
           "y": 1645
         },
         {
-          "x": 5905,
+          "x": 5642,
           "y": 2285
         },
         {
-          "x": 3455,
+          "x": 3358,
           "y": 2285
         }
       ],
@@ -236,7 +236,7 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3280,
+        "left": 3100,
         "top": 1865,
         "width": 2800,
         "height": 200
@@ -270,19 +270,19 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 3455,
+          "x": 3358,
           "y": 2285
         },
         {
-          "x": 5905,
+          "x": 5642,
           "y": 2285
         },
         {
-          "x": 6377,
+          "x": 6081,
           "y": 2925
         },
         {
-          "x": 2983,
+          "x": 2919,
           "y": 2925
         }
       ],
@@ -315,7 +315,7 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3280,
+        "left": 3100,
         "top": 2505,
         "width": 2800,
         "height": 200
@@ -349,19 +349,19 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 2983,
+          "x": 2919,
           "y": 2925
         },
         {
-          "x": 6377,
+          "x": 6081,
           "y": 2925
         },
         {
-          "x": 6848,
+          "x": 6520,
           "y": 3565
         },
         {
-          "x": 2512,
+          "x": 2480,
           "y": 3565
         }
       ],
@@ -394,7 +394,7 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3280,
+        "left": 3100,
         "top": 3145,
         "width": 2800,
         "height": 200
@@ -428,15 +428,15 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 2512,
+          "x": 2480,
           "y": 3565
         },
         {
-          "x": 6848,
+          "x": 6520,
           "y": 3565
         },
         {
-          "x": 7320,
+          "x": 6960,
           "y": 4205
         },
         {
@@ -473,7 +473,7 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3280,
+        "left": 3100,
         "top": 3785,
         "width": 2800,
         "height": 200
@@ -511,15 +511,15 @@
           "y": 4205
         },
         {
-          "x": 7320,
+          "x": 6960,
           "y": 4205
         },
         {
-          "x": 6264,
+          "x": 5976,
           "y": 4845
         },
         {
-          "x": 3096,
+          "x": 3024,
           "y": 4845
         }
       ],
@@ -552,7 +552,7 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3280,
+        "left": 3100,
         "top": 4425,
         "width": 2800,
         "height": 200
@@ -585,8 +585,8 @@
     {
       "op": "Rect",
       "bounds": {
-        "left": 7470,
-        "top": 2145,
+        "left": 7110,
+        "top": 2040,
         "width": 150,
         "height": 150
       },
@@ -610,9 +610,9 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 7680,
-        "top": 2145,
-        "width": 1410,
+        "left": 7320,
+        "top": 2040,
+        "width": 1058,
         "height": 202
       },
       "text": "1/2024",
@@ -641,10 +641,43 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 8418,
+        "top": 2040,
+        "width": 672,
+        "height": 202
+      },
+      "text": "3.2%",
+      "font": {
+        "family": "Arial",
+        "size_pt": 6.75,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
-        "left": 7470,
-        "top": 2355,
+        "left": 7110,
+        "top": 2250,
         "width": 150,
         "height": 150
       },
@@ -668,9 +701,9 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 7680,
-        "top": 2355,
-        "width": 1410,
+        "left": 7320,
+        "top": 2250,
+        "width": 1058,
         "height": 202
       },
       "text": "2/2024",
@@ -699,10 +732,43 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 8418,
+        "top": 2250,
+        "width": 672,
+        "height": 202
+      },
+      "text": "8.6%",
+      "font": {
+        "family": "Arial",
+        "size_pt": 6.75,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
-        "left": 7470,
-        "top": 2565,
+        "left": 7110,
+        "top": 2460,
         "width": 150,
         "height": 150
       },
@@ -726,9 +792,9 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 7680,
-        "top": 2565,
-        "width": 1410,
+        "left": 7320,
+        "top": 2460,
+        "width": 1058,
         "height": 202
       },
       "text": "3/2024",
@@ -757,10 +823,43 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 8418,
+        "top": 2460,
+        "width": 672,
+        "height": 202
+      },
+      "text": "14.0%",
+      "font": {
+        "family": "Arial",
+        "size_pt": 6.75,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
-        "left": 7470,
-        "top": 2775,
+        "left": 7110,
+        "top": 2670,
         "width": 150,
         "height": 150
       },
@@ -784,9 +883,9 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 7680,
-        "top": 2775,
-        "width": 1410,
+        "left": 7320,
+        "top": 2670,
+        "width": 1058,
         "height": 202
       },
       "text": "4/2024",
@@ -815,10 +914,43 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 8418,
+        "top": 2670,
+        "width": 672,
+        "height": 202
+      },
+      "text": "19.4%",
+      "font": {
+        "family": "Arial",
+        "size_pt": 6.75,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
-        "left": 7470,
-        "top": 2985,
+        "left": 7110,
+        "top": 2880,
         "width": 150,
         "height": 150
       },
@@ -842,9 +974,9 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 7680,
-        "top": 2985,
-        "width": 1410,
+        "left": 7320,
+        "top": 2880,
+        "width": 1058,
         "height": 202
       },
       "text": "5/2024",
@@ -873,10 +1005,43 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 8418,
+        "top": 2880,
+        "width": 672,
+        "height": 202
+      },
+      "text": "24.7%",
+      "font": {
+        "family": "Arial",
+        "size_pt": 6.75,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
-        "left": 7470,
-        "top": 3195,
+        "left": 7110,
+        "top": 3090,
         "width": 150,
         "height": 150
       },
@@ -900,9 +1065,9 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 7680,
-        "top": 3195,
-        "width": 1410,
+        "left": 7320,
+        "top": 3090,
+        "width": 1058,
         "height": 202
       },
       "text": "6/2024",
@@ -921,6 +1086,105 @@
         "b": 34
       },
       "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8418,
+        "top": 3090,
+        "width": 672,
+        "height": 202
+      },
+      "text": "30.1%",
+      "font": {
+        "family": "Arial",
+        "size_pt": 6.75,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7320,
+        "top": 3300,
+        "width": 1058,
+        "height": 202
+      },
+      "text": "Total:",
+      "font": {
+        "family": "Arial",
+        "size_pt": 6.75,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8418,
+        "top": 3300,
+        "width": 672,
+        "height": 202
+      },
+      "text": "100.0%",
+      "font": {
+        "family": "Arial",
+        "size_pt": 6.75,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {

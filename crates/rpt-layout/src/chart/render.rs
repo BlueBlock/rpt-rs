@@ -327,7 +327,7 @@ impl Formatter<'_> {
         let kind = if series.len() == 1 {
             legend_kind(chart)
         } else {
-            LegendKind::Categories
+            LegendKind::Categories(chart::LegendValues::None)
         };
         let (legend_ops, body) = resolve_legend(
             style,
@@ -398,7 +398,7 @@ impl Formatter<'_> {
         let (legend_ops, body) = resolve_legend(
             style,
             rect,
-            LegendKind::Categories,
+            LegendKind::Categories(chart::LegendValues::None),
             &legend_series,
             false,
             section_name,
@@ -842,7 +842,17 @@ fn resolve_legend(
         LegendKind::Series(name) => {
             chart::series_legend(style, rect, pos, &name, section_name, obj_name)
         }
-        _ => chart::legend(style, rect, pos, series, per_slice, section_name, obj_name),
+        LegendKind::Categories(values) => chart::legend_with_values(
+            style,
+            rect,
+            pos,
+            series,
+            per_slice,
+            values,
+            section_name,
+            obj_name,
+        ),
+        LegendKind::None => (Vec::new(), rect),
     }
 }
 
@@ -852,22 +862,36 @@ enum LegendKind {
     /// One boxed entry naming the plotted series — the engine's legend for the single-color
     /// families (area/line/stock/radar).
     Series(String),
-    /// One entry per category or per series, colored to match the marks.
-    Categories,
+    /// One entry per category or per series, colored to match the marks, with optional per-entry
+    /// percentage/amount column for proportional charts.
+    Categories(chart::LegendValues),
     /// No legend at all: a single-color family whose series name cannot be derived. A category list
     /// would be actively wrong here (every mark is one color), so nothing is drawn.
     None,
 }
 
-/// Which legend `chart` draws. The single-color families legend their series; every other family
-/// legends its categories.
+/// Which legend `chart` draws. The single-color families legend their series; single-series
+/// proportional families (`Pie`, `Doughnut`, `Funnel`) legend categories with their decoded
+/// percentage/amount column and `Total:` row; every other family legends plain category names.
 fn legend_kind(chart: &rpt_model::ChartObject) -> LegendKind {
-    use rpt_model::ChartGraphType as Gt;
+    use rpt_model::{ChartGraphType as Gt, ChartLegendLayout as Ll};
+    if matches!(
+        chart.definition.graph_type,
+        Gt::Pie | Gt::Doughnut | Gt::Funnel
+    ) && chart.category_refs.len() <= 1
+    {
+        let values = match chart.definition.legend_layout {
+            Ll::Percentage => chart::LegendValues::Percentage,
+            Ll::Amount => chart::LegendValues::Amount,
+            _ => chart::LegendValues::None,
+        };
+        return LegendKind::Categories(values);
+    }
     if !matches!(
         chart.definition.graph_type,
         Gt::Area | Gt::Line | Gt::Stock | Gt::Radar
     ) {
-        return LegendKind::Categories;
+        return LegendKind::Categories(chart::LegendValues::None);
     }
     // The stored data-axis title is the same auto-generated string when the author never edited it,
     // so it stands in for a binding this does not parse.
@@ -1191,12 +1215,28 @@ mod tests {
                 "{ty:?} legends its series"
             );
         }
-        for ty in [Gt::Bar, Gt::Pie, Gt::Doughnut, Gt::Funnel, Gt::Gauge] {
+        for ty in [Gt::Bar, Gt::Gauge] {
             assert_eq!(
                 kind(ty),
-                LegendKind::Categories,
-                "{ty:?} legends categories"
+                LegendKind::Categories(crate::chart::LegendValues::None),
+                "{ty:?} legends plain categories"
             );
         }
+        for ty in [Gt::Pie, Gt::Doughnut, Gt::Funnel] {
+            assert_eq!(
+                kind(ty),
+                LegendKind::Categories(crate::chart::LegendValues::Percentage),
+                "{ty:?} legends percentage categories by default"
+            );
+        }
+        // Multi-doughnut (`category_refs.len() >= 2`) keeps plain categories (percentages differ per ring).
+        let mut multi_donut = rpt_model::ChartObject::default();
+        multi_donut.definition.graph_type = Gt::Doughnut;
+        multi_donut.category_refs = vec!["t.a".into(), "t.b".into()];
+        assert_eq!(
+            legend_kind(&multi_donut),
+            LegendKind::Categories(crate::chart::LegendValues::None),
+            "multi-doughnut omits percentages"
+        );
     }
 }

@@ -37,9 +37,11 @@ mod stock;
 
 pub(crate) use area::area_chart;
 pub(crate) use bar::{bar_chart, bar_chart_multi};
+#[cfg(test)]
+pub(crate) use common::legend;
 pub(crate) use common::{
-    chart_text_op, legend, series_legend, AxisTitles, ChartCtx, ChartStyle, ChartText,
-    LegendPosition,
+    chart_text_op, legend_with_values, series_legend, AxisTitles, ChartCtx, ChartStyle, ChartText,
+    LegendPosition, LegendValues,
 };
 pub(crate) use doughnut::doughnut_chart;
 pub(crate) use funnel::funnel_chart;
