@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Deferred `PageHeader` until the first body band lands and omitted `PageFooter` on Report-Header-only pages when a
+  page break precedes body content, matching Crystal SP40 (`25_reset_page_number` blank page 1).
+
 ### Security
 
 - Upgraded `rusqlite` from `0.32` (`0.32.1`) to `0.41` (`0.41.1`), updating `libsqlite3-sys` from `0.30.1` to `0.39.1` (bundled SQLite `3.54.1`) to resolve [`RUSTSEC-2026-0459`](https://rustsec.org/advisories/RUSTSEC-2026-0459) (`CVE-2026-119375`).

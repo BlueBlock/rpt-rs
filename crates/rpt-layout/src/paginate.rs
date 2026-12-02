@@ -373,6 +373,7 @@ impl<'a> Formatter<'a> {
             self.begin_page();
         }
         self.pending_page_break = false;
+        self.flush_pending_page_header();
 
         // Always resolve against a record: a band with none in scope (the report/page header/footer
         // of an empty dataset) still lays out its static skeleton, with field references falling to
@@ -635,8 +636,16 @@ impl<'a> Formatter<'a> {
             return;
         }
         let height = self.measure_group_height(g);
+        let ph_h = if self.pending_page_header {
+            self.page_header_design_height()
+        } else {
+            0
+        };
         let body_height = self.body_bottom;
-        if height <= body_height && self.cursor_y + height > self.body_bottom && self.cursor_y > 0 {
+        if height <= body_height
+            && self.cursor_y + ph_h + height > self.body_bottom
+            && self.cursor_y > 0
+        {
             self.finish_page();
             self.begin_page();
         }
@@ -896,6 +905,9 @@ impl<'a> Formatter<'a> {
                 cur.reset_to(self.cursor_y);
             }
             self.pending_page_break = false;
+            if self.flush_pending_page_header() {
+                cur.reset_to(self.cursor_y);
+            }
 
             let record_top = if across {
                 self.place_across(&mut cur, rec_h)
@@ -1015,6 +1027,28 @@ impl<'a> Formatter<'a> {
         });
     }
 
+    /// Design height of all non-suppressed page header sections, used when accounting for a
+    /// deferred page header during Page 1 `KeepGroupTogether` fit measurement.
+    fn page_header_design_height(&self) -> i32 {
+        self.bands
+            .page_header
+            .iter()
+            .filter(|s| !s.format.base.suppress)
+            .map(|s| s.height.0)
+            .sum()
+    }
+
+    /// Emit the deferred page header if still pending; returns `true` when emitted.
+    pub(crate) fn flush_pending_page_header(&mut self) -> bool {
+        if self.pending_page_header {
+            self.pending_page_header = false;
+            self.emit_page_header();
+            true
+        } else {
+            false
+        }
+    }
+
     /// Emit the page header (the repeating top-of-page band) at the current cursor. Resolves against
     /// the record at the top of this page (the first record it will carry): before any record has
     /// printed this is the report's first record, otherwise the record now in scope.
@@ -1040,17 +1074,16 @@ impl<'a> Formatter<'a> {
         self.open_page();
         self.resume_spans();
         if !self.in_report_header {
+            self.pending_page_header = false;
             self.emit_page_header();
         }
     }
 
     /// Emit the report header once, at the very top of page 1, above the page header (Crystal's
     /// top-of-page band order). A report header is a flow section: a can-grow object extends it, and
-    /// an inline subreport taller than a page flows across continuation pages. The page header sits
-    /// *below* the report header, so it prints on none of the pages the header occupies — it is
-    /// emitted once here, at the cursor the header leaves behind, and repeats from the next page turn
-    /// on. For a header that fits, that cursor is partway down page 1; for one that flows, it is the
-    /// top of the first page the body reaches.
+    /// an inline subreport taller than a page flows across continuation pages. The page header is
+    /// deferred until the first body band lands (`pending_page_header = true`) so if a page break
+    /// precedes body content on Page 1, neither page header nor page footer prints there.
     pub(crate) fn emit_report_header(&mut self) {
         // The report header resolves against the report's first record (Crystal's report-header
         // record context) so its field/formula objects populate.
@@ -1081,22 +1114,28 @@ impl<'a> Formatter<'a> {
                     self.cursor_y += height;
                 }
             }
+            if s.format.base.new_page_after {
+                self.pending_page_break = true;
+            }
         }
         self.in_report_header = false;
-        self.emit_page_header();
+        self.pending_page_header = true;
     }
 
     pub(crate) fn finish_page(&mut self) {
-        // Pin the page footer to the bottom. It resolves against the last record printed on this page
-        // (Crystal's page-footer record context).
-        let page_row = self.current_row;
-        let pf: Vec<&Section> = self.bands.page_footer.clone();
-        self.cursor_y = self.body_bottom;
-        for s in pf {
-            let state = self.state(None);
-            // Page Footer is a fixed repeating band — can-grow is inert (it must fit the space
-            // reserved at the page bottom).
-            self.emit_band_no_paginate(s, page_row, &state, false);
+        // Pin the page footer to the bottom when the page header has already been realized on this
+        // page (i.e. body content reached it); a Report-Header-only page broken before body content
+        // carries neither page header nor page footer (Crystal SP40 `25_reset_page_number`).
+        if !self.pending_page_header {
+            let page_row = self.current_row;
+            let pf: Vec<&Section> = self.bands.page_footer.clone();
+            self.cursor_y = self.body_bottom;
+            for s in pf {
+                let state = self.state(None);
+                // Page Footer is a fixed repeating band — can-grow is inert (it must fit the space
+                // reserved at the page bottom).
+                self.emit_band_no_paginate(s, page_row, &state, false);
+            }
         }
         // Spans still open end here: the page body is their bottom.
         self.end_spans_at_page_break();

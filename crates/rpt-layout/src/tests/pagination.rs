@@ -1696,3 +1696,92 @@ fn a_group_carried_over_a_page_break_counts_against_the_next_page_cap() {
         "group B's remaining rows and the whole of group C"
     );
 }
+
+#[test]
+fn report_header_only_page_suppresses_page_header_and_footer() {
+    use rpt_model::{FieldObject, FieldRefKind, FieldValueType};
+
+    // Mirrors `meridian/25_reset_page_number`: an empty non-suppressed ReportHeader (h=600) plus a
+    // GroupHeader with `NewPageBefore=true` and `ResetPageNumberAfter=true`. Page 1 carries no body
+    // content before the page break, so Crystal omits both PageHeader and PageFooter on Page 1;
+    // Group 1 starts at top of Page 2 (page counter = 2) and Group 2 resets to 1 on Page 3.
+    let (mut report, saved) = keep_together_report(15840, false);
+
+    // Enable NewPageBefore + ResetPageNumberAfter on the GroupHeader section.
+    report.report_definition.areas[0].sections[0]
+        .format
+        .base
+        .new_page_before = true;
+    report.report_definition.areas[0].sections[0]
+        .format
+        .base
+        .reset_page_number_after = true;
+
+    let mut page_num_field = FieldObject::default();
+    page_num_field.data_source = "PageNumber".into();
+    page_num_field.ref_kind = FieldRefKind::Special;
+    page_num_field.value_type = FieldValueType::Number;
+    let mut pf_num = ReportObject::default();
+    pf_num.name = "PfNum".into();
+    pf_num.bounds = Rect {
+        left: Twips(1200),
+        top: Twips(0),
+        width: Twips(1000),
+        height: Twips(240),
+    };
+    pf_num.kind = ReportObjectKind::Field(Box::new(page_num_field));
+
+    report.report_definition.areas.push(area(
+        AreaSectionKind::ReportHeader,
+        vec![section(AreaSectionKind::ReportHeader, "RH", 600, vec![])],
+    ));
+    report.report_definition.areas.push(area(
+        AreaSectionKind::PageHeader,
+        vec![section(
+            AreaSectionKind::PageHeader,
+            "PH",
+            400,
+            vec![text_object("Mast", "MAST", 0)],
+        )],
+    ));
+    report.report_definition.areas.push(area(
+        AreaSectionKind::PageFooter,
+        vec![section(
+            AreaSectionKind::PageFooter,
+            "PF",
+            300,
+            vec![text_object("PfLabel", "PF", 0), pf_num],
+        )],
+    ));
+
+    let doc = rendered(&report, &saved);
+    assert_eq!(doc.pages.len(), 3, "empty RH page + 2 group pages");
+    assert!(
+        doc.pages[0].ops.is_empty(),
+        "Page 1 (ReportHeader-only before NewPageBefore) must omit PageHeader and PageFooter: {:?}",
+        doc.pages[0].ops
+    );
+    assert_eq!(
+        page_text_tops(&doc.pages[1], "MAST"),
+        vec![0],
+        "Page 2 opens with PageHeader"
+    );
+    assert!(
+        !page_text_tops(&doc.pages[1], "PF").is_empty(),
+        "Page 2 emits PageFooter"
+    );
+    let p2_texts: Vec<&str> = doc.pages[1]
+        .ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Text(t) => Some(t.text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(doc.checkpoints[1].page_number, 2, "Page 2 PageNumber is 2");
+    assert!(
+        p2_texts.iter().any(|t| t.trim().starts_with('2')),
+        "Page 2 PageNumber text must format 2: {p2_texts:?}"
+    );
+    assert_eq!(doc.checkpoints[2].page_number, 1, "Page 3 resets to 1");
+}
