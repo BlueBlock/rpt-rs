@@ -26,6 +26,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- `rpt-layout`: `Section_Visibility` condition formulas (such as `PageNumber = 1`) are now evaluated on
+  `ReportHeader`, `PageHeader`, and `PageFooter` sections rather than only on body bands, eliminating duplicate
+  page-1 headers on reports that conditionally suppress their page header on page 1.
 - The last unrecognized record type in the corpus, `0x32` in the `ReportParametersStream`, is now named
   `GroupValueRecord`. It describes one group instance: its condition field and value, first record and record count.
   Reports carrying one (`Top5USA_piechart.rpt`, `USAvsFrance.rpt`) no longer warn "1 record(s) were not

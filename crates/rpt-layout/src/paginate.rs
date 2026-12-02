@@ -347,24 +347,8 @@ impl<'a> Formatter<'a> {
         state: &ResolveState,
         underlay_end: Option<UnderlayEnd>,
     ) -> bool {
-        if section.format.base.suppress {
+        if self.section_suppressed(section, row, state) {
             return false;
-        }
-        // A Section_Visibility condition suppresses the whole band per record, like the static flag.
-        // Evaluated on a probe context (the incoming record) so a suppressed band forces no page
-        // break and fires no side effects, matching the static path above.
-        if !section.condition_formulas.is_empty() {
-            let empty = Row::default();
-            let probe = self.context(row.unwrap_or(&empty), state);
-            if crate::resolve::cond_bool(
-                &section.condition_formulas,
-                crate::resolve::cond::SECTION_VISIBILITY,
-                Some(&probe),
-            )
-            .unwrap_or(false)
-            {
-                return false;
-            }
         }
         // NewPageBefore on this band, or a deferred NewPageAfter from the previous band, starts a
         // fresh page — but not when we are already at the top of one (that would leave a blank page).
@@ -1059,7 +1043,7 @@ impl<'a> Formatter<'a> {
         self.in_report_header = true;
         for s in rh {
             let state = self.state(None);
-            if s.format.base.suppress {
+            if self.section_suppressed(s, first, &state) {
                 continue;
             }
             let empty = Row::default();
@@ -1104,6 +1088,33 @@ impl<'a> Formatter<'a> {
         self.pages.push(page);
     }
 
+    /// Whether `section` is suppressed — either statically (`section.format.base.suppress`) or by
+    /// its `Section_Visibility` condition formula evaluated against `row` and `state`.
+    fn section_suppressed(
+        &self,
+        section: &Section,
+        row: Option<&Row>,
+        state: &ResolveState,
+    ) -> bool {
+        if section.format.base.suppress {
+            return true;
+        }
+        if !section.condition_formulas.is_empty() {
+            let empty = Row::default();
+            let probe = self.context(row.unwrap_or(&empty), state);
+            if crate::resolve::cond_bool(
+                &section.condition_formulas,
+                crate::resolve::cond::SECTION_VISIBILITY,
+                Some(&probe),
+            )
+            .unwrap_or(false)
+            {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Emit an already-positioned band without the overflow check. `allow_grow` selects the band
     /// family: a Report Header (a flow section) grows with can-grow content, so it advances the
     /// cursor by the grown height; a Page Header / Page Footer is a fixed repeating band where
@@ -1116,7 +1127,7 @@ impl<'a> Formatter<'a> {
         state: &ResolveState,
         allow_grow: bool,
     ) {
-        if section.format.base.suppress {
+        if self.section_suppressed(section, row, state) {
             return;
         }
         let empty = Row::default();

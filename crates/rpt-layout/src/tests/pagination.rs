@@ -1696,3 +1696,124 @@ fn a_group_carried_over_a_page_break_counts_against_the_next_page_cap() {
         "group B's remaining rows and the whole of group C"
     );
 }
+
+#[test]
+fn page_header_section_visibility_suppresses_on_page_one_only() {
+    use rpt_model::{FieldValueType, SavedColumn, SavedData};
+
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(900); // fits 3 × 300 twips per page
+
+    let mut ph = section(
+        AreaSectionKind::PageHeader,
+        "PageHeader",
+        300,
+        vec![text_object("Hdr", "PH", 0)],
+    );
+    ph.condition_formulas
+        .push(("Section_Visibility".into(), "pagenumber=1\r\n".into()));
+
+    let detail = section(
+        AreaSectionKind::Detail,
+        "Details",
+        300,
+        vec![text_object("Row", "line", 0)],
+    );
+    report.report_definition.areas = vec![
+        area(AreaSectionKind::PageHeader, vec![ph]),
+        area(AreaSectionKind::Detail, vec![detail]),
+    ];
+
+    let saved = SavedData {
+        record_count: 4,
+        columns: vec![SavedColumn {
+            name: "t.x".into(),
+            value_type: FieldValueType::Number,
+        }],
+        rows: (0..4).map(|i| vec![Some(i.to_string())]).collect(),
+    };
+    let doc = rendered(&report, &saved);
+    assert_eq!(doc.pages.len(), 2, "3 rows on p1 (no PH) + 1 row on p2");
+    assert!(
+        page_text_tops(&doc.pages[0], "PH").is_empty(),
+        "page header must be suppressed on page 1"
+    );
+    assert_eq!(
+        page_text_tops(&doc.pages[0], "line"),
+        vec![0, 300, 600],
+        "suppressed page header on page 1 must reserve no vertical space"
+    );
+    assert_eq!(
+        page_text_tops(&doc.pages[1], "PH"),
+        vec![0],
+        "page header must print at top of page 2"
+    );
+    assert_eq!(page_text_tops(&doc.pages[1], "line"), vec![300]);
+}
+
+#[test]
+fn report_header_and_page_footer_honour_section_visibility() {
+    use rpt_model::{FieldValueType, SavedColumn, SavedData};
+
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(900); // 300 footer reserved -> 600 body (2 rows/page)
+
+    let mut rh = section(
+        AreaSectionKind::ReportHeader,
+        "ReportHeader",
+        300,
+        vec![text_object("RH", "TITLE", 0)],
+    );
+    rh.condition_formulas
+        .push(("Section_Visibility".into(), "True".into()));
+
+    let detail = section(
+        AreaSectionKind::Detail,
+        "Details",
+        300,
+        vec![text_object("Row", "line", 0)],
+    );
+
+    let mut pf = section(
+        AreaSectionKind::PageFooter,
+        "PageFooter",
+        300,
+        vec![text_object("PF", "FOOT", 0)],
+    );
+    pf.condition_formulas
+        .push(("Section_Visibility".into(), "PageNumber = 1".into()));
+
+    report.report_definition.areas = vec![
+        area(AreaSectionKind::ReportHeader, vec![rh]),
+        area(AreaSectionKind::Detail, vec![detail]),
+        area(AreaSectionKind::PageFooter, vec![pf]),
+    ];
+
+    let saved = SavedData {
+        record_count: 3,
+        columns: vec![SavedColumn {
+            name: "t.x".into(),
+            value_type: FieldValueType::Number,
+        }],
+        rows: (0..3).map(|i| vec![Some(i.to_string())]).collect(),
+    };
+    let doc = rendered(&report, &saved);
+    assert_eq!(doc.pages.len(), 2);
+    assert!(
+        doc.pages
+            .iter()
+            .all(|p| page_text_tops(p, "TITLE").is_empty()),
+        "conditionally suppressed ReportHeader must not render"
+    );
+    assert!(
+        page_text_tops(&doc.pages[0], "FOOT").is_empty(),
+        "PageFooter with Section_Visibility = PageNumber = 1 must be suppressed on page 1"
+    );
+    assert_eq!(
+        page_text_tops(&doc.pages[1], "FOOT"),
+        vec![600],
+        "PageFooter must render on page 2"
+    );
+}
