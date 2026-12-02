@@ -76,7 +76,7 @@
         "height": 1740
       },
       "image_id": "Picture1",
-      "fit": "Contain",
+      "fit": "Fill",
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "Picture1",

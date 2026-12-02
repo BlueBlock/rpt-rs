@@ -536,15 +536,14 @@ impl Formatter<'_> {
                     },
                 );
             }
-            // The raster is drawn into the object box — the engine derives a picture's scale
-            // factors from that box against the image's natural extent, so the box *is* the
-            // authored scaled size — then fitted preserving its pixel aspect ratio (Crystal
-            // letterboxes, it does not distort). Edge cropping (`crop_*`) is latent (all-zero)
-            // and has no Page-IR representation, so it is not applied.
+            // The raster is drawn into the object box — Crystal scales rasters to fill their
+            // authored object box rather than letterboxing, so non-square boxes match their
+            // placed width and height (`02_product_catalog`, `USStatesWithAbbreviations`). Edge
+            // cropping (`crop_*`) is latent (all-zero) and has no Page-IR representation.
             self.push_op(DrawOp::Image(ImageOp {
                 bounds: rect,
                 image_id: obj.name.clone(),
-                fit: ImageFit::Contain,
+                fit: ImageFit::Fill,
                 source: at.src(obj, ObjectKind::Image),
             }));
         } else if fmt == ImageFormat::Emf {
@@ -650,7 +649,7 @@ impl Formatter<'_> {
                 self.push_op(DrawOp::Image(ImageOp {
                     bounds: rect,
                     image_id,
-                    fit: ImageFit::Contain,
+                    fit: ImageFit::Fill,
                     source: at.src(obj, ObjectKind::Image),
                 }));
             }

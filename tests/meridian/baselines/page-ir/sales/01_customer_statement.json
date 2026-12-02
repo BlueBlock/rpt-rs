@@ -386,7 +386,7 @@
         "height": 990
       },
       "image_id": "Picture1",
-      "fit": "Contain",
+      "fit": "Fill",
       "source": {
         "section": "customeridHeaderSection1",
         "object_name": "Picture1",
@@ -1197,7 +1197,7 @@
         "height": 4200
       },
       "image_id": "Picture2",
-      "fit": "Contain",
+      "fit": "Fill",
       "source": {
         "section": "UnderlaySection",
         "object_name": "Picture2",
@@ -4117,7 +4117,7 @@
         "height": 990
       },
       "image_id": "Picture1",
-      "fit": "Contain",
+      "fit": "Fill",
       "source": {
         "section": "customeridHeaderSection1",
         "object_name": "Picture1",
@@ -4928,7 +4928,7 @@
         "height": 4200
       },
       "image_id": "Picture2",
-      "fit": "Contain",
+      "fit": "Fill",
       "source": {
         "section": "UnderlaySection",
         "object_name": "Picture2",
@@ -8662,7 +8662,7 @@
         "height": 990
       },
       "image_id": "Picture1",
-      "fit": "Contain",
+      "fit": "Fill",
       "source": {
         "section": "customeridHeaderSection1",
         "object_name": "Picture1",
@@ -9473,7 +9473,7 @@
         "height": 4200
       },
       "image_id": "Picture2",
-      "fit": "Contain",
+      "fit": "Fill",
       "source": {
         "section": "UnderlaySection",
         "object_name": "Picture2",

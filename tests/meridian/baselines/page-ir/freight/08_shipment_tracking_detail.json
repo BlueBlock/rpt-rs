@@ -67,7 +67,7 @@
         "height": 660
       },
       "image_id": "Picture1",
-      "fit": "Contain",
+      "fit": "Fill",
       "source": {
         "section": "PageHeaderSection1",
         "object_name": "Picture1",

@@ -574,9 +574,7 @@ fn line_stroke_read_from_border() {
     assert_eq!(lines[0].stroke.width, Twips(10), "thickness from the shape");
 }
 
-/// A picture's raster is drawn into its object box, letterboxed to the image's own aspect ratio.
-/// The box *is* the authored scaled size: the engine derives a picture's scale factors at load from
-/// the placed box against the image's natural extent, so there is no second size to honour.
+/// A picture's raster is drawn into its object box, filling its authored bounds (`ImageFit::Fill`).
 #[test]
 fn picture_drawn_into_its_object_box() {
     let mut o = ReportObject::default();
@@ -605,6 +603,11 @@ fn picture_drawn_into_its_object_box() {
         .expect("the picture image op");
     assert_eq!(img.bounds.width, Twips(2000), "width = the object box's");
     assert_eq!(img.bounds.height, Twips(1000), "height = the object box's");
+    assert_eq!(
+        img.fit,
+        rpt_pages::ImageFit::Fill,
+        "picture fills its authored object box"
+    );
     // Placed at the box top-left (the printable-relative box left/top, below the page header).
     assert_eq!(img.bounds.left, Twips(120), "placed at the box left");
     assert_eq!(
@@ -612,6 +615,40 @@ fn picture_drawn_into_its_object_box() {
         Twips(360),
         "placed at the box top (300 header + 60)"
     );
+}
+
+/// A blob image field also fills its authored object box (`ImageFit::Fill`), matching Crystal SP40.
+#[test]
+fn blob_field_image_fills_its_object_box() {
+    let mut o = ReportObject::default();
+    o.name = "Thumb".into();
+    o.bounds = Rect {
+        left: Twips(120),
+        top: Twips(0),
+        width: Twips(495),
+        height: Twips(300),
+    };
+    o.kind = ReportObjectKind::BlobField(rpt_model::BlobFieldObject {
+        data_source: "{t.img}".into(),
+    });
+
+    let mut report = tiny_report(15840);
+    report.report_definition.areas[1].sections[0].objects = vec![o];
+
+    let png_hex = "89504e470d0a1a0a";
+    let saved = saved_data(&[("t.img", FieldValueType::Blob)], &[&[png_hex]]);
+    let doc = rendered(&report, &saved);
+    let img = doc.pages[0]
+        .ops
+        .iter()
+        .find_map(|op| match op {
+            DrawOp::Image(i) => Some(i),
+            _ => None,
+        })
+        .expect("the blob image op");
+    assert_eq!(img.bounds.width, Twips(495));
+    assert_eq!(img.bounds.height, Twips(300));
+    assert_eq!(img.fit, rpt_pages::ImageFit::Fill);
 }
 
 #[test]
