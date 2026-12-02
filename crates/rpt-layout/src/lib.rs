@@ -142,6 +142,9 @@ pub(crate) struct LayoutLine {
 pub(crate) struct SubreportChunk {
     pub(crate) ops: Vec<DrawOp>,
     pub(crate) height: i32,
+    /// Section/band end Y coordinates recorded by the child formatter on this chunk (box-local),
+    /// used by `place_subreport_flowing` so multi-object sections are never sliced mid-section.
+    pub(crate) band_breaks: Vec<i32>,
     /// The child's unresolved currency fixups for this chunk, each paired with its index into
     /// [`Self::ops`]. The parent re-anchors each to the physical page it merges that op onto; an op
     /// the parent clips or slices away simply drops its fixup.
@@ -499,6 +502,11 @@ pub(crate) struct Formatter<'a> {
     /// Open "Underlay Following Sections" spans on the current page: the bottom each underlaid
     /// section reached, and the companion band that ends it. Cleared at every page top.
     underlay_spans: Vec<paginate::UnderlaySpan>,
+    /// Band/section bottom Y coordinates accumulated on the current page (printable-relative).
+    cur_band_breaks: Vec<i32>,
+    /// Per-page band/section bottom Y coordinates finalized in [`Formatter::finish_page`], used by
+    /// flowing subreport placement so multi-object sections stay intact across page breaks.
+    page_band_breaks: Vec<Vec<i32>>,
 }
 
 /// A placed text run whose value depends on the final page count (`TotalPageCount` / `PageNofM`),
@@ -654,6 +662,8 @@ impl<'a> Formatter<'a> {
             records_on_page: 0,
             groups_on_page: vec![0; group_levels],
             underlay_spans: Vec::new(),
+            cur_band_breaks: Vec::new(),
+            page_band_breaks: Vec::new(),
         }
     }
 
@@ -672,11 +682,10 @@ impl<'a> Formatter<'a> {
         }
     }
 
-    /// Lay the report out into pages. The second half of the pair is the currency fixups this run
-    /// did **not** resolve: a nested formatter leaves them to its parent, whose physical pages are
-    /// the ones the rule is scoped to (see [`Self::resolve_currency_symbols`]). A top-level run
-    /// resolves its own and returns none.
-    fn run(mut self) -> (PagedDocument, Vec<CurrencyFixup>) {
+    /// Lay the report out into pages. Returns the paginated document, any deferred currency fixups
+    /// (for a nested subreport whose parent resolves page-scoped currency symbols), and each page's
+    /// recorded band-bottom Y coordinates (so a flowing subreport splits only between whole bands).
+    fn run(mut self) -> (PagedDocument, Vec<CurrencyFixup>, Vec<Vec<i32>>) {
         // Note any raw SQL Command / stored-proc tables: their SQL is author-written for a specific
         // database and passed through verbatim (never translated), so the report renders with live
         // data only against that database — one aggregated diagnostic.
@@ -748,7 +757,7 @@ impl<'a> Formatter<'a> {
             assets: self.assets.into_inner(),
             sections: self.sections.into_inner().finish(),
         };
-        (doc, deferred)
+        (doc, deferred, self.page_band_breaks)
     }
 
     /// Push one draw-op onto the current page. Every op the placement path emits goes through here so

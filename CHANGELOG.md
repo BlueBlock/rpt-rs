@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Upgraded `rusqlite` from `0.32` (`0.32.1`) to `0.41` (`0.41.1`), updating `libsqlite3-sys` from `0.30.1` to `0.39.1` (bundled SQLite `3.54.1`) to resolve [`RUSTSEC-2026-0459`](https://rustsec.org/advisories/RUSTSEC-2026-0459) (`CVE-2026-119375`).
 
+### Fixed
+
+- `rpt-layout`: flowing subreports now split on actual child band boundaries rather than individual draw-op bottoms
+  (keeping multi-object sections intact across page breaks), and `KeepTogether` sections holding a flowing subreport
+  break to a fresh page when content already precedes them on the current page.
+
 ### Added
 
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust

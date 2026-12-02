@@ -430,6 +430,7 @@ impl<'a> Formatter<'a> {
                 self.open_underlay(origin_y + height, underlay_end);
             } else {
                 self.cursor_y += height;
+                self.cur_band_breaks.push(self.cursor_y);
             }
         }
 
@@ -534,6 +535,23 @@ impl<'a> Formatter<'a> {
             return false;
         }
         let i = sub_idx.expect("needs_flow implies a subreport index");
+        // A section with KeepTogether that already has content above it on the current page breaks
+        // to a fresh page before starting a flowing subreport, matching Crystal's report-header /
+        // section-break behaviour (never starting a multi-page KeepTogether section halfway down).
+        let page_top = if self.in_report_header {
+            0
+        } else {
+            self.bands
+                .page_header
+                .iter()
+                .filter(|s| !s.format.base.suppress)
+                .map(|s| s.height.0)
+                .sum()
+        };
+        if section.format.base.keep_together && self.cursor_y > page_top {
+            self.finish_page();
+            self.begin_page();
+        }
         let origin_y = self.cursor_y;
         // The band's own content (section background + other objects) emits once, at the current
         // cursor; the subreport is placed separately below, flowing across pages.
@@ -997,6 +1015,7 @@ impl<'a> Formatter<'a> {
         self.cur = Page::new(self.page_number as u32, self.page_size);
         self.cur.origin = self.origin;
         self.cursor_y = 0;
+        self.cur_band_breaks.clear();
         // An underlay section is drawn once, on the page it lands on; a span left open by a page
         // turn has nothing left to back, so the new page starts with none.
         self.underlay_spans.clear();
@@ -1079,6 +1098,7 @@ impl<'a> Formatter<'a> {
                     self.open_underlay(origin_y + height, Some(UnderlayEnd::ReportFooter));
                 } else {
                     self.cursor_y += height;
+                    self.cur_band_breaks.push(self.cursor_y);
                 }
             }
         }
@@ -1087,6 +1107,8 @@ impl<'a> Formatter<'a> {
     }
 
     pub(crate) fn finish_page(&mut self) {
+        self.page_band_breaks
+            .push(std::mem::take(&mut self.cur_band_breaks));
         // Pin the page footer to the bottom. It resolves against the last record printed on this page
         // (Crystal's page-footer record context).
         let page_row = self.current_row;
@@ -1131,6 +1153,7 @@ impl<'a> Formatter<'a> {
             self.open_underlay(origin_y + height, None);
         } else {
             self.cursor_y += height;
+            self.cur_band_breaks.push(self.cursor_y);
         }
     }
 }

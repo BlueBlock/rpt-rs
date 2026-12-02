@@ -605,3 +605,144 @@ fn flowed_subreport_shared_total_runs_once() {
         "the subreport must not run twice (would double the Shared total): {texts:?}"
     );
 }
+
+#[test]
+fn flowing_subreport_keeps_multi_object_sections_intact() {
+    // A subreport whose detail band is 1000 twips tall with 4 vertically stacked fields flows
+    // across a 2500-twip parent body. Each page holds 2 complete bands (2000 twips), never
+    // chopping the 3rd band's 4 fields across pages 1 and 2.
+    let mut sub = Report::default();
+    sub.report_definition.areas = vec![area(
+        AreaSectionKind::Detail,
+        vec![section(
+            AreaSectionKind::Detail,
+            "Stacked",
+            1000,
+            vec![
+                db_field_object("F0", "s.a", 0),
+                db_field_object("F1", "s.b", 250),
+                db_field_object("F2", "s.c", 500),
+                db_field_object("F3", "s.d", 750),
+            ],
+        )],
+    )];
+    let rows: Vec<Vec<Option<String>>> = (0..5)
+        .map(|i| {
+            vec![
+                Some(format!("R{i}_0")),
+                Some(format!("R{i}_1")),
+                Some(format!("R{i}_2")),
+                Some(format!("R{i}_3")),
+            ]
+        })
+        .collect();
+    sub.saved_data = Some(SavedData {
+        record_count: 5,
+        columns: vec![
+            SavedColumn {
+                name: "s.a".into(),
+                value_type: FieldValueType::String,
+            },
+            SavedColumn {
+                name: "s.b".into(),
+                value_type: FieldValueType::String,
+            },
+            SavedColumn {
+                name: "s.c".into(),
+                value_type: FieldValueType::String,
+            },
+            SavedColumn {
+                name: "s.d".into(),
+                value_type: FieldValueType::String,
+            },
+        ],
+        rows,
+    });
+    let mut sr = rpt_model::Subreport::default();
+    sr.name = "Sub".into();
+    sr.report = Box::new(sub);
+    let main = main_with_subreport(sr, 2500, 300);
+    let saved = saved_data(&[("t.x", FieldValueType::Number)], &[&["1"]]);
+    let ds = build_dataset(&SavedDataSource::new(&saved), &main.data_definition);
+    let formulas = rpt_data::compile_formulas(&main.data_definition);
+    let doc = layout(&main, &ds, &formulas);
+
+    let page_of = |txt: &str| {
+        doc.pages.iter().position(|p| {
+            p.ops
+                .iter()
+                .any(|op| matches!(op, DrawOp::Text(t) if t.text == txt))
+        })
+    };
+    for i in 0..5 {
+        let p0 = page_of(&format!("R{i}_0")).expect("first field rendered");
+        for k in 1..4 {
+            assert_eq!(
+                page_of(&format!("R{i}_{k}")),
+                Some(p0),
+                "all 4 stacked fields of subreport band {i} must stay on the same page"
+            );
+        }
+    }
+    assert_eq!(page_of("R0_0"), Some(0));
+    assert_eq!(page_of("R1_0"), Some(0));
+    assert_eq!(page_of("R2_0"), Some(1));
+}
+
+#[test]
+fn keep_together_section_with_flowing_subreport_breaks_to_fresh_page() {
+    // A ReportHeader with a 1500-twip banner section followed by a KeepTogether section holding a
+    // tall flowing subreport (6000 twips in a 3000-twip body) must leave the banner on page 1 and
+    // start the flowing subreport at the top of page 2.
+    let sr = subreport_rows("Sub", 20, 300);
+    let mut sub_obj = ReportObject::default();
+    sub_obj.name = "SubObj".into();
+    sub_obj.bounds = Rect {
+        left: Twips(0),
+        top: Twips(0),
+        width: Twips(6000),
+        height: Twips(300),
+    };
+    let mut so = rpt_model::SubreportObject::default();
+    so.subreport_name = "Sub".into();
+    sub_obj.kind = ReportObjectKind::Subreport(so);
+
+    let mut sub_sec = section(AreaSectionKind::ReportHeader, "SubRH", 300, vec![sub_obj]);
+    sub_sec.format.base.keep_together = true;
+
+    let mut main = Report::default();
+    main.print_options.content_width = Twips(12240);
+    main.print_options.content_height = Twips(3000);
+    main.report_definition.areas = vec![area(
+        AreaSectionKind::ReportHeader,
+        vec![
+            section(
+                AreaSectionKind::ReportHeader,
+                "BannerRH",
+                1500,
+                vec![text_object("Banner", "BANNER", 0)],
+            ),
+            sub_sec,
+        ],
+    )];
+    main.subreports = vec![sr];
+
+    let saved = saved_data(&[("t.x", FieldValueType::Number)], &[&["1"]]);
+    let ds = build_dataset(&SavedDataSource::new(&saved), &main.data_definition);
+    let formulas = rpt_data::compile_formulas(&main.data_definition);
+    let doc = layout(&main, &ds, &formulas);
+
+    let page_of = |txt: &str| {
+        doc.pages.iter().position(|p| {
+            p.ops
+                .iter()
+                .any(|op| matches!(op, DrawOp::Text(t) if t.text == txt))
+        })
+    };
+    assert_eq!(page_of("BANNER"), Some(0), "banner stays on page 1");
+    assert_eq!(
+        page_of("R0"),
+        Some(1),
+        "KeepTogether flowing subreport section starts cleanly on page 2"
+    );
+}
