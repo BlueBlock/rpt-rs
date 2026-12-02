@@ -817,6 +817,86 @@ fn without_keep_group_together_a_group_splits_across_the_page_break() {
 }
 
 #[test]
+fn keep_group_together_starts_multipage_group_on_fresh_page_after_body_content() {
+    use rpt_model::{Group, GroupAreaFormat, SortDirection};
+
+    // Page height = 1000 twips; ReportHeader = 200; GH = 200; each Detail = 300.
+    // Group A has 4 rows (header 200 + 4*300 = 1400 > page_height 1000): starts right below
+    // ReportHeader on page 1, spills onto page 2 (occupying top 600 twips, leaving 400 twips free).
+    // Group B also has 4 rows (height = 1400 > page_height 1000): although taller than one page,
+    // KeepGroupTogether must still start Group B on a fresh page (page 3) rather than mid-page 2.
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(1000);
+    let mut g = Group::default();
+    g.condition_field = "t.region".into();
+    g.sort.direction = SortDirection::AscendingOrder;
+    report.data_definition.groups = vec![g];
+
+    let mut gaf = GroupAreaFormat::default();
+    gaf.keep_group_together = true;
+    let mut gh = area(
+        AreaSectionKind::GroupHeader,
+        vec![section(
+            AreaSectionKind::GroupHeader,
+            "GH",
+            200,
+            vec![text_object("Hdr", "GH", 0)],
+        )],
+    );
+    gh.format.group = Some(gaf);
+    report.report_definition.areas = vec![
+        area(
+            AreaSectionKind::ReportHeader,
+            vec![section(
+                AreaSectionKind::ReportHeader,
+                "RH",
+                200,
+                vec![text_object("Title", "RH", 0)],
+            )],
+        ),
+        gh,
+        area(
+            AreaSectionKind::Detail,
+            vec![section(
+                AreaSectionKind::Detail,
+                "Details",
+                300,
+                vec![text_object("Row", "line", 0)],
+            )],
+        ),
+    ];
+    let saved = saved_data(
+        &[("t.region", FieldValueType::String)],
+        &[
+            &["A"],
+            &["A"],
+            &["A"],
+            &["A"],
+            &["B"],
+            &["B"],
+            &["B"],
+            &["B"],
+        ],
+    );
+    let doc = rendered(&report, &saved);
+
+    // Group A stays right under RH on page 1 (no blank page 1), and Group B starts at top=0 on page 3.
+    assert_eq!(page_text_tops(&doc.pages[0], "RH"), vec![0]);
+    assert_eq!(page_text_tops(&doc.pages[0], "GH"), vec![200]);
+    assert_eq!(
+        page_text_tops(&doc.pages[1], "GH"),
+        Vec::<i32>::new(),
+        "Group B must not start partway down page 2"
+    );
+    assert_eq!(
+        page_text_tops(&doc.pages[2], "GH"),
+        vec![0],
+        "Group B starts at top of page 3"
+    );
+}
+
+#[test]
 fn print_at_bottom_of_page_pins_a_footer_to_the_body_bottom() {
     // A report footer with PrintAtBottomOfPage is pinned against the bottom of the body (above where a
     // page footer would sit), not printed directly under the last detail.

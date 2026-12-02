@@ -620,9 +620,16 @@ impl<'a> Formatter<'a> {
         })
     }
 
-    /// Keep Group Together: measure the whole group subtree and, if it won't fit in the space left on
-    /// the current page but *would* fit on a fresh page, move it to a new page before its header. A
-    /// group taller than a whole page is left to paginate naturally (forcing a break wouldn't help).
+    /// Keep Group Together: measure the whole group subtree and break to a fresh page when it won't
+    /// fit in the remaining space on the current page.
+    ///
+    /// - When the group fits on a single page (`height <= body_height`), any non-empty cursor position
+    ///   (including Page 1 after a `ReportHeader`) moves the whole group to a fresh page.
+    /// - When the group is taller than a whole page (`height > body_height`), keep it beneath an
+    ///   initial `ReportHeader` before any body content prints, and break to a fresh page once any
+    ///   record or group has already printed on the current page (`records_on_page > 0 ||
+    ///   groups_on_page > 0`), matching Crystal SP40 (`02_product_catalog`).
+    ///
     /// Measured from static design heights only — resolving can-grow content here would re-fire
     /// `WhilePrintingRecords` variable writes, so growth is deliberately not anticipated.
     fn keep_group_together(&mut self, g: &GroupInstance) {
@@ -636,7 +643,11 @@ impl<'a> Formatter<'a> {
         }
         let height = self.measure_group_height(g);
         let body_height = self.body_bottom;
-        if height <= body_height && self.cursor_y + height > self.body_bottom && self.cursor_y > 0 {
+        let has_body_content =
+            self.records_on_page > 0 || self.groups_on_page.iter().any(|&c| c > 0);
+        if self.cursor_y + height > self.body_bottom
+            && ((height <= body_height && self.cursor_y > 0) || has_body_content)
+        {
             self.finish_page();
             self.begin_page();
         }
