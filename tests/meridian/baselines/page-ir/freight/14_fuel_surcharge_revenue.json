@@ -691,9 +691,9 @@
       "op": "Rect",
       "bounds": {
         "left": 937,
-        "top": 3104,
+        "top": 3779,
         "width": 111,
-        "height": 741
+        "height": 66
       },
       "fill": {
         "Solid": {
@@ -701,6 +701,106 @@
           "r": 58,
           "g": 101,
           "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 937,
+        "top": 3607,
+        "width": 111,
+        "height": 172
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 937,
+        "top": 3389,
+        "width": 111,
+        "height": 218
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 937,
+        "top": 3286,
+        "width": 111,
+        "height": 103
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 937,
+        "top": 3106,
+        "width": 111,
+        "height": 180
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -749,9 +849,34 @@
       "op": "Rect",
       "bounds": {
         "left": 1123,
-        "top": 3085,
+        "top": 3757,
         "width": 111,
-        "height": 760
+        "height": 88
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1123,
+        "top": 3500,
+        "width": 111,
+        "height": 257
       },
       "fill": {
         "Solid": {
@@ -759,6 +884,81 @@
           "r": 239,
           "g": 162,
           "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1123,
+        "top": 3276,
+        "width": 111,
+        "height": 224
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1123,
+        "top": 3200,
+        "width": 111,
+        "height": 76
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1123,
+        "top": 3087,
+        "width": 111,
+        "height": 113
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -807,9 +1007,59 @@
       "op": "Rect",
       "bounds": {
         "left": 1309,
-        "top": 2189,
+        "top": 3561,
         "width": 111,
-        "height": 1656
+        "height": 284
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1309,
+        "top": 2916,
+        "width": 111,
+        "height": 645
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1309,
+        "top": 2506,
+        "width": 111,
+        "height": 410
       },
       "fill": {
         "Solid": {
@@ -817,6 +1067,56 @@
           "r": 0,
           "g": 148,
           "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1309,
+        "top": 2389,
+        "width": 111,
+        "height": 117
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1309,
+        "top": 2192,
+        "width": 111,
+        "height": 197
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -865,9 +1165,84 @@
       "op": "Rect",
       "bounds": {
         "left": 1495,
-        "top": 2657,
+        "top": 3817,
         "width": 111,
-        "height": 1188
+        "height": 28
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1495,
+        "top": 3397,
+        "width": 111,
+        "height": 420
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1495,
+        "top": 2863,
+        "width": 111,
+        "height": 534
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1495,
+        "top": 2747,
+        "width": 111,
+        "height": 116
       },
       "fill": {
         "Solid": {
@@ -875,6 +1250,31 @@
           "r": 221,
           "g": 88,
           "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1495,
+        "top": 2658,
+        "width": 111,
+        "height": 89
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -923,9 +1323,109 @@
       "op": "Rect",
       "bounds": {
         "left": 1681,
-        "top": 2757,
+        "top": 3771,
         "width": 111,
-        "height": 1088
+        "height": 74
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1681,
+        "top": 3422,
+        "width": 111,
+        "height": 349
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1681,
+        "top": 3089,
+        "width": 111,
+        "height": 333
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1681,
+        "top": 3027,
+        "width": 111,
+        "height": 62
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1681,
+        "top": 2758,
+        "width": 111,
+        "height": 269
       },
       "fill": {
         "Solid": {
@@ -981,16 +1481,116 @@
       "op": "Rect",
       "bounds": {
         "left": 1867,
-        "top": 3249,
+        "top": 3822,
         "width": 111,
-        "height": 596
+        "height": 23
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 254,
-          "g": 206,
-          "b": 96
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1867,
+        "top": 3614,
+        "width": 111,
+        "height": 208
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1867,
+        "top": 3467,
+        "width": 111,
+        "height": 147
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1867,
+        "top": 3393,
+        "width": 111,
+        "height": 74
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 1867,
+        "top": 3251,
+        "width": 111,
+        "height": 142
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1039,16 +1639,116 @@
       "op": "Rect",
       "bounds": {
         "left": 2053,
-        "top": 2976,
+        "top": 3778,
         "width": 111,
-        "height": 869
+        "height": 67
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 39,
-          "g": 117,
-          "b": 139
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2053,
+        "top": 3491,
+        "width": 111,
+        "height": 287
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2053,
+        "top": 3204,
+        "width": 111,
+        "height": 287
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2053,
+        "top": 3075,
+        "width": 111,
+        "height": 129
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2053,
+        "top": 2978,
+        "width": 111,
+        "height": 97
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1097,15 +1797,115 @@
       "op": "Rect",
       "bounds": {
         "left": 2239,
-        "top": 2739,
+        "top": 3696,
         "width": 111,
-        "height": 1106
+        "height": 149
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 218,
-          "g": 112,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2239,
+        "top": 3315,
+        "width": 111,
+        "height": 381
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2239,
+        "top": 3021,
+        "width": 111,
+        "height": 294
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2239,
+        "top": 2845,
+        "width": 111,
+        "height": 176
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2239,
+        "top": 2741,
+        "width": 111,
+        "height": 104
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
           "b": 98
         }
       },
@@ -1155,16 +1955,116 @@
       "op": "Rect",
       "bounds": {
         "left": 2425,
-        "top": 2560,
+        "top": 3719,
         "width": 111,
-        "height": 1285
+        "height": 126
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 68,
-          "g": 119,
-          "b": 17
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2425,
+        "top": 3297,
+        "width": 111,
+        "height": 422
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2425,
+        "top": 2867,
+        "width": 111,
+        "height": 430
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2425,
+        "top": 2690,
+        "width": 111,
+        "height": 177
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2425,
+        "top": 2562,
+        "width": 111,
+        "height": 128
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1213,16 +2113,116 @@
       "op": "Rect",
       "bounds": {
         "left": 2611,
-        "top": 2427,
+        "top": 3714,
         "width": 111,
-        "height": 1418
+        "height": 131
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 200,
-          "g": 39,
-          "b": 89
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2611,
+        "top": 3106,
+        "width": 111,
+        "height": 608
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2611,
+        "top": 2701,
+        "width": 111,
+        "height": 405
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2611,
+        "top": 2571,
+        "width": 111,
+        "height": 130
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2611,
+        "top": 2429,
+        "width": 111,
+        "height": 142
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1271,16 +2271,116 @@
       "op": "Rect",
       "bounds": {
         "left": 2797,
-        "top": 1898,
+        "top": 3603,
         "width": 111,
-        "height": 1947
+        "height": 242
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 93,
-          "g": 7,
-          "b": 156
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2797,
+        "top": 2762,
+        "width": 111,
+        "height": 841
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2797,
+        "top": 2245,
+        "width": 111,
+        "height": 517
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2797,
+        "top": 2142,
+        "width": 111,
+        "height": 103
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2797,
+        "top": 1900,
+        "width": 111,
+        "height": 242
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1329,16 +2429,116 @@
       "op": "Rect",
       "bounds": {
         "left": 2983,
-        "top": 1857,
+        "top": 3496,
         "width": 111,
-        "height": 1988
+        "height": 349
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 227,
-          "g": 214,
-          "b": 60
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2983,
+        "top": 2879,
+        "width": 111,
+        "height": 617
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2983,
+        "top": 2452,
+        "width": 111,
+        "height": 427
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2983,
+        "top": 2187,
+        "width": 111,
+        "height": 265
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 2983,
+        "top": 1859,
+        "width": 111,
+        "height": 328
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1387,16 +2587,116 @@
       "op": "Rect",
       "bounds": {
         "left": 3169,
-        "top": 3474,
+        "top": 3833,
         "width": 111,
-        "height": 371
+        "height": 12
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 218,
-          "g": 164,
-          "b": 200
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3169,
+        "top": 3702,
+        "width": 111,
+        "height": 131
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3169,
+        "top": 3550,
+        "width": 111,
+        "height": 152
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3169,
+        "top": 3512,
+        "width": 111,
+        "height": 38
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3169,
+        "top": 3476,
+        "width": 111,
+        "height": 36
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1445,16 +2745,116 @@
       "op": "Rect",
       "bounds": {
         "left": 3355,
-        "top": 3058,
+        "top": 3778,
         "width": 111,
-        "height": 787
+        "height": 67
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 51,
-          "g": 129,
-          "b": 204
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3355,
+        "top": 3451,
+        "width": 111,
+        "height": 327
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3355,
+        "top": 3214,
+        "width": 111,
+        "height": 237
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3355,
+        "top": 3165,
+        "width": 111,
+        "height": 49
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3355,
+        "top": 3060,
+        "width": 111,
+        "height": 105
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1503,16 +2903,116 @@
       "op": "Rect",
       "bounds": {
         "left": 3541,
-        "top": 2476,
+        "top": 3631,
         "width": 111,
-        "height": 1369
+        "height": 214
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 241,
-          "g": 194,
-          "b": 131
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3541,
+        "top": 3051,
+        "width": 111,
+        "height": 580
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3541,
+        "top": 2703,
+        "width": 111,
+        "height": 348
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3541,
+        "top": 2625,
+        "width": 111,
+        "height": 78
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3541,
+        "top": 2478,
+        "width": 111,
+        "height": 147
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1561,16 +3061,116 @@
       "op": "Rect",
       "bounds": {
         "left": 3727,
-        "top": 2360,
+        "top": 3640,
         "width": 111,
-        "height": 1485
+        "height": 205
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 164,
-          "g": 119,
-          "b": 52
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3727,
+        "top": 3170,
+        "width": 111,
+        "height": 470
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3727,
+        "top": 2824,
+        "width": 111,
+        "height": 346
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3727,
+        "top": 2595,
+        "width": 111,
+        "height": 229
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3727,
+        "top": 2361,
+        "width": 111,
+        "height": 234
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1619,16 +3219,116 @@
       "op": "Rect",
       "bounds": {
         "left": 3913,
-        "top": 2206,
+        "top": 3580,
         "width": 111,
-        "height": 1639
+        "height": 265
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 146,
-          "g": 186,
-          "b": 227
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3913,
+        "top": 3001,
+        "width": 111,
+        "height": 579
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3913,
+        "top": 2540,
+        "width": 111,
+        "height": 461
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3913,
+        "top": 2336,
+        "width": 111,
+        "height": 204
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 3913,
+        "top": 2208,
+        "width": 111,
+        "height": 128
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1677,16 +3377,116 @@
       "op": "Rect",
       "bounds": {
         "left": 4099,
-        "top": 2660,
+        "top": 3795,
         "width": 111,
-        "height": 1185
+        "height": 50
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 182,
-          "g": 61,
-          "b": 50
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4099,
+        "top": 3288,
+        "width": 111,
+        "height": 507
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4099,
+        "top": 3000,
+        "width": 111,
+        "height": 288
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4099,
+        "top": 2804,
+        "width": 111,
+        "height": 196
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4099,
+        "top": 2663,
+        "width": 111,
+        "height": 141
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1735,16 +3535,116 @@
       "op": "Rect",
       "bounds": {
         "left": 4285,
-        "top": 2911,
+        "top": 3704,
         "width": 111,
-        "height": 934
+        "height": 141
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 52,
-          "g": 206,
-          "b": 145
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4285,
+        "top": 3305,
+        "width": 111,
+        "height": 399
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4285,
+        "top": 3106,
+        "width": 111,
+        "height": 199
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4285,
+        "top": 3035,
+        "width": 111,
+        "height": 71
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4285,
+        "top": 2913,
+        "width": 111,
+        "height": 122
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1793,16 +3693,116 @@
       "op": "Rect",
       "bounds": {
         "left": 4471,
-        "top": 2858,
+        "top": 3717,
         "width": 111,
-        "height": 987
+        "height": 128
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 255,
-          "g": 122,
-          "b": 89
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4471,
+        "top": 3462,
+        "width": 111,
+        "height": 255
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4471,
+        "top": 3160,
+        "width": 111,
+        "height": 302
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4471,
+        "top": 2979,
+        "width": 111,
+        "height": 181
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4471,
+        "top": 2860,
+        "width": 111,
+        "height": 119
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1851,9 +3851,9 @@
       "op": "Rect",
       "bounds": {
         "left": 4657,
-        "top": 3013,
+        "top": 3799,
         "width": 111,
-        "height": 832
+        "height": 46
       },
       "fill": {
         "Solid": {
@@ -1861,6 +3861,106 @@
           "r": 58,
           "g": 101,
           "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4657,
+        "top": 3485,
+        "width": 111,
+        "height": 314
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4657,
+        "top": 3184,
+        "width": 111,
+        "height": 301
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4657,
+        "top": 3102,
+        "width": 111,
+        "height": 82
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4657,
+        "top": 3015,
+        "width": 111,
+        "height": 87
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1909,9 +4009,34 @@
       "op": "Rect",
       "bounds": {
         "left": 4843,
-        "top": 1774,
+        "top": 3527,
         "width": 111,
-        "height": 2071
+        "height": 318
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4843,
+        "top": 2824,
+        "width": 111,
+        "height": 703
       },
       "fill": {
         "Solid": {
@@ -1919,6 +4044,81 @@
           "r": 239,
           "g": 162,
           "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4843,
+        "top": 2248,
+        "width": 111,
+        "height": 576
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4843,
+        "top": 1981,
+        "width": 111,
+        "height": 267
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 4843,
+        "top": 1775,
+        "width": 111,
+        "height": 206
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -1967,9 +4167,59 @@
       "op": "Rect",
       "bounds": {
         "left": 5029,
-        "top": 1891,
+        "top": 3571,
         "width": 111,
-        "height": 1954
+        "height": 274
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5029,
+        "top": 2839,
+        "width": 111,
+        "height": 732
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5029,
+        "top": 2341,
+        "width": 111,
+        "height": 498
       },
       "fill": {
         "Solid": {
@@ -1977,6 +4227,56 @@
           "r": 0,
           "g": 148,
           "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5029,
+        "top": 2221,
+        "width": 111,
+        "height": 120
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5029,
+        "top": 1894,
+        "width": 111,
+        "height": 327
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2025,9 +4325,84 @@
       "op": "Rect",
       "bounds": {
         "left": 5215,
-        "top": 1695,
+        "top": 3530,
         "width": 111,
-        "height": 2150
+        "height": 315
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5215,
+        "top": 2922,
+        "width": 111,
+        "height": 608
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5215,
+        "top": 2225,
+        "width": 111,
+        "height": 697
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5215,
+        "top": 1914,
+        "width": 111,
+        "height": 311
       },
       "fill": {
         "Solid": {
@@ -2035,6 +4410,31 @@
           "r": 221,
           "g": 88,
           "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5215,
+        "top": 1697,
+        "width": 111,
+        "height": 217
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2083,9 +4483,109 @@
       "op": "Rect",
       "bounds": {
         "left": 5401,
-        "top": 3108,
+        "top": 3775,
         "width": 111,
-        "height": 737
+        "height": 70
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5401,
+        "top": 3581,
+        "width": 111,
+        "height": 194
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5401,
+        "top": 3255,
+        "width": 111,
+        "height": 326
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5401,
+        "top": 3184,
+        "width": 111,
+        "height": 71
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5401,
+        "top": 3110,
+        "width": 111,
+        "height": 74
       },
       "fill": {
         "Solid": {
@@ -2141,16 +4641,116 @@
       "op": "Rect",
       "bounds": {
         "left": 5587,
-        "top": 3056,
+        "top": 3824,
         "width": 111,
-        "height": 789
+        "height": 21
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 254,
-          "g": 206,
-          "b": 96
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5587,
+        "top": 3572,
+        "width": 111,
+        "height": 252
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5587,
+        "top": 3185,
+        "width": 111,
+        "height": 387
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5587,
+        "top": 3158,
+        "width": 111,
+        "height": 27
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5587,
+        "top": 3058,
+        "width": 111,
+        "height": 100
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2199,16 +4799,116 @@
       "op": "Rect",
       "bounds": {
         "left": 5773,
-        "top": 2532,
+        "top": 3738,
         "width": 111,
-        "height": 1313
+        "height": 107
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 39,
-          "g": 117,
-          "b": 139
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5773,
+        "top": 3316,
+        "width": 111,
+        "height": 422
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5773,
+        "top": 2970,
+        "width": 111,
+        "height": 346
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5773,
+        "top": 2748,
+        "width": 111,
+        "height": 222
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5773,
+        "top": 2534,
+        "width": 111,
+        "height": 214
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2257,15 +4957,115 @@
       "op": "Rect",
       "bounds": {
         "left": 5959,
-        "top": 3035,
+        "top": 3811,
         "width": 111,
-        "height": 810
+        "height": 34
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 218,
-          "g": 112,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5959,
+        "top": 3523,
+        "width": 111,
+        "height": 288
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5959,
+        "top": 3289,
+        "width": 111,
+        "height": 234
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5959,
+        "top": 3172,
+        "width": 111,
+        "height": 117
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 5959,
+        "top": 3037,
+        "width": 111,
+        "height": 135
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
           "b": 98
         }
       },
@@ -2315,16 +5115,116 @@
       "op": "Rect",
       "bounds": {
         "left": 6145,
-        "top": 3069,
+        "top": 3741,
         "width": 111,
-        "height": 776
+        "height": 104
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 68,
-          "g": 119,
-          "b": 17
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6145,
+        "top": 3454,
+        "width": 111,
+        "height": 287
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6145,
+        "top": 3243,
+        "width": 111,
+        "height": 211
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6145,
+        "top": 3175,
+        "width": 111,
+        "height": 68
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6145,
+        "top": 3071,
+        "width": 111,
+        "height": 104
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2373,16 +5273,116 @@
       "op": "Rect",
       "bounds": {
         "left": 6331,
-        "top": 3008,
+        "top": 3783,
         "width": 111,
-        "height": 837
+        "height": 62
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 200,
-          "g": 39,
-          "b": 89
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6331,
+        "top": 3536,
+        "width": 111,
+        "height": 247
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6331,
+        "top": 3237,
+        "width": 111,
+        "height": 299
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6331,
+        "top": 3130,
+        "width": 111,
+        "height": 107
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6331,
+        "top": 3010,
+        "width": 111,
+        "height": 120
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2431,16 +5431,116 @@
       "op": "Rect",
       "bounds": {
         "left": 6517,
-        "top": 1564,
+        "top": 3519,
         "width": 111,
-        "height": 2281
+        "height": 326
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 93,
-          "g": 7,
-          "b": 156
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6517,
+        "top": 2613,
+        "width": 111,
+        "height": 906
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6517,
+        "top": 2144,
+        "width": 111,
+        "height": 469
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6517,
+        "top": 1887,
+        "width": 111,
+        "height": 257
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6517,
+        "top": 1566,
+        "width": 111,
+        "height": 321
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2489,16 +5589,116 @@
       "op": "Rect",
       "bounds": {
         "left": 6703,
-        "top": 2950,
+        "top": 3682,
         "width": 111,
-        "height": 895
+        "height": 163
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 227,
-          "g": 214,
-          "b": 60
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6703,
+        "top": 3388,
+        "width": 111,
+        "height": 294
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6703,
+        "top": 3082,
+        "width": 111,
+        "height": 306
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6703,
+        "top": 3046,
+        "width": 111,
+        "height": 36
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6703,
+        "top": 2951,
+        "width": 111,
+        "height": 95
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2547,16 +5747,116 @@
       "op": "Rect",
       "bounds": {
         "left": 6889,
-        "top": 3096,
+        "top": 3776,
         "width": 111,
-        "height": 749
+        "height": 69
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 218,
-          "g": 164,
-          "b": 200
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6889,
+        "top": 3520,
+        "width": 111,
+        "height": 256
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6889,
+        "top": 3304,
+        "width": 111,
+        "height": 216
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6889,
+        "top": 3269,
+        "width": 111,
+        "height": 35
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 6889,
+        "top": 3098,
+        "width": 111,
+        "height": 171
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2605,16 +5905,116 @@
       "op": "Rect",
       "bounds": {
         "left": 7075,
-        "top": 2351,
+        "top": 3760,
         "width": 111,
-        "height": 1494
+        "height": 85
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 51,
-          "g": 129,
-          "b": 204
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7075,
+        "top": 3241,
+        "width": 111,
+        "height": 519
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7075,
+        "top": 2822,
+        "width": 111,
+        "height": 419
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7075,
+        "top": 2481,
+        "width": 111,
+        "height": 341
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7075,
+        "top": 2353,
+        "width": 111,
+        "height": 128
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2663,16 +6063,116 @@
       "op": "Rect",
       "bounds": {
         "left": 7261,
-        "top": 2282,
+        "top": 3518,
         "width": 111,
-        "height": 1563
+        "height": 327
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 241,
-          "g": 194,
-          "b": 131
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7261,
+        "top": 3029,
+        "width": 111,
+        "height": 489
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7261,
+        "top": 2575,
+        "width": 111,
+        "height": 454
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7261,
+        "top": 2446,
+        "width": 111,
+        "height": 129
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7261,
+        "top": 2283,
+        "width": 111,
+        "height": 163
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2721,16 +6221,116 @@
       "op": "Rect",
       "bounds": {
         "left": 7447,
-        "top": 1933,
+        "top": 3610,
         "width": 111,
-        "height": 1912
+        "height": 235
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 164,
-          "g": 119,
-          "b": 52
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7447,
+        "top": 2950,
+        "width": 111,
+        "height": 660
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7447,
+        "top": 2445,
+        "width": 111,
+        "height": 505
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7447,
+        "top": 2140,
+        "width": 111,
+        "height": 305
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7447,
+        "top": 1936,
+        "width": 111,
+        "height": 204
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2779,16 +6379,116 @@
       "op": "Rect",
       "bounds": {
         "left": 7633,
-        "top": 3747,
+        "top": 3832,
         "width": 111,
-        "height": 98
+        "height": 13
       },
       "fill": {
         "Solid": {
           "a": 255,
-          "r": 146,
-          "g": 186,
-          "b": 227
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7633,
+        "top": 3780,
+        "width": 111,
+        "height": 52
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7633,
+        "top": 3748,
+        "width": 111,
+        "height": 32
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7633,
+        "top": 3748,
+        "width": 111,
+        "height": 1
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "corner_radius": 0,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "SurchargeBarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7633,
+        "top": 3748,
+        "width": 111,
+        "height": 1
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
         }
       },
       "stroke": null,
@@ -2837,9 +6537,9 @@
       "op": "Rect",
       "bounds": {
         "left": 7941,
-        "top": 1033,
-        "width": 60,
-        "height": 60
+        "top": 2080,
+        "width": 150,
+        "height": 150
       },
       "fill": {
         "Solid": {
@@ -2861,15 +6561,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 8061,
-        "top": 1033,
-        "width": 2316,
+        "left": 8151,
+        "top": 2080,
+        "width": 2226,
         "height": 140
       },
-      "text": "1/2021",
+      "text": "Customs",
       "font": {
         "family": "Arial",
-        "size_pt": 4.0,
+        "size_pt": 4.5,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -2895,9 +6595,9 @@
       "op": "Rect",
       "bounds": {
         "left": 7941,
-        "top": 1117,
-        "width": 60,
-        "height": 60
+        "top": 2290,
+        "width": 150,
+        "height": 150
       },
       "fill": {
         "Solid": {
@@ -2919,15 +6619,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 8061,
-        "top": 1117,
-        "width": 2316,
+        "left": 8151,
+        "top": 2290,
+        "width": 2226,
         "height": 140
       },
-      "text": "2/2021",
+      "text": "Freight",
       "font": {
         "family": "Arial",
-        "size_pt": 4.0,
+        "size_pt": 4.5,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -2953,9 +6653,9 @@
       "op": "Rect",
       "bounds": {
         "left": 7941,
-        "top": 1201,
-        "width": 60,
-        "height": 60
+        "top": 2500,
+        "width": 150,
+        "height": 150
       },
       "fill": {
         "Solid": {
@@ -2977,15 +6677,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 8061,
-        "top": 1201,
-        "width": 2316,
+        "left": 8151,
+        "top": 2500,
+        "width": 2226,
         "height": 140
       },
-      "text": "3/2021",
+      "text": "Fuel Surcharge",
       "font": {
         "family": "Arial",
-        "size_pt": 4.0,
+        "size_pt": 4.5,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -3011,9 +6711,9 @@
       "op": "Rect",
       "bounds": {
         "left": 7941,
-        "top": 1285,
-        "width": 60,
-        "height": 60
+        "top": 2710,
+        "width": 150,
+        "height": 150
       },
       "fill": {
         "Solid": {
@@ -3035,15 +6735,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 8061,
-        "top": 1285,
-        "width": 2316,
+        "left": 8151,
+        "top": 2710,
+        "width": 2226,
         "height": 140
       },
-      "text": "4/2021",
+      "text": "Handling",
       "font": {
         "family": "Arial",
-        "size_pt": 4.0,
+        "size_pt": 4.5,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -3069,9 +6769,9 @@
       "op": "Rect",
       "bounds": {
         "left": 7941,
-        "top": 1369,
-        "width": 60,
-        "height": 60
+        "top": 2920,
+        "width": 150,
+        "height": 150
       },
       "fill": {
         "Solid": {
@@ -3093,1871 +6793,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 8061,
-        "top": 1369,
-        "width": 2316,
+        "left": 8151,
+        "top": 2920,
+        "width": 2226,
         "height": 140
       },
-      "text": "5/2021",
+      "text": "Insurance",
       "font": {
         "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 1453,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 254,
-          "g": 206,
-          "b": 96
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 1453,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "6/2021",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 1537,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 39,
-          "g": 117,
-          "b": 139
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 1537,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "7/2021",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 1621,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 218,
-          "g": 112,
-          "b": 98
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 1621,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "8/2021",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 1705,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 68,
-          "g": 119,
-          "b": 17
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 1705,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "9/2021",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 1789,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 200,
-          "g": 39,
-          "b": 89
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 1789,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "10/2021",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 1873,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 93,
-          "g": 7,
-          "b": 156
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 1873,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "11/2021",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 1957,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 227,
-          "g": 214,
-          "b": 60
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 1957,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "12/2021",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2041,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 218,
-          "g": 164,
-          "b": 200
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2041,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "1/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2125,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 51,
-          "g": 129,
-          "b": 204
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2125,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "2/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2209,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 241,
-          "g": 194,
-          "b": 131
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2209,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "3/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2293,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 164,
-          "g": 119,
-          "b": 52
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2293,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "4/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2377,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 146,
-          "g": 186,
-          "b": 227
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2377,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "5/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2461,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 182,
-          "g": 61,
-          "b": 50
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2461,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "6/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2545,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 52,
-          "g": 206,
-          "b": 145
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2545,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "7/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2629,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 255,
-          "g": 122,
-          "b": 89
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2629,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "8/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2713,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 58,
-          "g": 101,
-          "b": 152
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2713,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "9/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2797,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 239,
-          "g": 162,
-          "b": 82
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2797,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "10/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2881,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 0,
-          "g": 148,
-          "b": 112
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2881,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "11/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 2965,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 221,
-          "g": 88,
-          "b": 31
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 2965,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "12/2022",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3049,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 162,
-          "g": 45,
-          "b": 98
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3049,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "1/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3133,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 254,
-          "g": 206,
-          "b": 96
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3133,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "2/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3217,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 39,
-          "g": 117,
-          "b": 139
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3217,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "3/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3301,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 218,
-          "g": 112,
-          "b": 98
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3301,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "4/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3385,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 68,
-          "g": 119,
-          "b": 17
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3385,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "5/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3469,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 200,
-          "g": 39,
-          "b": 89
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3469,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "6/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3553,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 93,
-          "g": 7,
-          "b": 156
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3553,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "7/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3637,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 227,
-          "g": 214,
-          "b": 60
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3637,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "8/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3721,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 218,
-          "g": 164,
-          "b": 200
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3721,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "9/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3805,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 51,
-          "g": 129,
-          "b": 204
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3805,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "10/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3889,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 241,
-          "g": 194,
-          "b": 131
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3889,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "11/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 3973,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 164,
-          "g": 119,
-          "b": 52
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 3973,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "12/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 7941,
-        "top": 4057,
-        "width": 60,
-        "height": 60
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 146,
-          "g": 186,
-          "b": 227
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "SurchargeBarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8061,
-        "top": 4057,
-        "width": 2316,
-        "height": 140
-      },
-      "text": "1/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.0,
+        "size_pt": 4.5,
         "bold": false,
         "italic": false,
         "underline": false,

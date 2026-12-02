@@ -985,3 +985,119 @@ fn a_single_color_family_legends_its_series_by_name() {
         );
     }
 }
+
+/// A stacked 2-D bar chart with two category dimensions in `definition.category_refs` (and empty
+/// top-level `category_refs` / `data_refs`) plots one stacked series per distinct secondary value
+/// and legends those secondary series; a clustered bar chart with the same bindings stays on the
+/// single-series primary-group path.
+#[test]
+fn stacked_second_group_bar_plots_secondary_series_while_clustered_stays_single_series() {
+    use crate::layout;
+    use rpt_model::{
+        ChartGraphType, ChartObject, FieldDef, FieldKindData, Group, SummaryField, SummaryOperation,
+    };
+
+    let render_with_subtype = |graph_subtype: i32| -> (Vec<String>, usize) {
+        let mut report = Report::default();
+        report.print_options.content_width = Twips(12240);
+        report.print_options.content_height = Twips(15840);
+        let mut g1 = Group::default();
+        g1.condition_field = "t.region".into();
+        let mut g2 = Group::default();
+        g2.condition_field = "t.kind".into();
+        report.data_definition.groups = vec![g1, g2];
+        let mut sum = FieldDef::default();
+        sum.name = "Sum of t.amt".into();
+        sum.value_type = FieldValueType::Number;
+        sum.kind = FieldKindData::Summary(SummaryField {
+            operation: SummaryOperation::Sum,
+            summarized_field: "t.amt".into(),
+            group_index: Some(0),
+            ..Default::default()
+        });
+        report.data_definition.field_definitions = vec![sum];
+
+        let mut cdef = ChartObject::default();
+        cdef.definition.graph_type = ChartGraphType::Bar;
+        cdef.definition.graph_subtype = graph_subtype;
+        cdef.definition.legend_visible = true;
+        cdef.definition.category_refs = vec!["{t.region}".into(), "{t.kind}".into()];
+        cdef.definition.data_refs = vec!["Sum ({t.amt}, {t.kind})".into()];
+
+        let mut chart = ReportObject::default();
+        chart.name = "Graph1".into();
+        chart.bounds = Rect {
+            left: Twips(100),
+            top: Twips(0),
+            width: Twips(7000),
+            height: Twips(4000),
+        };
+        chart.kind = ReportObjectKind::Chart(Box::new(cdef));
+        report.report_definition.areas = vec![
+            area(
+                AreaSectionKind::ReportHeader,
+                vec![section(
+                    AreaSectionKind::ReportHeader,
+                    "RH",
+                    4000,
+                    vec![chart],
+                )],
+            ),
+            area(
+                AreaSectionKind::Detail,
+                vec![section(AreaSectionKind::Detail, "D", 240, vec![])],
+            ),
+        ];
+        let saved = saved_data(
+            &[
+                ("t.region", FieldValueType::String),
+                ("t.kind", FieldValueType::String),
+                ("t.amt", FieldValueType::Number),
+            ],
+            &[
+                &["East", "Fuel", "10"],
+                &["East", "Freight", "20"],
+                &["West", "Fuel", "30"],
+            ],
+        );
+        let src = SavedDataSource::new(&saved);
+        let ds = build_dataset(&src, &report.data_definition);
+        let formulas = rpt_data::compile_formulas(&report.data_definition);
+        let doc = layout(&report, &ds, &formulas);
+        let ops = &doc.pages[0].ops;
+        let texts = ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Text(t) => Some(t.text.clone()),
+                _ => None,
+            })
+            .collect();
+        let rects = ops
+            .iter()
+            .filter(|op| matches!(op, DrawOp::Rect(_)))
+            .count();
+        (texts, rects)
+    };
+
+    // Stacked (`graph_subtype == 1`): legends secondary series ("Freight", "Fuel") and draws
+    // 2 series * 2 categories risers + 2 legend swatches = 6 Rect ops.
+    let (stacked_texts, stacked_rects) = render_with_subtype(1);
+    assert!(
+        stacked_texts.contains(&"Freight".to_string())
+            && stacked_texts.contains(&"Fuel".to_string()),
+        "stacked second-group chart legends secondary series: {stacked_texts:?}"
+    );
+    assert_eq!(stacked_rects, 6, "2x2 stacked risers + 2 legend swatches");
+
+    // Clustered (`graph_subtype == 0`): keeps single-series primary-group path (legends "East", "West").
+    let (clustered_texts, _) = render_with_subtype(0);
+    assert!(
+        !clustered_texts.contains(&"Freight".to_string()),
+        "clustered multi-group chart must stay single-series: {clustered_texts:?}"
+    );
+    assert_eq!(
+        clustered_texts.iter().filter(|t| *t == "East").count(),
+        2,
+        "primary category East appears in axis and legend: {clustered_texts:?}"
+    );
+}

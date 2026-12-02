@@ -43,11 +43,25 @@ impl Formatter<'_> {
             self.emit_chart_area3d(chart, rect, section_name, obj);
             return;
         }
-        // A 2-D bar chart bound to more than one data series takes the separate multi-series path
-        // (clustered/stacked/percent). Every other chart — including all single-series ones — keeps
-        // the single-series path below, byte-for-byte unchanged.
+        // A 2-D bar chart bound to more than one data series (or a stacked/percent bar chart bound
+        // to two category dimensions and one data binding) takes the separate multi-series path.
+        // Clustered multi-group bar charts and single-category bar charts keep the single-series path.
+        let effective_cats = if !chart.category_refs.is_empty() {
+            &chart.category_refs
+        } else {
+            &chart.definition.category_refs
+        };
+        let effective_data = if !chart.data_refs.is_empty() {
+            &chart.data_refs
+        } else {
+            &chart.definition.data_refs
+        };
+        let is_second_group_multi = chart.definition.arrangement()
+            != rpt_model::ChartArrangement::Clustered
+            && effective_cats.len() >= 2
+            && effective_data.len() == 1;
         if matches!(chart.definition.graph_type, rpt_model::ChartGraphType::Bar)
-            && chart.data_refs.len() > 1
+            && (chart.data_refs.len() > 1 || is_second_group_multi)
         {
             self.emit_chart_multi(chart, rect, section_name, obj);
             return;

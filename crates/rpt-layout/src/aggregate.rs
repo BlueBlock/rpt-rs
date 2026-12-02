@@ -7,7 +7,7 @@ use crate::crosstab;
 use rpt_data::{compare_values, value_key, Dataset, FormulaRegistry, GroupInstance, Row};
 use rpt_format_value::Locale;
 use rpt_formula::eval::Value;
-use rpt_formula::token::{last_segment, strip_braces};
+use rpt_formula::token::{brace_groups, last_segment, strip_braces};
 use rpt_model::SummaryOperation;
 
 use crate::resolve::{eval_field_ref, eval_field_ref_reported};
@@ -279,33 +279,63 @@ pub(crate) fn chart_series_multi(
 
 /// Build the categories and per-series values for a chart carrying a **second** category dimension
 /// (a primary "on change of" on the category axis and a secondary one on the series/z axis) and a
-/// single value field. Returns `None` when the chart has fewer than two category dimensions or more
-/// than one value binding — those keep the single-dimension / multiple-value-field paths.
+/// single value field. Falls back to [`ChartDefinition::category_refs`](m::ChartDefinition::category_refs)
+/// / [`ChartDefinition::data_refs`](m::ChartDefinition::data_refs) when the top-level bindings are
+/// empty (group-layout charts), and returns `None` when fewer than two category dimensions or more
+/// than one value binding exist.
 ///
-/// The primary dimension (`category_refs[0]`) forms the categories (temporal-bucketed like the
-/// single-dimension path), the secondary (`category_refs[1]`) forms one series per distinct value,
-/// and each cell aggregates the value field over the detail rows matching that (primary, secondary)
-/// pair with the chart's summary operation.
+/// The primary dimension (`cats[0]`) forms the categories (temporal-bucketed using the chart's decoded
+/// period or the matching report group's `date_condition`), the secondary (`cats[1]`) forms one series
+/// per distinct value, and each cell aggregates the value field over the detail rows matching that
+/// `(primary, secondary)` pair with the chart's summary operation.
 fn chart_series_second_group(
     dataset: &Dataset,
     locale: &Locale,
     chart: &m::ChartObject,
 ) -> Option<CategorySeries> {
     use std::collections::HashMap;
-    if chart.category_refs.len() < 2 || chart.data_refs.len() != 1 {
+    let cats = if !chart.category_refs.is_empty() {
+        &chart.category_refs
+    } else {
+        &chart.definition.category_refs
+    };
+    let datas = if !chart.data_refs.is_empty() {
+        &chart.data_refs
+    } else {
+        &chart.definition.data_refs
+    };
+    if cats.len() < 2 || datas.len() != 1 {
         return None;
     }
-    let primary = inner_field(&chart.category_refs[0]);
-    let secondary = inner_field(&chart.category_refs[1]);
-    let value_field = inner_field(&chart.data_refs[0]);
-    let op = chart_summary_op(&chart.data_refs[0])
+    let primary = inner_field(&cats[0]);
+    let secondary = inner_field(&cats[1]);
+    let value_field = inner_field(&datas[0]);
+    let op = chart_summary_op(&datas[0])
+        .or_else(|| {
+            chart
+                .definition
+                .data_refs
+                .first()
+                .and_then(|d| chart_summary_op(d))
+        })
         .or_else(|| chart_summary_op(&chart.definition.data_axis_title))
         .or_else(|| chart_summary_op(&chart.definition.data_label))
         .unwrap_or(SummaryOperation::Sum);
-    let period = chart_label_period(chart);
+    let period = if chart.definition.category_period.is_some() {
+        chart_label_period(chart)
+    } else if let Some(group_cond) = dataset
+        .groups
+        .iter()
+        .find(|g| field_matches(&g.condition_field, &primary))
+        .and_then(|g| g.date_condition)
+    {
+        LabelPeriod::from_group(Some(group_cond))
+    } else {
+        chart_label_period(chart)
+    };
 
     // Ordered-distinct primary categories (temporal-bucketed, sorted like `chart_category_buckets`)
-    // and ordered-distinct secondary series (first-seen), with a per-(primary, secondary) aggregator.
+    // and distinct secondary series, with a per-(primary, secondary) aggregator.
     let mut prim_order: Vec<String> = Vec::new();
     let mut prim_vals: HashMap<String, Value> = HashMap::new();
     let mut prim_temporal = false;
@@ -338,6 +368,11 @@ fn chart_series_second_group(
     }
     if prim_temporal {
         prim_order.sort_by(|a, b| compare_values(&prim_vals[a], &prim_vals[b]));
+    }
+    // Group-layout fallback charts carry no explicit grid category order; sort ascending to match the
+    // report group's secondary series ordering without disturbing charts that populate `category_refs`.
+    if chart.category_refs.is_empty() {
+        sec_order.sort_by(|a, b| compare_values(&sec_vals[a], &sec_vals[b]));
     }
     let categories: Vec<String> = prim_order
         .iter()
@@ -478,9 +513,12 @@ pub(crate) fn chart_gantt_series(
 }
 
 /// Extract the bare field reference from a chart data binding: `"Sum of {Table.field}"` /
-/// `"{Table.field}"` / `"Table.field"` → `"Table.field"`.
+/// `"Sum ({Table.field}, {Group.field})"` / `"{Table.field}"` / `"Table.field"` → `"Table.field"`.
 pub(crate) fn inner_field(data_ref: &str) -> String {
     let s = data_ref.trim();
+    if let Some(first_group) = brace_groups(s).next() {
+        return strip_braces(first_group).to_string();
+    }
     let s = s.split_once(" of ").map(|(_, r)| r).unwrap_or(s);
     strip_braces(s).to_string()
 }
@@ -803,14 +841,27 @@ fn value_to_days(v: &Value) -> Option<f64> {
     }
 }
 
-/// Parse a chart value binding's leading operation ("Sum of id", "Count of {t.f}", "Distinct Count
-/// of …") into a [`SummaryOperation`]. `None` when it carries no "<op> of …" prefix.
+/// Parse a chart value binding's leading operation — either `"<Op> of …"` (`"Sum of id"`,
+/// `"Count of {t.f}"`, `"Distinct Count of …"`) or a RAS summary function call (`"Sum ({t.f}, …)"`,
+/// `"DistinctCount ({t.id}, …)"`) — into a [`SummaryOperation`]. `None` when it carries no
+/// recognized operation prefix.
 pub(crate) fn chart_summary_op(binding: &str) -> Option<SummaryOperation> {
-    let (op, _) = binding.trim().split_once(" of ")?;
+    let trimmed = binding.trim();
+    let op = if let Some((op, _)) = trimmed.split_once(" of ") {
+        op
+    } else if let Some((op, _)) = trimmed.split_once('(') {
+        let op = op.trim();
+        if op.starts_with('{') {
+            return None;
+        }
+        op
+    } else {
+        return None;
+    };
     Some(match op.trim().to_ascii_lowercase().as_str() {
         "sum" => SummaryOperation::Sum,
         "count" => SummaryOperation::Count,
-        "distinct count" => SummaryOperation::DistinctCount,
+        "distinct count" | "distinctcount" => SummaryOperation::DistinctCount,
         "average" | "avg" => SummaryOperation::Average,
         "maximum" | "max" => SummaryOperation::Maximum,
         "minimum" | "min" => SummaryOperation::Minimum,
@@ -1055,5 +1106,68 @@ mod tests {
         assert_eq!(grid.cells[1], vec!["20.00\n1"], "B: sum 20, 1 distinct id");
         // Grand total re-aggregates the raw rows: sum 50, 3 distinct ids (1,2,3).
         assert_eq!(grid.grand_total, "50.00\n3");
+    }
+
+    #[test]
+    fn inner_field_and_second_group_fallback_resolve_definition_refs() {
+        assert_eq!(
+            inner_field("Sum ({shipment_charge.amount}, {charge_type.name})"),
+            "shipment_charge.amount"
+        );
+        assert_eq!(inner_field("Sum of {t.v}"), "t.v");
+        assert_eq!(inner_field("t.v"), "t.v");
+
+        let mut r1 = Row::default();
+        r1.insert("shipment.booked_date", Value::Date(Date::new(2024, 1, 5)));
+        r1.insert("charge_type.name", Value::Str("Fuel Surcharge".into()));
+        r1.insert("shipment_charge.amount", Value::Number(20.0));
+        let mut r2 = Row::default();
+        r2.insert("shipment.booked_date", Value::Date(Date::new(2024, 1, 18)));
+        r2.insert("charge_type.name", Value::Str("Customs".into()));
+        r2.insert("shipment_charge.amount", Value::Number(15.0));
+        let mut r3 = Row::default();
+        r3.insert("shipment.booked_date", Value::Date(Date::new(2024, 2, 2)));
+        r3.insert("charge_type.name", Value::Str("Customs".into()));
+        r3.insert("shipment_charge.amount", Value::Number(30.0));
+
+        let g1 = GroupInstance {
+            level: 0,
+            condition_field: "shipment.booked_date".into(),
+            key: Value::Date(Date::new(2024, 1, 1)),
+            date_condition: Some(m::GroupCondition::Monthly),
+            summaries: Vec::new(),
+            subgroups: Vec::new(),
+            details: vec![r1, r2],
+            hierarchy_children: Vec::new(),
+        };
+        let g2 = GroupInstance {
+            level: 0,
+            condition_field: "shipment.booked_date".into(),
+            key: Value::Date(Date::new(2024, 2, 1)),
+            date_condition: Some(m::GroupCondition::Monthly),
+            summaries: Vec::new(),
+            subgroups: Vec::new(),
+            details: vec![r3],
+            hierarchy_children: Vec::new(),
+        };
+        let ds = Dataset {
+            columns: Vec::new(),
+            row_count: 3,
+            groups: vec![g1, g2],
+            details: Vec::new(),
+            grand_total: Vec::new(),
+            params: Default::default(),
+        };
+
+        let mut chart = m::ChartObject::default();
+        chart.definition.category_refs =
+            vec!["{shipment.booked_date}".into(), "{charge_type.name}".into()];
+        chart.definition.data_refs =
+            vec!["Sum ({shipment_charge.amount}, {charge_type.name})".into()];
+
+        let (cats, series) = chart_series_multi(&ds, &Locale::default(), &chart);
+        assert_eq!(cats, vec!["1/2024", "2/2024"]);
+        assert_eq!(series[0], ("Customs".into(), vec![15.0, 30.0]));
+        assert_eq!(series[1], ("Fuel Surcharge".into(), vec![20.0, 0.0]));
     }
 }

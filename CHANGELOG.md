@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Stacked and percentage 2-D bar charts bound to two category dimensions (`ChartDefinition::category_refs`) and a
+  single summary binding in `ChartDefinition::data_refs` (`14_fuel_surcharge_revenue`) now resolve their secondary
+  series, extract the primary braced field in `inner_field`, infer the primary temporal group's period when
+  `category_period` is unset, and plot stacked multi-series bars instead of collapsing to single-series totals.
+
 ### Security
 
 - Upgraded `rusqlite` from `0.32` (`0.32.1`) to `0.41` (`0.41.1`), updating `libsqlite3-sys` from `0.30.1` to `0.39.1` (bundled SQLite `3.54.1`) to resolve [`RUSTSEC-2026-0459`](https://rustsec.org/advisories/RUSTSEC-2026-0459) (`CVE-2026-119375`).
