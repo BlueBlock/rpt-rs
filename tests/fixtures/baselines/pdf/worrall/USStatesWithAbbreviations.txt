@@ -8,7 +8,7 @@ q
 BT
 0 Tr
 /f0 26 Tf
-1 0 0 -1 0 149.2 Tm
+1 0 0 -1 0 148.55 Tm
 [ (U.S. States and Colonies, abbrev) 64.941 (.) ] TJ
 ET
 Q

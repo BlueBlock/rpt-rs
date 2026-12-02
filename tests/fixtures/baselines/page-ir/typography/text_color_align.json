@@ -83,7 +83,7 @@
       "metrics": {
         "advance": 8015,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -145,7 +145,7 @@
       "metrics": {
         "advance": 7844,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -207,7 +207,7 @@
       "metrics": {
         "advance": 8109,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -269,7 +269,7 @@
       "metrics": {
         "advance": 7891,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -331,7 +331,7 @@
       "metrics": {
         "advance": 7984,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -393,7 +393,7 @@
       "metrics": {
         "advance": 8420,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -455,7 +455,7 @@
       "metrics": {
         "advance": 7937,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -517,7 +517,7 @@
       "metrics": {
         "advance": 9727,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -579,7 +579,7 @@
       "metrics": {
         "advance": 9774,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -619,7 +619,7 @@
         "left": 720,
         "top": 7920,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "AlignLeft: The quick brown fox jumps over the lazy dog 0123456789 The quick brown",
       "font": {
@@ -641,7 +641,7 @@
       "metrics": {
         "advance": 10552,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -654,9 +654,9 @@
       "op": "Text",
       "bounds": {
         "left": 720,
-        "top": 8242,
+        "top": 8256,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "fox jumps over the lazy dog 0123456789",
       "font": {
@@ -678,7 +678,7 @@
       "metrics": {
         "advance": 5043,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -718,7 +718,7 @@
         "left": 720,
         "top": 9072,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "AlignCenter: The quick brown fox jumps over the lazy dog 0123456789 The quick",
       "font": {
@@ -740,7 +740,7 @@
       "metrics": {
         "advance": 10085,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -753,9 +753,9 @@
       "op": "Text",
       "bounds": {
         "left": 720,
-        "top": 9394,
+        "top": 9408,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "brown fox jumps over the lazy dog 0123456789",
       "font": {
@@ -777,7 +777,7 @@
       "metrics": {
         "advance": 5883,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -817,7 +817,7 @@
         "left": 720,
         "top": 10224,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "AlignRight: The quick brown fox jumps over the lazy dog 0123456789 The quick brown",
       "font": {
@@ -839,7 +839,7 @@
       "metrics": {
         "advance": 10739,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -852,9 +852,9 @@
       "op": "Text",
       "bounds": {
         "left": 720,
-        "top": 10546,
+        "top": 10560,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "fox jumps over the lazy dog 0123456789",
       "font": {
@@ -876,7 +876,7 @@
       "metrics": {
         "advance": 5043,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -916,7 +916,7 @@
         "left": 720,
         "top": 11376,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "AlignJustified: The quick brown fox jumps over the lazy dog 0123456789 The quick",
       "font": {
@@ -938,7 +938,7 @@
       "metrics": {
         "advance": 10272,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -951,9 +951,9 @@
       "op": "Text",
       "bounds": {
         "left": 720,
-        "top": 11698,
+        "top": 11712,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "brown fox jumps over the lazy dog 0123456789",
       "font": {
@@ -975,7 +975,7 @@
       "metrics": {
         "advance": 5883,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -1037,7 +1037,7 @@
       "metrics": {
         "advance": 8487,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -1099,7 +1099,7 @@
       "metrics": {
         "advance": 8326,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -1139,7 +1139,7 @@
         "left": 720,
         "top": 17380,
         "width": 3276,
-        "height": 322
+        "height": 336
       },
       "text": "Rotate90: The quick",
       "font": {
@@ -1161,7 +1161,7 @@
       "metrics": {
         "advance": 2505,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -1173,10 +1173,10 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1042,
+        "left": 1056,
         "top": 17380,
         "width": 3276,
-        "height": 322
+        "height": 336
       },
       "text": "brown fox jumps over the",
       "font": {
@@ -1198,7 +1198,7 @@
       "metrics": {
         "advance": 3128,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -1210,10 +1210,10 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1364,
+        "left": 1392,
         "top": 17380,
         "width": 3276,
-        "height": 322
+        "height": 336
       },
       "text": "lazy dog 0123456789",
       "font": {
@@ -1235,7 +1235,7 @@
       "metrics": {
         "advance": 2677,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -1275,7 +1275,7 @@
         "left": 3720,
         "top": 14104,
         "width": 3276,
-        "height": 322
+        "height": 336
       },
       "text": "Rotate270: The quick",
       "font": {
@@ -1297,7 +1297,7 @@
       "metrics": {
         "advance": 2661,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -1309,10 +1309,10 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3398,
+        "left": 3384,
         "top": 14104,
         "width": 3276,
-        "height": 322
+        "height": 336
       },
       "text": "brown fox jumps over the",
       "font": {
@@ -1334,7 +1334,7 @@
       "metrics": {
         "advance": 3128,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -1346,10 +1346,10 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3076,
+        "left": 3048,
         "top": 14104,
         "width": 3276,
-        "height": 322
+        "height": 336
       },
       "text": "lazy dog 0123456789",
       "font": {
@@ -1371,7 +1371,7 @@
       "metrics": {
         "advance": 2677,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",

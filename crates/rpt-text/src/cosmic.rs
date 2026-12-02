@@ -234,11 +234,14 @@ impl CosmicLayout {
         }
         let metrics = match self.resolved_metrics(font) {
             // Real vertical metrics: `(ascent − descent + line-gap) / units_per_em`, scaled to the
-            // point size (skrifa reports descent negative, so the subtraction adds its magnitude).
+            // point size (skrifa reports descent negative, so the subtraction adds its magnitude),
+            // floored at `DEFAULT_LEADING` (1.2× em) so tight fonts like Arial/LiberationSans do not
+            // pack multi-line paragraphs more tightly than Crystal SP40 / GDI.
             Some((units_per_em, ascent, descent, leading)) => {
                 let line_units = (ascent - descent + leading) as f64;
-                let line_height =
-                    line_units / units_per_em as f64 * font.size_pt as f64 * TWIPS_PER_PT;
+                let natural = line_units / units_per_em as f64 * font.size_pt as f64 * TWIPS_PER_PT;
+                let min_leading = font.size_pt as f64 * TWIPS_PER_PT * DEFAULT_LEADING as f64;
+                let line_height = natural.max(min_leading);
                 let ascent =
                     ascent as f64 / units_per_em as f64 * font.size_pt as f64 * TWIPS_PER_PT;
                 (line_height, ascent)
@@ -492,6 +495,23 @@ mod tests {
         assert!(
             (h20 / h10 - 2.0).abs() < 0.01,
             "scales with size: {h10} vs {h20}"
+        );
+    }
+
+    #[test]
+    fn line_height_is_floored_at_default_leading() {
+        let m = CosmicLayout::new(FontProvider {
+            local_dirs: vec![],
+            use_system_fonts: false,
+        });
+        let arial_10 = FontSpec {
+            family: "Arial".into(),
+            ..font(10.0)
+        };
+        let h10 = m.line_height_twips(&arial_10);
+        assert!(
+            h10 >= 240.0 - 0.01,
+            "10pt Arial line height must be floored at 1.2x em (240 twips), got {h10}"
         );
     }
 }

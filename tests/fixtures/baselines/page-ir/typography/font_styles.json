@@ -83,7 +83,7 @@
       "metrics": {
         "advance": 8311,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -145,7 +145,7 @@
       "metrics": {
         "advance": 8417,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -207,7 +207,7 @@
       "metrics": {
         "advance": 7906,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -269,7 +269,7 @@
       "metrics": {
         "advance": 9219,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -331,7 +331,7 @@
       "metrics": {
         "advance": 8529,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -393,7 +393,7 @@
       "metrics": {
         "advance": 8996,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -455,7 +455,7 @@
       "metrics": {
         "advance": 9872,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -517,7 +517,7 @@
       "metrics": {
         "advance": 9268,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -579,7 +579,7 @@
       "metrics": {
         "advance": 9735,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -619,7 +619,7 @@
         "left": 720,
         "top": 7920,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "Bold+Italic+Underline+Strike: The quick brown fox jumps over the lazy dog",
       "font": {
@@ -641,7 +641,7 @@
       "metrics": {
         "advance": 9980,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
@@ -654,9 +654,9 @@
       "op": "Text",
       "bounds": {
         "left": 720,
-        "top": 8242,
+        "top": 8256,
         "width": 10800,
-        "height": 322
+        "height": 336
       },
       "text": "0123456789",
       "font": {
@@ -678,7 +678,7 @@
       "metrics": {
         "advance": 1557,
         "ascent": 253,
-        "line_height": 322
+        "line_height": 336
       },
       "source": {
         "section": "ReportHeaderSection1",
