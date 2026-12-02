@@ -1,7 +1,7 @@
-//! The EMF device context: the coordinate transform machinery and the GDI object/graphics-state
-//! stack that turn record coordinates into device-space [`Point`]s.
+//! The GDI device context shared by the EMF and WMF players: the coordinate transform machinery,
+//! graphics-state stack (`SAVEDC`/`RESTOREDC`), and GDI object handle table.
 
-use crate::{Brush, Color, Font, Pen, Point};
+use crate::{Brush, Color, Font, GraphicsState, Pen, PenStyle, Point, Rect};
 
 /// A 2-D affine transform in GDI's `XFORM` convention: a point `(x, y)` maps to
 /// `(m11·x + m21·y + dx, m12·x + m22·y + dy)`.
@@ -77,6 +77,9 @@ pub(crate) enum GdiObject {
     Brush(Option<Brush>),
     /// A font.
     Font(Font),
+    /// A non-drawable handle-table entry (palette, region, pattern brush) kept solely so WMF's
+    /// lowest-free-slot allocation assigns subsequent objects the right indices.
+    Other,
 }
 
 /// The mutable graphics state saved and restored by `SAVEDC`/`RESTOREDC`: everything that affects how
@@ -98,7 +101,10 @@ pub(crate) struct GraphicsFrame {
     win_ext: (f64, f64),
     vp_org: (f64, f64),
     vp_ext: (f64, f64),
-    /// Current position (logical units), set by `MOVETOEX` and consumed by `LINETO`.
+    /// Whether `SETVIEWPORTEXT` has been explicitly called on this DC (used by WMF when no viewport
+    /// extent is present in the stream, so a placeable bounding box acts as the default viewport).
+    vp_ext_explicit: bool,
+    /// Current position (logical units), set by `MOVETO`/`MOVETOEX` and consumed by `LINETO`.
     pub point: (f64, f64),
 }
 
@@ -109,7 +115,7 @@ impl Default for GraphicsFrame {
             pen: Some(Pen {
                 color: Color::BLACK,
                 width: 0.0,
-                style: crate::PenStyle::Solid,
+                style: PenStyle::Solid,
             }),
             brush: Some(Brush {
                 color: Color::WHITE,
@@ -122,6 +128,7 @@ impl Default for GraphicsFrame {
             win_ext: (1.0, 1.0),
             vp_org: (0.0, 0.0),
             vp_ext: (1.0, 1.0),
+            vp_ext_explicit: false,
             point: (0.0, 0.0),
         }
     }
@@ -132,6 +139,9 @@ pub(crate) struct Dc {
     pub cur: GraphicsFrame,
     saved: Vec<GraphicsFrame>,
     objects: Vec<Option<GdiObject>>,
+    /// Optional fallback viewport (origin, extent) from a WMF placeable header, applied when
+    /// `SETWINDOWEXT` is called without an accompanying `SETVIEWPORTEXT`.
+    default_viewport: Option<((f64, f64), (f64, f64))>,
 }
 
 impl Dc {
@@ -140,6 +150,15 @@ impl Dc {
             cur: GraphicsFrame::default(),
             saved: Vec::new(),
             objects: Vec::new(),
+            default_viewport: None,
+        }
+    }
+
+    /// Configure a fallback viewport `(origin, extent)` for WMF streams that set a logical window
+    /// (`META_SETWINDOWORG`/`META_SETWINDOWEXT`) without calling `META_SETVIEWPORTEXT`.
+    pub(crate) fn set_default_viewport(&mut self, origin: (f64, f64), extent: (f64, f64)) {
+        if extent.0 != 0.0 && extent.1 != 0.0 {
+            self.default_viewport = Some((origin, extent));
         }
     }
 
@@ -181,13 +200,30 @@ impl Dc {
         }
     }
 
-    /// Store a GDI object in the handle table at `index`, growing the table as needed.
+    /// Store a GDI object in the handle table at `index`, growing the table as needed (EMF).
     pub(crate) fn set_object(&mut self, index: u32, obj: GdiObject) {
         let index = index as usize;
         if index >= self.objects.len() {
             self.objects.resize_with(index + 1, || None);
         }
         self.objects[index] = Some(obj);
+    }
+
+    /// Insert a GDI object into the lowest-numbered free handle-table slot (WMF [MS-WMF] §1.3.1).
+    pub(crate) fn insert_object(&mut self, obj: GdiObject) -> u32 {
+        if let Some((idx, slot)) = self
+            .objects
+            .iter_mut()
+            .enumerate()
+            .find(|(_, s)| s.is_none())
+        {
+            *slot = Some(obj);
+            idx as u32
+        } else {
+            let idx = self.objects.len() as u32;
+            self.objects.push(Some(obj));
+            idx
+        }
     }
 
     /// The object at `index`, if any.
@@ -209,10 +245,33 @@ impl Dc {
         self.recompute_page();
     }
 
+    pub(crate) fn offset_window_org(&mut self, dx: f64, dy: f64) {
+        self.cur.win_org.0 += dx;
+        self.cur.win_org.1 += dy;
+        self.recompute_page();
+    }
+
     pub(crate) fn set_window_ext(&mut self, x: f64, y: f64) {
         if x != 0.0 && y != 0.0 {
             self.cur.win_ext = (x, y);
+            if !self.cur.vp_ext_explicit {
+                if let Some((vp_org, vp_ext)) = self.default_viewport {
+                    self.cur.vp_org = vp_org;
+                    self.cur.vp_ext = vp_ext;
+                }
+            }
             self.recompute_page();
+        }
+    }
+
+    pub(crate) fn scale_window_ext(&mut self, x_num: f64, x_den: f64, y_num: f64, y_den: f64) {
+        if x_num != 0.0 && x_den != 0.0 && y_num != 0.0 && y_den != 0.0 {
+            let nx = self.cur.win_ext.0 * x_num / x_den;
+            let ny = self.cur.win_ext.1 * y_num / y_den;
+            if nx != 0.0 && ny != 0.0 {
+                self.cur.win_ext = (nx, ny);
+                self.recompute_page();
+            }
         }
     }
 
@@ -221,11 +280,38 @@ impl Dc {
         self.recompute_page();
     }
 
+    pub(crate) fn offset_viewport_org(&mut self, dx: f64, dy: f64) {
+        self.cur.vp_org.0 += dx;
+        self.cur.vp_org.1 += dy;
+        self.recompute_page();
+    }
+
     pub(crate) fn set_viewport_ext(&mut self, x: f64, y: f64) {
         if x != 0.0 && y != 0.0 {
             self.cur.vp_ext = (x, y);
+            self.cur.vp_ext_explicit = true;
             self.recompute_page();
         }
+    }
+
+    pub(crate) fn scale_viewport_ext(&mut self, x_num: f64, x_den: f64, y_num: f64, y_den: f64) {
+        if x_num != 0.0 && x_den != 0.0 && y_num != 0.0 && y_den != 0.0 {
+            let nx = self.cur.vp_ext.0 * x_num / x_den;
+            let ny = self.cur.vp_ext.1 * y_num / y_den;
+            if nx != 0.0 && ny != 0.0 {
+                self.cur.vp_ext = (nx, ny);
+                self.cur.vp_ext_explicit = true;
+                self.recompute_page();
+            }
+        }
+    }
+
+    /// Reset to `MM_TEXT` (1:1 logical-to-device mapping).
+    pub(crate) fn reset_mm_text(&mut self) {
+        self.cur.win_ext = (1.0, 1.0);
+        self.cur.vp_ext = (1.0, 1.0);
+        self.cur.vp_ext_explicit = false;
+        self.recompute_page();
     }
 
     /// Rebuild the page transform from the window/viewport origin and extent:
@@ -242,3 +328,54 @@ impl Dc {
         );
     }
 }
+
+/// Build the [`GraphicsState`] handed to a sink callback: the current brush, text color, and font
+/// verbatim, and the pen with its width resolved from logical units into device units through the
+/// current transform (a cosmetic width of `0` stays `0`).
+pub(crate) fn graphics_state(dc: &Dc) -> GraphicsState<'_> {
+    let scale = dc.ctm().mean_scale();
+    let pen = dc.cur.pen.map(|p| Pen {
+        width: if p.width == 0.0 { 0.0 } else { p.width * scale },
+        ..p
+    });
+    GraphicsState {
+        pen,
+        brush: dc.cur.brush,
+        font: &dc.cur.font,
+        text_color: dc.cur.text_color,
+    }
+}
+
+/// Map a logical rectangle through the current transform, re-normalising the corners.
+pub(crate) fn map_rect(dc: &Dc, r: Rect) -> Rect {
+    Rect::from_corners(dc.map(r.left, r.top), dc.map(r.right, r.bottom))
+}
+
+/// Build a pen from a `LOGPEN`/`EXTLOGPEN` style word, logical width, and `COLORREF`. `PS_NULL`
+/// yields `None` (an invisible pen). The width stays in logical units; the caller resolves it.
+pub(crate) fn pen_from(style: u32, width: f64, color: u32) -> Option<Pen> {
+    let pen_style = match style & PS_STYLE_MASK {
+        PS_NULL => return None,
+        PS_DASH => PenStyle::Dash,
+        PS_DOT => PenStyle::Dot,
+        PS_DASHDOT => PenStyle::DashDot,
+        PS_DASHDOTDOT => PenStyle::DashDotDot,
+        _ => PenStyle::Solid, // PS_SOLID / PS_INSIDEFRAME / unknown
+    };
+    Some(Pen {
+        color: Color::from_colorref(color),
+        width: width.max(0.0),
+        style: pen_style,
+    })
+}
+
+/// Brush style constant: `BS_NULL` / `BS_HOLLOW`.
+pub(crate) const BS_NULL: u32 = 1;
+
+// Pen styles (MS-EMF / MS-WMF `PenStyle`), low nibble.
+const PS_STYLE_MASK: u32 = 0x0000_000F;
+const PS_DASH: u32 = 1;
+const PS_DOT: u32 = 2;
+const PS_DASHDOT: u32 = 3;
+const PS_DASHDOTDOT: u32 = 4;
+const PS_NULL: u32 = 5;

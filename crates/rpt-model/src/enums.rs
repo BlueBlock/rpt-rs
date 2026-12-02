@@ -1390,6 +1390,10 @@ impl ImageFormat {
             [0x49, 0x49, 0x2a, 0x00, ..] | [0x4d, 0x4d, 0x00, 0x2a, ..] => ImageFormat::Tiff,
             [0x0a, ..] => ImageFormat::Pcx, // ZSoft manufacturer byte
             [0xd7, 0xcd, 0xc6, 0x9a, ..] => ImageFormat::Wmf, // placeable WMF (APM header)
+            // Bare WMF: Type=1 (memory) or 2 (disk), HeaderSize=9 words (18 bytes), Version=0x0100|0x0300.
+            [0x01 | 0x02, 0x00, 0x09, 0x00, 0x00, 0x01 | 0x03, ..] if data.len() >= 18 => {
+                ImageFormat::Wmf
+            }
             // Enhanced metafile: EMR_HEADER record type 1, then the ` EMF` signature at offset 40.
             [0x01, 0x00, 0x00, 0x00, ..] if data.len() >= 44 && &data[40..44] == b" EMF" => {
                 ImageFormat::Emf

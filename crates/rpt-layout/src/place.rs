@@ -547,10 +547,20 @@ impl Formatter<'_> {
                 fit: ImageFit::Contain,
                 source: at.src(obj, ObjectKind::Image),
             }));
-        } else if fmt == ImageFormat::Emf {
-            // An EMF is a vector command stream: interpret its records into draw-ops mapped
+        } else if matches!(fmt, ImageFormat::Emf | ImageFormat::Wmf) {
+            // An EMF or WMF is a vector command stream: interpret its records into draw-ops mapped
             // into the box. A bad/truncated stream falls back to the placeholder image op.
-            match emf::interpret_emf(&p.data, rect, at.src(obj, ObjectKind::Image), &obj.name) {
+            let label = if fmt == ImageFormat::Emf {
+                "EMF"
+            } else {
+                "WMF"
+            };
+            let result = if fmt == ImageFormat::Emf {
+                emf::interpret_emf(&p.data, rect, at.src(obj, ObjectKind::Image), &obj.name)
+            } else {
+                emf::interpret_wmf(&p.data, rect, at.src(obj, ObjectKind::Image), &obj.name)
+            };
+            match result {
                 Ok(interp) => {
                     for (id, asset) in interp.assets {
                         self.assets.borrow_mut().insert(id, asset);
@@ -578,21 +588,17 @@ impl Formatter<'_> {
                         Diagnostic::warn(
                             DiagnosticKind::UnsupportedObject,
                             match e {
-                                // The picture was already classified as EMF upstream
-                                // (`ImageFormat::Emf`), so the parser disagreeing means the header
-                                // looks like an EMF but its signature does not hold up — a
-                                // mis-detected or corrupt picture, not simply "another format".
                                 metafile::Error::NotAMetafile => format!(
-                                    "picture was detected as EMF but carries no valid EMF \
+                                    "picture was detected as {label} but carries no valid {label} \
                                      signature ({} bytes); rendered as a placeholder",
                                     p.data.len()
                                 ),
                                 metafile::Error::Unsupported { .. } => format!(
-                                    "EMF picture uses something this parser does not handle: {e}; \
+                                    "{label} picture uses something this parser does not handle: {e}; \
                                      rendered as a placeholder"
                                 ),
                                 e => format!(
-                                    "EMF picture could not be interpreted: {e}; rendered as a \
+                                    "{label} picture could not be interpreted: {e}; rendered as a \
                                      placeholder"
                                 ),
                             },
@@ -608,7 +614,7 @@ impl Formatter<'_> {
                 }
             }
         } else {
-            // WMF / OLE-embedded / other metafile presentations are not interpreted; draw the
+            // OLE-embedded / other non-raster presentations are not interpreted; draw the
             // placeholder image op.
             self.push_op(DrawOp::Image(ImageOp {
                 bounds: rect,

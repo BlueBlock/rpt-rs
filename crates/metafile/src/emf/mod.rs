@@ -6,14 +6,12 @@
 //! Unknown records are skipped by their length; a truncated or malformed stream returns an
 //! [`Error`] without panicking.
 
-mod dc;
-
+use crate::dc::{graphics_state, map_rect, pen_from, Dc, GdiObject, Matrix, BS_NULL};
+use crate::dib::dib_to_bitmap;
 use crate::reader::{f32_at, i16_at, i32_at, u32_at};
 use crate::{
-    Bitmap, BitmapFormat, Brush, Color, Error, Feature, Font, GraphicsState, MetafileHeader,
-    MetafileSink, Pen, PenStyle, Point, Rect,
+    Brush, Color, Error, Feature, Font, MetafileHeader, MetafileSink, Pen, PenStyle, Point, Rect,
 };
-use dc::{Dc, GdiObject, Matrix};
 
 // EMF record types (MS-EMF §2.1.1). All others are skipped by `nSize`.
 const EMR_HEADER: u32 = 1;
@@ -153,23 +151,6 @@ fn read_rectl_raw(b: &[u8], off: usize) -> Option<Rect> {
     })
 }
 
-/// Build the [`GraphicsState`] handed to a sink callback: the current brush, text color, and font
-/// verbatim, and the pen with its width resolved from logical units into device units through the
-/// current transform (a cosmetic width of `0` stays `0`).
-fn graphics_state(dc: &Dc) -> GraphicsState<'_> {
-    let scale = dc.ctm().mean_scale();
-    let pen = dc.cur.pen.map(|p| Pen {
-        width: if p.width == 0.0 { 0.0 } else { p.width * scale },
-        ..p
-    });
-    GraphicsState {
-        pen,
-        brush: dc.cur.brush,
-        font: &dc.cur.font,
-        text_color: dc.cur.text_color,
-    }
-}
-
 /// Decode one record (sliced to `[iType..iType + nSize]`) into `dc`, emitting to `sink`. Field reads
 /// are bounds-checked; a short/garbage record produces no output (the outer loop still advances by
 /// the intact `nSize`), so a malformed record is skipped rather than fatal.
@@ -290,11 +271,6 @@ fn decode_record<S: MetafileSink>(itype: u32, rec: &[u8], dc: &mut Dc, sink: &mu
         _ => {} // unknown/unhandled: skip (the outer loop advances by nSize)
     }
     Some(())
-}
-
-/// Map a device-unit rectangle through the current transform, re-normalising the corners.
-fn map_rect(dc: &Dc, r: Rect) -> Rect {
-    Rect::from_corners(dc.map(r.left, r.top), dc.map(r.right, r.bottom))
 }
 
 /// The variety of point-array record [`poly`] handles.
@@ -563,43 +539,6 @@ fn blit<S: MetafileSink>(rec: &[u8], dc: &Dc, sink: &mut S, l: &BlitLayout) -> O
     Some(())
 }
 
-/// Repackage a device-independent bitmap (its `BITMAPINFO` block `bmi` — header + color table — and
-/// pixel block `bits`) into a complete image file. A `BI_JPEG`/`BI_PNG` DIB already *is* a JPEG/PNG
-/// file, so its bits are returned verbatim; any other DIB is wrapped in a 14-byte `BITMAPFILEHEADER`
-/// to form a `.bmp`. No pixel decoding happens here.
-fn dib_to_bitmap(bmi: &[u8], bits: &[u8]) -> Option<Bitmap> {
-    // biCompression lives at offset 16 of a BITMAPINFOHEADER (biSize >= 40); older/smaller headers
-    // (BITMAPCOREHEADER) have no compression field and are always uncompressed.
-    let bi_size = u32_at(bmi, 0)? as usize;
-    let compression = if bi_size >= 40 { u32_at(bmi, 16)? } else { 0 };
-    match compression {
-        BI_JPEG => Some(Bitmap {
-            format: BitmapFormat::Jpeg,
-            bytes: bits.to_vec(),
-        }),
-        BI_PNG => Some(Bitmap {
-            format: BitmapFormat::Png,
-            bytes: bits.to_vec(),
-        }),
-        _ => {
-            // BITMAPFILEHEADER: "BM", u32 file size, 2×u16 reserved, u32 offset to the pixel bits.
-            let off_bits = 14usize.checked_add(bmi.len())?;
-            let total = off_bits.checked_add(bits.len())?;
-            let mut out = Vec::with_capacity(total);
-            out.extend_from_slice(b"BM");
-            out.extend_from_slice(&(total as u32).to_le_bytes());
-            out.extend_from_slice(&[0, 0, 0, 0]);
-            out.extend_from_slice(&(off_bits as u32).to_le_bytes());
-            out.extend_from_slice(bmi);
-            out.extend_from_slice(bits);
-            Some(Bitmap {
-                format: BitmapFormat::Bmp,
-                bytes: out,
-            })
-        }
-    }
-}
-
 /// Apply an `EMR_SELECTOBJECT`: set the current pen, brush, or font from the handle table, or from a
 /// stock object when the high bit (`0x80000000`) is set.
 fn select_object(dc: &mut Dc, handle: u32) {
@@ -626,26 +565,8 @@ fn select_object(dc: &mut Dc, handle: u32) {
         Some(GdiObject::Pen(p)) => dc.cur.pen = *p,
         Some(GdiObject::Brush(b)) => dc.cur.brush = *b,
         Some(GdiObject::Font(f)) => dc.cur.font = f.clone(),
-        None => {}
+        Some(GdiObject::Other) | None => {}
     }
-}
-
-/// Build a pen from a LOGPEN/EXTLOGPEN style word, logical width, and `COLORREF`. `PS_NULL` yields
-/// `None` (an invisible pen). The width stays in logical units; the caller resolves it.
-fn pen_from(style: u32, width: f64, color: u32) -> Option<Pen> {
-    let pen_style = match style & PS_STYLE_MASK {
-        PS_NULL => return None,
-        PS_DASH => PenStyle::Dash,
-        PS_DOT => PenStyle::Dot,
-        PS_DASHDOT => PenStyle::DashDot,
-        PS_DASHDOTDOT => PenStyle::DashDotDot,
-        _ => PenStyle::Solid, // PS_SOLID / PS_INSIDEFRAME / unknown
-    };
-    Some(Pen {
-        color: Color::from_colorref(color),
-        width: width.max(0.0),
-        style: pen_style,
-    })
 }
 
 fn stock_pen(color: Color) -> Pen {
@@ -700,22 +621,6 @@ fn read_logfont(rec: &[u8], off: usize) -> Option<Font> {
 fn gray(level: u8) -> Color {
     Color::rgb(level, level, level)
 }
-
-// Pen styles (MS-EMF `PenStyle`), low nibble.
-const PS_STYLE_MASK: u32 = 0x0000_000F;
-const PS_DASH: u32 = 1;
-const PS_DOT: u32 = 2;
-const PS_DASHDOT: u32 = 3;
-const PS_DASHDOTDOT: u32 = 4;
-const PS_NULL: u32 = 5;
-
-// Brush style (MS-WMF `BrushStyle`): BS_NULL / BS_HOLLOW.
-const BS_NULL: u32 = 1;
-
-// DIB compression (MS-WMF `Compression`) values that carry an embedded image file rather than raw
-// pixels: the DIB bits are a whole JPEG or PNG.
-const BI_JPEG: u32 = 4;
-const BI_PNG: u32 = 5;
 
 // Stock objects (MS-EMF §2.1.31): the high bit marks a stock-object handle.
 const STOCK_OBJECT: u32 = 0x8000_0000;

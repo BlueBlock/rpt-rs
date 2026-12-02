@@ -1,8 +1,8 @@
 # metafile
 
 A dependency-free, cross-platform Rust parser for **Windows metafiles** — **EMF** (Enhanced
-Metafile) today, with **WMF** and **EMF+** planned — that decodes them into device-independent
-vector primitives.
+Metafile) and **WMF** (Windows Metafile, both Aldus placeable and bare), with **EMF+** planned —
+that decodes them into device-independent vector primitives.
 
 No Windows, GDI, or native dependency of any kind: `metafile` interprets the metafile's own
 coordinate machinery (world transform, window/viewport mapping, object selection, the
@@ -66,9 +66,15 @@ brushes), fonts (`ExtCreateFontIndirectW`), the world transform
 raster bitmaps (`StretchDIBits`/`SetDIBitsToDevice`/`BitBlt`/`StretchBlt`/`AlphaBlend`/
 `TransparentBlt`, delivered as a self-contained BMP/PNG/JPEG via `MetafileSink::image`).
 
+**WMF** (`parse_wmf` / `collect_wmf`) covers: Aldus placeable (`0x9AC6CDD7`) and bare (`META_HEADER`)
+streams, `MoveTo`/`LineTo`, `Polyline`/`Polygon`/`PolyPolygon`, `Rectangle`/`RoundRect`/`Ellipse`,
+`TextOut`/`ExtTextOut`, `CreatePenIndirect`/`CreateBrushIndirect`/`CreateFontIndirect` with WMF's
+lowest-free-slot object table, window/viewport origin/extent/offset/scale transforms, `SaveDC`/`RestoreDC`,
+and inline DIB blits (`StretchDIB`/`DIBStretchBlt`/`DIBBitBlt`/`SetDIBToDev`).
+
 Embedded **EMF+** (GDI+) content is detected — reported through `MetafileSink::unsupported` — but not
 yet interpreted. Clipping, GDI path brackets, native arcs, and gradient fills are skipped by length;
-**WMF** and EMF+ rendering are planned.
+**EMF+** rendering is planned.
 
 ## License
 

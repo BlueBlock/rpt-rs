@@ -12,6 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `metafile`: added WMF (Windows Metafile) support (`parse_wmf`, `collect_wmf`) for both Aldus placeable
+  (`0x9AC6CDD7`) and bare (`META_HEADER`) streams, covering geometry, text (`TextOut`/`ExtTextOut`),
+  window/viewport transforms, `SaveDC`/`RestoreDC`, lowest-free-slot GDI object tables, and inline DIB blits.
+- `rpt-layout` / `rpt-model`: sniff bare WMF streams alongside placeable WMF in `ImageFormat::sniff` and
+  render `ImageFormat::Wmf` pictures via `metafile::parse_wmf`.
+
+### Added
+
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

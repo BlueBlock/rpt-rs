@@ -1,10 +1,10 @@
 //! # metafile — a Windows Metafile vector parser
 //!
-//! `metafile` decodes Windows metafiles — **EMF** (Enhanced Metafile) today, with **WMF** and
-//! **EMF+** planned — into device-independent vector primitives. It is a pure-Rust,
-//! dependency-free, WASM-safe library: it interprets the metafile's own coordinate machinery
-//! (world transform, window/viewport mapping, object selection, graphics-state stack) and hands a
-//! consumer resolved shapes, never pixels.
+//! `metafile` decodes Windows metafiles — **EMF** (Enhanced Metafile) and **WMF** (Windows
+//! Metafile, both Aldus placeable and bare), with **EMF+** planned — into device-independent
+//! vector primitives. It is a pure-Rust, dependency-free, WASM-safe library: it interprets the
+//! metafile's own coordinate machinery (world transform, window/viewport mapping, object selection,
+//! graphics-state stack) and hands a consumer resolved shapes, never pixels.
 //!
 //! ## Backend-agnostic output
 //!
@@ -50,13 +50,28 @@
 //!   `SAVEDC`/`RESTOREDC`, pen/brush/font create-select-delete, stock objects, text color.
 //! - **Text:** `EXTTEXTOUTA`/`EXTTEXTOUTW` at their reference point.
 //!
+//! ## Supported WMF records
+//!
+//! [`parse_wmf`] / [`collect_wmf`] decode both **Aldus placeable** (`0x9AC6CDD7` prefix) and
+//! **bare** (`META_HEADER`) WMF streams:
+//!
+//! - **Geometry:** `META_POLYLINE`, `META_POLYGON`, `META_POLYPOLYGON`, `META_MOVETO`/`META_LINETO`,
+//!   `META_RECTANGLE`, `META_ROUNDRECT` (as a plain rectangle), `META_ELLIPSE`.
+//! - **Raster:** `META_STRETCHDIB`, `META_DIBSTRETCHBLT`, `META_DIBBITBLT`, `META_SETDIBTODEV` —
+//!   inline DIBs repackaged into a [`Bitmap`] via [`MetafileSink::image`].
+//! - **State:** window/viewport origin, extent, offset, and scale, `META_SETMAPMODE`,
+//!   `META_SAVEDC`/`META_RESTOREDC`, lowest-free-slot object table
+//!   (`META_CREATEPENINDIRECT`/`META_CREATEBRUSHINDIRECT`/`META_CREATEFONTINDIRECT`/`META_SELECTOBJECT`/`META_DELETEOBJECT`),
+//!   text color.
+//! - **Text:** `META_TEXTOUT` and `META_EXTTEXTOUT`.
+//!
 //! ### Not yet rendered
 //!
 //! Embedded **EMF+** (GDI+) content is *detected* — reported through
 //! [`MetafileSink::unsupported`]`(`[`Feature::EmfPlus`]`)` so a consumer can flag partial output —
 //! but not interpreted. Clipping regions, GDI path brackets (`BEGINPATH`/`FILLPATH`/…), native arcs
-//! (`ARC`/`PIE`/`CHORD`), gradient fills, and per-character text spacing are skipped by length, and
-//! the older **WMF** format is not yet parsed. Unsupported records never abort a parse.
+//! (`ARC`/`PIE`/`CHORD`), gradient fills, and per-character text spacing are skipped by length.
+//! Unsupported records never abort a parse.
 //!
 //! ## Robustness
 //!
@@ -65,15 +80,19 @@
 
 #![forbid(unsafe_code)]
 
+mod dc;
+mod dib;
 mod reader;
 mod sink;
 mod types;
 
 pub mod emf;
+pub mod wmf;
 
 pub use emf::parse_emf;
 pub use sink::{Feature, GraphicsState, MetafileHeader, MetafileSink, Primitive, Recording};
 pub use types::{Bitmap, BitmapFormat, Brush, Color, Font, Pen, PenStyle, Point, Rect};
+pub use wmf::parse_wmf;
 
 /// An error decoding a metafile stream.
 ///
@@ -205,5 +224,15 @@ impl std::error::Error for Error {}
 pub fn collect_emf(bytes: &[u8]) -> Result<Recording, Error> {
     let mut recording = Recording::default();
     parse_emf(bytes, &mut recording)?;
+    Ok(recording)
+}
+
+/// Parse a WMF stream (placeable or bare) and collect its primitives into a [`Recording`].
+///
+/// # Errors
+/// Propagates any [`Error`] from [`parse_wmf`].
+pub fn collect_wmf(bytes: &[u8]) -> Result<Recording, Error> {
+    let mut recording = Recording::default();
+    parse_wmf(bytes, &mut recording)?;
     Ok(recording)
 }

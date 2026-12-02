@@ -32,10 +32,10 @@ pub(crate) struct InterpretedEmf {
     pub has_emf_plus: bool,
 }
 
-/// Interpret an EMF byte stream into Page-IR draw-ops mapped into `dest` (a twip box). Returns `None`
-/// on a stream the parser rejects (bad signature, truncated/garbage) so the caller can keep its
-/// placeholder. `source` tags every emitted op with the originating report object; `id_base` seeds
-/// the `image_id` of any embedded-bitmap asset (made unique per bitmap).
+/// Interpret an EMF byte stream into Page-IR draw-ops mapped into `dest` (a twip box). Returns an
+/// error on a stream the parser rejects (bad signature, truncated/garbage) so the caller can keep
+/// its placeholder. `source` tags every emitted op with the originating report object; `id_base`
+/// seeds the `image_id` of any embedded-bitmap asset (made unique per bitmap).
 pub(crate) fn interpret_emf(
     bytes: &[u8],
     dest: Rect,
@@ -52,6 +52,30 @@ pub(crate) fn interpret_emf(
         map: None,
     };
     metafile::parse_emf(bytes, &mut sink)?;
+    Ok(InterpretedEmf {
+        ops: sink.ops,
+        assets: sink.assets,
+        has_emf_plus: sink.has_emf_plus,
+    })
+}
+
+/// Interpret a WMF byte stream (placeable or bare) into Page-IR draw-ops mapped into `dest`.
+pub(crate) fn interpret_wmf(
+    bytes: &[u8],
+    dest: Rect,
+    source: Option<ObjectRef>,
+    id_base: &str,
+) -> Result<InterpretedEmf, metafile::Error> {
+    let mut sink = PageSink {
+        ops: Vec::new(),
+        assets: Vec::new(),
+        has_emf_plus: false,
+        dest,
+        source,
+        id_base: id_base.to_string(),
+        map: None,
+    };
+    metafile::parse_wmf(bytes, &mut sink)?;
     Ok(InterpretedEmf {
         ops: sink.ops,
         assets: sink.assets,
@@ -427,5 +451,44 @@ mod tests {
         assert_eq!(id, &img.image_id);
         assert_eq!(asset.media_type, "image/bmp");
         assert!(asset.bytes.starts_with(b"BM")); // reconstructed BITMAPFILEHEADER
+    }
+
+    #[test]
+    fn interpret_wmf_maps_placeable_rectangle_into_dest() {
+        let mut wmf = Vec::new();
+        // 22-byte Aldus placeable header (inclusive bounds 0..=99 × 0..=99, 100 units/inch).
+        wmf.extend_from_slice(&0x9AC6_CDD7u32.to_le_bytes());
+        wmf.extend_from_slice(&0u16.to_le_bytes());
+        for v in [0i16, 0, 99, 99] {
+            wmf.extend_from_slice(&v.to_le_bytes());
+        }
+        wmf.extend_from_slice(&100u16.to_le_bytes());
+        wmf.extend_from_slice(&0u32.to_le_bytes());
+        wmf.extend_from_slice(&0u16.to_le_bytes());
+        // 18-byte META_HEADER.
+        wmf.extend_from_slice(&1u16.to_le_bytes());
+        wmf.extend_from_slice(&9u16.to_le_bytes());
+        wmf.extend_from_slice(&0x0300u16.to_le_bytes());
+        wmf.extend_from_slice(&[0u8; 12]);
+        // META_RECTANGLE (b=75, r=50, t=25, l=10) -> 7 words (14 bytes).
+        wmf.extend_from_slice(&7u32.to_le_bytes());
+        wmf.extend_from_slice(&0x041Bu16.to_le_bytes());
+        for v in [75i16, 50, 25, 10] {
+            wmf.extend_from_slice(&v.to_le_bytes());
+        }
+        // META_EOF -> 3 words (6 bytes).
+        wmf.extend_from_slice(&3u32.to_le_bytes());
+        wmf.extend_from_slice(&0x0000u16.to_le_bytes());
+
+        let out = interpret_wmf(&wmf, dest(), None, "wmf_pic").unwrap();
+        assert_eq!(out.ops.len(), 1);
+        let DrawOp::Rect(r) = &out.ops[0] else {
+            panic!("expected Rect, got {:?}", out.ops[0]);
+        };
+        // dest() is (1000, 2000) 1440×1440 -> scale = 14.4 twips/unit.
+        assert_eq!(r.bounds.left, Twips(1144)); // 1000 + 10*14.4
+        assert_eq!(r.bounds.top, Twips(2360)); // 2000 + 25*14.4
+        assert_eq!(r.bounds.width, Twips(576)); // 40*14.4
+        assert_eq!(r.bounds.height, Twips(720)); // 50*14.4
     }
 }
