@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- Opt-in Crystal SP40 `ForceLargerFonts=0` cell-height font scaling (`PdfOptions::crystal_font_scale` and CLI flag
+  `--crystal-font-scale`), scaling non-chart/image text glyphs by `units_per_em / (ascender - descender)` (`~0.895`
+  for Arial/Liberation Sans) without changing Page IR layout wrapping.
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

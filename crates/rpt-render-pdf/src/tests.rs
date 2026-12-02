@@ -1465,3 +1465,84 @@ fn tagging_without_a_conformance_level_claims_nothing_and_needs_nothing() {
     assert!(!text.contains("pdfuaid"), "no accessibility claim");
     assert!(!text.contains("pdfaid"), "no archival claim");
 }
+
+#[test]
+fn crystal_font_scale_is_opt_in_and_skips_charts() {
+    assert!(!PdfOptions::default().crystal_font_scale);
+
+    let mut page = Page::new(
+        1,
+        PageSize {
+            width: Twips(12240),
+            height: Twips(15840),
+        },
+    );
+    page.push(DrawOp::Text(TextRun {
+        bounds: rpt_model::Rect {
+            left: Twips(720),
+            top: Twips(720),
+            width: Twips(3000),
+            height: Twips(240),
+        },
+        text: "BodyText".into(),
+        font: FontSpec {
+            family: "Arial".into(),
+            size_pt: 12.0,
+            ..Default::default()
+        },
+        color: BLACK,
+        align: TextAlign::Left,
+        rotation: 0.0,
+        character_spacing: Twips(0),
+        metrics: None,
+        source: Some(ObjectRef::new("Details", ObjectKind::Field).named("F1")),
+    }));
+    page.push(DrawOp::Text(TextRun {
+        bounds: rpt_model::Rect {
+            left: Twips(720),
+            top: Twips(1200),
+            width: Twips(3000),
+            height: Twips(240),
+        },
+        text: "ChartLabel".into(),
+        font: FontSpec {
+            family: "Arial".into(),
+            size_pt: 12.0,
+            ..Default::default()
+        },
+        color: BLACK,
+        align: TextAlign::Left,
+        rotation: 0.0,
+        character_spacing: Twips(0),
+        metrics: None,
+        source: Some(ObjectRef::new("Details", ObjectKind::Chart).named("Graph1")),
+    }));
+
+    let plain = try_render_pages_with_options(
+        std::slice::from_ref(&page),
+        &BTreeMap::new(),
+        &PdfOptions::default(),
+    )
+    .expect("default render");
+    assert_eq!(plain, render_pages(std::slice::from_ref(&page)));
+
+    let scaled = try_render_pages_with_options(
+        &[page],
+        &BTreeMap::new(),
+        &PdfOptions {
+            crystal_font_scale: true,
+            ..PdfOptions::default()
+        },
+    )
+    .expect("scaled render");
+    let ops = operator_listing(&scaled);
+    assert!(
+        ops.contains("/f0 12 Tf"),
+        "chart text must stay at 12pt:\n{ops}"
+    );
+    assert!(
+        ops.lines()
+            .any(|l| l.starts_with("/f0 ") && l.ends_with(" Tf") && l != "/f0 12 Tf"),
+        "body text must emit a scaled Tf size (< 12pt):\n{ops}"
+    );
+}

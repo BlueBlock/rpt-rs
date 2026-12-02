@@ -25,6 +25,8 @@
 //! - `--locale <tag>` — locale for date/number formatting (e.g. `en-US`, `de-DE`).
 //! - `--system-fonts` — measure and embed the host's installed faces instead of the bundled ones (see
 //!   [Fonts](#fonts)).
+//! - `--crystal-font-scale` — scale non-chart text by Crystal SP40's `ForceLargerFonts=0` cell-height
+//!   factor (`units_per_em / (ascender - descender)`).
 //! - `--pdfa <1b|2b|3b|1a|2a|3a>` — export against a PDF/A archival standard (see
 //!   [Archival](#archival-pdfa)); the `a` levels additionally require tagging.
 //! - `--pdfua` — export against PDF/UA-1, the accessibility standard (see [Tagging](#tagging)).
@@ -191,6 +193,9 @@ FONTS (default: the bundled Liberation/DejaVu faces, so the render is reproducib
         --system-fonts     lay out and embed the host's installed faces instead. Use it when the
                            report's real fonts are installed and fidelity matters more than
                            reproducibility; the output then depends on this machine's font library.
+        --crystal-font-scale
+                           scale non-chart/image text glyphs by Crystal SP40's `ForceLargerFonts=0`
+                           cell-height factor (`upem / (ascender - descender)`).
 
 ARCHIVAL (default: an ordinary PDF with no conformance claim):
         --pdfa <LEVEL>     export against the PDF/A standard of that part+level (ISO 19005-1/-2/-3).
@@ -460,6 +465,9 @@ struct Cli {
     /// `--system-fonts`: take both halves of the font stack (layout metrics + embedded faces) from the
     /// host's installed library instead of the bundled faces.
     system_fonts: bool,
+    /// `--crystal-font-scale`: apply Crystal SP40's `ForceLargerFonts=0` cell-height font scale
+    /// factor when drawing non-chart/image text in PDF output.
+    crystal_font_scale: bool,
     /// `--pdfa <level>` / `--pdfua`: the archival or accessibility standard to export against,
     /// checked at serialization time. Default [`rpt_render::Conformance::None`] — an ordinary PDF.
     conformance: rpt_render::Conformance,
@@ -525,6 +533,7 @@ impl Cli {
     fn pdf_options(&self, semantics: rpt_render::Semantics) -> rpt_render::PdfOptions {
         rpt_render::PdfOptions {
             fonts: self.fonts(),
+            crystal_font_scale: self.crystal_font_scale,
             conformance: self.conformance,
             created: None,
             producer: rpt_render::Producer::default(),
@@ -682,6 +691,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Option<Cli>, String>
     let mut verbose = false;
     let mut quiet = false;
     let mut system_fonts = false;
+    let mut crystal_font_scale = false;
     let mut pdfa: Option<rpt_render::Conformance> = None;
     let mut pdfua = false;
     let mut tagged = false;
@@ -718,6 +728,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Option<Cli>, String>
             "--paper" => paper = Some(parse_paper(&take("--paper")?)?),
             "--selection" => selection = Some(check_selection(&take("--selection")?)?),
             "--system-fonts" => system_fonts = true,
+            "--crystal-font-scale" => crystal_font_scale = true,
             "--pdfa" => pdfa = Some(parse_pdfa(&take("--pdfa")?)?),
             "--pdfua" => pdfua = true,
             "--tagged" => tagged = true,
@@ -801,6 +812,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Option<Cli>, String>
         level,
         list_sources,
         system_fonts,
+        crystal_font_scale,
         conformance,
         tagged,
         language,
@@ -1438,6 +1450,17 @@ mod tests {
         assert_eq!(
             cli(&["r.rpt", "--system-fonts"]).fonts(),
             rpt_render::FontSource::System
+        );
+    }
+
+    #[test]
+    fn crystal_font_scale_flag_is_the_opt_in() {
+        assert!(!cli(&["r.rpt"]).crystal_font_scale);
+        assert!(cli(&["r.rpt", "--crystal-font-scale"]).crystal_font_scale);
+        assert!(
+            cli(&["r.rpt", "--crystal-font-scale"])
+                .pdf_options(rpt_render::Semantics::default())
+                .crystal_font_scale
         );
     }
 

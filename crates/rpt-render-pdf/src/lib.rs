@@ -405,6 +405,12 @@ impl Producer {
 pub struct PdfOptions {
     /// Which face library text is resolved, shaped and subset from.
     pub fonts: FontSource,
+    /// Scale drawn text by Crystal SP40's `ForceLargerFonts=0` cell-height factor
+    /// (`units_per_em / (ascender - descender)`, e.g. `~0.895` for Arial / Liberation Sans),
+    /// matching Crystal PDF export visual glyph sizing without changing Page IR layout wrapping.
+    /// Excluded on [`rpt_pages::ObjectKind::Chart`] and [`rpt_pages::ObjectKind::Image`] runs.
+    /// Off by default so existing PDF bytes stay unchanged.
+    pub crystal_font_scale: bool,
     /// The archival or accessibility standard to export against, and to fail the render on if unmet.
     pub conformance: Conformance,
     /// Emit a structure tree — what the marks mean and in what order they are read — without claiming

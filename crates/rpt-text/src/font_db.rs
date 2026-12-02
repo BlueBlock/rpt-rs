@@ -366,6 +366,26 @@ impl FontDb {
         self.db.with_face_data(id, f)
     }
 
+    /// Return Crystal SP40's cell-height font scale factor (`units_per_em / (ascender - descender)`)
+    /// for face `id`, matching Crystal PDF export with `ForceLargerFonts=0` (defaulting to `1.0`
+    /// when metrics cannot be parsed).
+    pub fn crystal_scale(&self, id: ID) -> f32 {
+        self.db
+            .with_face_data(id, |data, index| {
+                let Ok(face) = ttf_parser::Face::parse(data, index) else {
+                    return 1.0;
+                };
+                let upem = face.units_per_em() as f32;
+                let cell = (face.ascender() - face.descender()) as f32;
+                if upem > 0.0 && cell > 0.0 {
+                    (upem / cell).clamp(0.5, 1.0)
+                } else {
+                    1.0
+                }
+            })
+            .unwrap_or(1.0)
+    }
+
     /// The first available face id — a last-resort fallback when no family matches at all (the PDF
     /// backend uses this so a page never renders with zero usable fonts).
     pub fn first_face(&self) -> Option<ID> {
@@ -567,5 +587,16 @@ mod tests {
                 "{family} must resolve via the bundled fallback"
             );
         }
+    }
+
+    #[test]
+    fn crystal_scale_matches_cell_height_ratio() {
+        let db = FontDb::bundled();
+        let arial = db.query(&spec("Arial")).expect("Arial -> LiberationSans");
+        let scale = db.crystal_scale(arial);
+        assert!(
+            (0.85..0.95).contains(&scale),
+            "expected Arial/LiberationSans crystal scale (~0.895) in (0.85, 0.95), got {scale}"
+        );
     }
 }
