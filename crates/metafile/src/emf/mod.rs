@@ -7,13 +7,15 @@
 //! [`Error`] without panicking.
 
 mod dc;
+mod plus;
 
 use crate::reader::{f32_at, i16_at, i32_at, u32_at};
 use crate::{
-    Bitmap, BitmapFormat, Brush, Color, Error, Feature, Font, GraphicsState, MetafileHeader,
-    MetafileSink, Pen, PenStyle, Point, Rect,
+    Bitmap, BitmapFormat, Brush, Color, Error, Font, GraphicsState, MetafileHeader, MetafileSink,
+    Pen, PenStyle, Point, Rect,
 };
 use dc::{Dc, GdiObject, Matrix};
+use plus::PlusPlayer;
 
 // EMF record types (MS-EMF §2.1.1). All others are skipped by `nSize`.
 const EMR_HEADER: u32 = 1;
@@ -87,6 +89,7 @@ pub fn parse_emf<S: MetafileSink>(bytes: &[u8], sink: &mut S) -> Result<Metafile
     sink.header(&header);
 
     let mut dc = Dc::new();
+    let mut plus = PlusPlayer::new(header.bounds);
 
     // Records follow the header; the header record's own `nSize` is where the stream begins.
     let mut pos = header_size(bytes).ok_or(Error::malformed("header size", 4))?;
@@ -106,7 +109,7 @@ pub fn parse_emf<S: MetafileSink>(bytes: &[u8], sink: &mut S) -> Result<Metafile
         }
         // A field-read failure inside a well-sized record is non-fatal: skip that record and keep
         // going, since the outer loop still advances by the intact `nSize`.
-        decode_record(itype, rec, &mut dc, sink);
+        decode_record(itype, rec, &mut dc, &mut plus, sink);
         pos = end;
     }
     Ok(header)
@@ -170,10 +173,53 @@ fn graphics_state(dc: &Dc) -> GraphicsState<'_> {
     }
 }
 
+/// Whether an EMF record type emits visible drawing primitives (skipped while an `EmfPlusDual`
+/// stream is actively playing its higher-fidelity EMF+ records).
+fn is_gdi_drawing_record(itype: u32) -> bool {
+    matches!(
+        itype,
+        EMR_LINETO
+            | EMR_RECTANGLE
+            | EMR_ROUNDRECT
+            | EMR_ELLIPSE
+            | EMR_POLYGON
+            | EMR_POLYLINE
+            | EMR_POLYGON16
+            | EMR_POLYLINE16
+            | EMR_POLYLINETO
+            | EMR_POLYLINETO16
+            | EMR_POLYBEZIER
+            | EMR_POLYBEZIER16
+            | EMR_POLYBEZIERTO
+            | EMR_POLYBEZIERTO16
+            | EMR_POLYPOLYLINE
+            | EMR_POLYPOLYGON
+            | EMR_POLYPOLYLINE16
+            | EMR_POLYPOLYGON16
+            | EMR_EXTTEXTOUTW
+            | EMR_EXTTEXTOUTA
+            | EMR_STRETCHDIBITS
+            | EMR_SETDIBITSTODEVICE
+            | EMR_BITBLT
+            | EMR_STRETCHBLT
+            | EMR_ALPHABLEND
+            | EMR_TRANSPARENTBLT
+    )
+}
+
 /// Decode one record (sliced to `[iType..iType + nSize]`) into `dc`, emitting to `sink`. Field reads
 /// are bounds-checked; a short/garbage record produces no output (the outer loop still advances by
 /// the intact `nSize`), so a malformed record is skipped rather than fatal.
-fn decode_record<S: MetafileSink>(itype: u32, rec: &[u8], dc: &mut Dc, sink: &mut S) -> Option<()> {
+fn decode_record<S: MetafileSink>(
+    itype: u32,
+    rec: &[u8],
+    dc: &mut Dc,
+    plus: &mut PlusPlayer,
+    sink: &mut S,
+) -> Option<()> {
+    if plus.suppress_gdi() && is_gdi_drawing_record(itype) {
+        return Some(());
+    }
     match itype {
         EMR_MOVETOEX => {
             dc.cur.point = (i32_at(rec, 8)? as f64, i32_at(rec, 12)? as f64);
@@ -224,12 +270,13 @@ fn decode_record<S: MetafileSink>(itype: u32, rec: &[u8], dc: &mut Dc, sink: &mu
             blit(rec, dc, sink, &BlitLayout::BLT)?
         }
         EMR_COMMENT => {
-            // An EMR_COMMENT whose data begins with the "EMF+" signature carries GDI+ records we do
-            // not interpret. Detect it so a consumer can flag partial rendering; cbData is at 8.
+            // An EMR_COMMENT whose data begins with the "EMF+" signature carries embedded GDI+
+            // records; play them through `PlusPlayer` (which still flags `Feature::EmfPlus` if it
+            // encounters malformed or unrendered EMF+ constructs).
             let cb = u32_at(rec, 8)? as usize;
             let data = rec.get(12..12usize.checked_add(cb)?)?;
-            if data.starts_with(b"EMF+") {
-                sink.unsupported(Feature::EmfPlus);
+            if let Some(plus_bytes) = data.strip_prefix(b"EMF+") {
+                plus.play_comment(plus_bytes, sink);
             }
         }
         EMR_SETTEXTCOLOR => dc.cur.text_color = Color::from_colorref(u32_at(rec, 8)?),

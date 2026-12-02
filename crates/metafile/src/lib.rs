@@ -1,10 +1,10 @@
 //! # metafile — a Windows Metafile vector parser
 //!
-//! `metafile` decodes Windows metafiles — **EMF** (Enhanced Metafile) today, with **WMF** and
-//! **EMF+** planned — into device-independent vector primitives. It is a pure-Rust,
-//! dependency-free, WASM-safe library: it interprets the metafile's own coordinate machinery
-//! (world transform, window/viewport mapping, object selection, graphics-state stack) and hands a
-//! consumer resolved shapes, never pixels.
+//! `metafile` decodes Windows metafiles — **EMF** (Enhanced Metafile) and embedded **EMF+**
+//! (GDI+) today, with **WMF** planned — into device-independent vector primitives. It is a
+//! pure-Rust, dependency-free, WASM-safe library: it interprets the metafile's own coordinate
+//! machinery (world transform, window/viewport mapping, object selection, graphics-state stack) and
+//! hands a consumer resolved shapes, never pixels.
 //!
 //! ## Backend-agnostic output
 //!
@@ -50,11 +50,18 @@
 //!   `SAVEDC`/`RESTOREDC`, pen/brush/font create-select-delete, stock objects, text color.
 //! - **Text:** `EXTTEXTOUTA`/`EXTTEXTOUTW` at their reference point.
 //!
+//! - **EMF+ (GDI+):** embedded `"EMF+"` comment records (`EmfPlusHeader` including `EmfPlusDual`
+//!   GDI deduplication and `EmfPlusGetDC` escapes, `EmfPlusObject` with continuation support for
+//!   brushes/pens/paths/fonts/compressed bitmap images, `Clear`, `FillRects`/`DrawRects`,
+//!   `FillPolygon`/`DrawLines`, `FillEllipse`/`DrawEllipse`, `FillPath`/`DrawPath` with flattened
+//!   cubic Béziers, `DrawImage`, `DrawString`/`DrawDriverString`, world/page transforms, and
+//!   `Save`/`Restore` containers).
+//!
 //! ### Not yet rendered
 //!
-//! Embedded **EMF+** (GDI+) content is *detected* — reported through
-//! [`MetafileSink::unsupported`]`(`[`Feature::EmfPlus`]`)` so a consumer can flag partial output —
-//! but not interpreted. Clipping regions, GDI path brackets (`BEGINPATH`/`FILLPATH`/…), native arcs
+//! Unrecognized or malformed **EMF+** (GDI+) constructs are reported through
+//! [`MetafileSink::unsupported`]`(`[`Feature::EmfPlus`]`)` so a consumer can flag partial output.
+//! Clipping regions, GDI path brackets (`BEGINPATH`/`FILLPATH`/…), native arcs
 //! (`ARC`/`PIE`/`CHORD`), gradient fills, and per-character text spacing are skipped by length, and
 //! the older **WMF** format is not yet parsed. Unsupported records never abort a parse.
 //!

@@ -66,9 +66,13 @@ brushes), fonts (`ExtCreateFontIndirectW`), the world transform
 raster bitmaps (`StretchDIBits`/`SetDIBitsToDevice`/`BitBlt`/`StretchBlt`/`AlphaBlend`/
 `TransparentBlt`, delivered as a self-contained BMP/PNG/JPEG via `MetafileSink::image`).
 
-Embedded **EMF+** (GDI+) content is detected — reported through `MetafileSink::unsupported` — but not
-yet interpreted. Clipping, GDI path brackets, native arcs, and gradient fills are skipped by length;
-**WMF** and EMF+ rendering are planned.
+Embedded **EMF+** (GDI+) records inside `EMR_COMMENT` blocks are played natively (brushes, pens,
+paths with flattened Béziers, fonts, compressed bitmap images, `FillRects`/`DrawRects`,
+`FillPolygon`/`DrawLines`, `FillEllipse`/`DrawEllipse`, `FillPath`/`DrawPath`, `DrawImage`,
+`DrawString`/`DrawDriverString`, world/page transforms, `Save`/`Restore`, and `EmfPlusDual`
+deduplication). Unrecognized EMF+ constructs still report `Feature::EmfPlus` through
+`MetafileSink::unsupported`. Clipping, GDI path brackets, native arcs, and gradient fills are
+skipped by length.
 
 ## License
 

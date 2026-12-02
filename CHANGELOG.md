@@ -12,6 +12,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `metafile`: added embedded EMF+ (GDI+) record playback inside `EMR_COMMENT` blocks — supporting
+  `EmfPlusDual` GDI deduplication, `EmfPlusGetDC` escapes, 64-slot object tables with continued
+  objects (brushes, pens, Bézier paths, fonts, compressed PNG/JPEG/BMP images), `Clear`,
+  `FillRects`/`DrawRects`, `FillPolygon`/`DrawLines`, `FillEllipse`/`DrawEllipse`,
+  `FillPath`/`DrawPath`, `DrawImage`, `DrawString`/`DrawDriverString`, world/page transforms, and
+  `Save`/`Restore` containers; unrecognized EMF+ records still report `Feature::EmfPlus`.
+
+### Added
+
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

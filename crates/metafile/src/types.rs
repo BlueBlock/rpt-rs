@@ -44,6 +44,17 @@ impl Color {
             a: 255,
         }
     }
+
+    /// Decode a GDI+ `ARGB` value (`0xAARRGGBB`) into an RGBA color, preserving its alpha channel.
+    #[must_use]
+    pub const fn from_argb(v: u32) -> Color {
+        Color {
+            r: ((v >> 16) & 0xff) as u8,
+            g: ((v >> 8) & 0xff) as u8,
+            b: (v & 0xff) as u8,
+            a: ((v >> 24) & 0xff) as u8,
+        }
+    }
 }
 
 /// A point in the metafile's device space (`rclBounds` units), after the world/window/viewport
