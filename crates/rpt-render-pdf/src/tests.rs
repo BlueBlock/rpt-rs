@@ -1465,3 +1465,146 @@ fn tagging_without_a_conformance_level_claims_nothing_and_needs_nothing() {
     assert!(!text.contains("pdfuaid"), "no accessibility claim");
     assert!(!text.contains("pdfaid"), "no archival claim");
 }
+
+#[test]
+fn overflowing_upright_text_clips_to_box_and_keeps_conformance() {
+    let overflowing_run = |source: Option<ObjectRef>| {
+        DrawOp::Text(TextRun {
+            bounds: rpt_model::Rect {
+                left: Twips(720),
+                top: Twips(720),
+                width: Twips(600), // 30pt box
+                height: Twips(240),
+            },
+            text: "Very long product name overflowing its narrow column".into(),
+            font: FontSpec {
+                size_pt: 10.0,
+                ..FontSpec::default()
+            },
+            color: BLACK,
+            align: TextAlign::Left,
+            rotation: 0.0,
+            metrics: Some(rpt_pages::TextMetrics {
+                advance: Twips(4800), // 240pt text > 30pt box
+                ascent: Twips(180),
+                line_height: Twips(240),
+            }),
+            character_spacing: Twips(0),
+            source,
+        })
+    };
+
+    // Standard Field / source: None upright overflowing runs emit a PDF clip path (`W n`).
+    for source in [
+        None,
+        Some(ObjectRef::new("Details", ObjectKind::Field).named("Sku")),
+    ] {
+        let s = content_of(overflowing_run(source));
+        assert!(
+            s.contains("W\n") || s.contains("W*\n"),
+            "overflowing field/text run must emit a PDF clip path:\n{s}"
+        );
+    }
+
+    // Non-overflowing text emits no clip path.
+    let fit = content_of(DrawOp::Text(TextRun {
+        bounds: rpt_model::Rect {
+            left: Twips(720),
+            top: Twips(720),
+            width: Twips(2400),
+            height: Twips(240),
+        },
+        text: "Short".into(),
+        font: FontSpec {
+            size_pt: 10.0,
+            ..FontSpec::default()
+        },
+        color: BLACK,
+        align: TextAlign::Left,
+        rotation: 0.0,
+        metrics: Some(rpt_pages::TextMetrics {
+            advance: Twips(600),
+            ascent: Twips(180),
+            line_height: Twips(240),
+        }),
+        character_spacing: Twips(0),
+        source: Some(ObjectRef::new("Details", ObjectKind::Field).named("Short")),
+    }));
+    assert!(
+        !fit.contains("W\n") && !fit.contains("W*\n"),
+        "fitting text must not emit a clip path:\n{fit}"
+    );
+
+    // Chart runs keep overflowing labels unclipped.
+    let chart = content_of(overflowing_run(Some(
+        ObjectRef::new("ReportHeader", ObjectKind::Chart).named("Graph1"),
+    )));
+    assert!(
+        !chart.contains("W\n") && !chart.contains("W*\n"),
+        "chart text run must stay unclipped:\n{chart}"
+    );
+
+    // Right-aligned runs stay unclipped so leading currency symbols or digits are never cut off.
+    let right = content_of(DrawOp::Text(TextRun {
+        bounds: rpt_model::Rect {
+            left: Twips(720),
+            top: Twips(720),
+            width: Twips(1200),
+            height: Twips(240),
+        },
+        text: "$2,883,902.07".into(),
+        font: FontSpec {
+            size_pt: 10.0,
+            ..FontSpec::default()
+        },
+        color: BLACK,
+        align: TextAlign::Right,
+        rotation: 0.0,
+        metrics: Some(rpt_pages::TextMetrics {
+            advance: Twips(1340),
+            ascent: Twips(180),
+            line_height: Twips(240),
+        }),
+        character_spacing: Twips(0),
+        source: Some(ObjectRef::new("ReportFooter", ObjectKind::Field).named("GrandTotal")),
+    }));
+    assert!(
+        !right.contains("W\n") && !right.contains("W*\n"),
+        "right-aligned text run must stay unclipped:\n{right}"
+    );
+
+    // Tagged PDF/A-2b, PDF/A-2a, and PDF/UA-1 must still validate when clipping occurs inside a span.
+    let mut page = Page::new(
+        1,
+        PageSize {
+            width: Twips(12240),
+            height: Twips(15840),
+        },
+    );
+    page.push(overflowing_run(Some(
+        ObjectRef::new("Details", ObjectKind::Field)
+            .named("Sku")
+            .with_instance(1),
+    )));
+    for level in [
+        Conformance::PdfA2b,
+        Conformance::PdfA2a,
+        Conformance::PdfUa1,
+    ] {
+        let pdf = try_render_pages_with_options(
+            std::slice::from_ref(&page),
+            &BTreeMap::new(),
+            &PdfOptions {
+                conformance: level,
+                semantics: full_semantics(),
+                ..PdfOptions::default()
+            },
+        )
+        .unwrap_or_else(|e| panic!("clipped text should conform to {level}: {e}"));
+        let listing = operator_listing(&pdf);
+        assert!(
+            listing.contains("W\n") || listing.contains("W*\n"),
+            "tagged {level} render must retain clip path:\n{listing}"
+        );
+    }
+}

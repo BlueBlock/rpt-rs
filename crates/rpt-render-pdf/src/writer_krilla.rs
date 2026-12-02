@@ -14,8 +14,8 @@ use crate::tagging::{self, ArtifactKind, UnitKind};
 use crate::{ArtifactRole, Conformance, PdfError, PdfOptions, Timestamp};
 use rpt_model::{Color, Rect, Twips};
 use rpt_pages::{
-    DrawOp, EllipseOp, FontSpec, ImageAsset, ImageFit, ImageOp, LineOp, Page, PageSize, PolygonOp,
-    RectOp, SectionInfo, TextAlign, TextRun,
+    DrawOp, EllipseOp, FontSpec, ImageAsset, ImageFit, ImageOp, LineOp, ObjectKind, Page, PageSize,
+    PolygonOp, RectOp, SectionInfo, TextAlign, TextRun,
 };
 use rpt_text::{FontDb, FontSource};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -28,7 +28,7 @@ use krilla::image::Image;
 use krilla::metadata::{DateTime, Metadata};
 use krilla::outline::Outline;
 use krilla::page::PageSettings;
-use krilla::paint::Stroke;
+use krilla::paint::{FillRule, Stroke};
 use krilla::surface::Surface;
 use krilla::tagging::{
     Artifact, ArtifactType, ContentTag, Node, SpanTag, Tag, TagGroup, TagKind, TagTree,
@@ -850,6 +850,38 @@ fn draw_justified_words(
     }
 }
 
+/// Whether an overflowing upright text run should be clipped horizontally to its layout box.
+///
+/// Rotated runs (such as 45° chart category labels), chart/image runs, and right/center-aligned
+/// runs (so right-aligned currency/numeric totals never lose leading symbols or digits, and
+/// centered headings never lose edge glyphs) are kept unclipped; left-aligned and justified
+/// report text, field, cross-tab, and subreport runs clip horizontally to their layout box when
+/// shaped glyphs overflow it, matching Crystal SP40 and [`TextRun`]'s contract.
+fn should_clip_text(t: &TextRun, box_w: f64, text_w: f64) -> bool {
+    t.rotation == 0.0
+        && matches!(t.align, TextAlign::Left | TextAlign::Justified)
+        && box_w > 0.0
+        && text_w > box_w + 0.25
+        && !matches!(
+            t.source.as_ref().map(|s| s.kind),
+            Some(ObjectKind::Chart | ObjectKind::Image)
+        )
+}
+
+/// Closed rectangle path for clipping a drawing or text run to `[x, x + w] × [y, y + h]`.
+fn clip_rect_path(x: f32, y: f32, w: f32, h: f32) -> Option<krilla::geom::Path> {
+    if w <= 0.0 || h <= 0.0 {
+        return None;
+    }
+    let mut pb = PathBuilder::new();
+    pb.move_to(x, y);
+    pb.line_to(x + w, y);
+    pb.line_to(x + w, y + h);
+    pb.line_to(x, y + h);
+    pb.close();
+    pb.finish()
+}
+
 fn draw_text(surface: &mut Surface, fonts: &mut FontCache, t: &TextRun) {
     if t.text.is_empty() {
         return;
@@ -870,7 +902,11 @@ fn draw_text(surface: &mut Surface, fonts: &mut FontCache, t: &TextRun) {
         Some(_) => (baseline_offset_twips(t) / TWIPS_PER_PT) as f32,
         None => size * 0.8,
     };
-    let baseline_y = pt(t.bounds.top.0) as f32 + ascent_pt;
+    let box_x = pt(t.bounds.left.0);
+    let box_y = pt(t.bounds.top.0);
+    let box_w = pt(t.bounds.width.0);
+    let box_h = pt(t.bounds.height.0) as f32;
+    let baseline_y = box_y as f32 + ascent_pt;
     // Horizontal alignment: shift x by the run's stored advance for centre/right (else the
     // approximate width). Shared anchor math with the basic writer; only the point conversion
     // differs. Segments then flow left-to-right from this anchor by their own shaped advances.
@@ -883,7 +919,7 @@ fn draw_text(surface: &mut Surface, fonts: &mut FontCache, t: &TextRun) {
             approx_text_width(&t.text, size as f64) + spacing_pt * t.text.chars().count() as f64
         }
     };
-    let x = aligned_x(t.align, pt(t.bounds.left.0), pt(t.bounds.width.0), text_w) as f32;
+    let x = aligned_x(t.align, box_x, box_w, text_w) as f32;
     // Text is fill-only. Clear any stroke left active by a preceding path op (a rule/line/rect) so
     // krilla does not fill *and* stroke the glyphs — a leaked stroke renders the run doubled/haloed.
     surface.set_fill(Some(solid(t.color)));
@@ -893,13 +929,31 @@ fn draw_text(surface: &mut Surface, fonts: &mut FontCache, t: &TextRun) {
     // transform, keeping upright output identical.
     let rotated = t.rotation != 0.0;
     if rotated {
-        let (px, py) = (pt(t.bounds.left.0) as f32, pt(t.bounds.top.0) as f32);
-        surface.push_transform(&Transform::from_rotate_at(-t.rotation, px, py));
+        surface.push_transform(&Transform::from_rotate_at(
+            -t.rotation,
+            box_x as f32,
+            box_y as f32,
+        ));
+    }
+    let clip_path = if should_clip_text(t, box_w, text_w) {
+        // Pad vertically so ascenders/descenders and underline/strikethrough bars stay intact
+        // while horizontal overflow into adjacent columns is strictly clipped to the layout box.
+        let pad_v = size * 0.5;
+        clip_rect_path(
+            box_x as f32,
+            box_y as f32 - pad_v,
+            box_w as f32,
+            box_h.max(size * 1.4) + 2.0 * pad_v,
+        )
+    } else {
+        None
+    };
+    if let Some(path) = &clip_path {
+        surface.push_clip_path(path, &FillRule::NonZero);
     }
     // Justified: spread the box's slack across the inter-word gaps so both edges flush. The layout
     // marks a paragraph's last line `Left`, so only interior wrapped lines reach this.
-    let extra =
-        rpt_render_util::justify_gap_extra(t.align, &t.text, pt(t.bounds.width.0), text_w) as f32;
+    let extra = rpt_render_util::justify_gap_extra(t.align, &t.text, box_w, text_w) as f32;
     place_glyphs(
         surface,
         fonts,
@@ -911,6 +965,9 @@ fn draw_text(surface: &mut Surface, fonts: &mut FontCache, t: &TextRun) {
         spacing_pt as f32,
     );
     draw_text_decoration(surface, t, x, baseline_y, ascent_pt, size, text_w);
+    if clip_path.is_some() {
+        surface.pop();
+    }
     if rotated {
         surface.pop();
     }

@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- `rpt-render-pdf`: overflowing upright left-aligned and justified text runs now clip horizontally to their layout box (`W n` clip path), preventing wide string values from bleeding over adjacent columns while keeping chart labels, rotated runs, and right/center-aligned numeric totals unclipped.
 - The last unrecognized record type in the corpus, `0x32` in the `ReportParametersStream`, is now named
   `GroupValueRecord`. It describes one group instance: its condition field and value, first record and record count.
   Reports carrying one (`Top5USA_piechart.rpt`, `USAvsFrance.rpt`) no longer warn "1 record(s) were not
