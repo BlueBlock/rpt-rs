@@ -13,10 +13,9 @@ use rpt_model::Twips;
 use rpt_pages::{Diagnostic, DiagnosticKind, DrawOp, ObjectKind, ObjectRef};
 
 impl Formatter<'_> {
-    /// Render a chart object as native draw-ops from the group summaries: one bar per
-    /// group, height = the group's summary of the charted field. Falls back to the placeholder box +
-    /// an unsupported diagnostic when there is no group series to plot (a detail/cross-tab chart, or
-    /// no matching summary).
+    /// Render a chart object as native draw-ops from the group summaries, its own ungrouped
+    /// category buckets, or an associated cross-tab (`ChartLayoutType::CrossTab`). Falls back to
+    /// the placeholder box + an unsupported diagnostic when there is no series to plot.
     pub(crate) fn emit_chart(
         &mut self,
         chart: &rpt_model::ChartObject,
@@ -82,7 +81,18 @@ impl Formatter<'_> {
                 _ => {}
             }
         }
-        let series = aggregate::chart_series(self.dataset, &self.locale, chart);
+        let mut series = aggregate::chart_series(self.dataset, &self.locale, chart);
+        if series.is_empty() && chart.definition.layout_type == rpt_model::ChartLayoutType::CrossTab
+        {
+            series = aggregate::crosstab_chart_series(
+                self.report,
+                self.dataset,
+                self.formulas,
+                &self.locale,
+                section_name,
+                chart,
+            );
+        }
         if series.is_empty() {
             self.chart_empty(
                 rect,

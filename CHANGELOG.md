@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `rpt-layout`: cross-tab-bound charts (`ChartLayoutType::CrossTab`, which carry no `category_refs`/`data_refs` of
+  their own) now resolve their charted dimension and summary measure from the report's associated `CrossTabObject`
+  (matching `group_axis_title` and `data_axis_title`/`data_label` with sensible fallbacks) and plot the aggregated
+  series instead of rendering an empty placeholder.
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

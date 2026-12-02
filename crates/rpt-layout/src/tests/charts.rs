@@ -985,3 +985,209 @@ fn a_single_color_family_legends_its_series_by_name() {
         );
     }
 }
+
+/// A cross-tab-bound chart (`ChartLayoutType::CrossTab`) stores no `category_refs` or `data_refs`
+/// of its own; it resolves its category dimension and measure from the sibling `CrossTabObject`
+/// and renders bars in ascending category order with no empty-placeholder diagnostic.
+#[test]
+fn crosstab_chart_renders_bound_dimension_and_measure() {
+    use rpt_model::{
+        ChartLayoutType, ChartObject, CrossTabDimension, CrossTabObject, FieldDef, FieldKindData,
+        SummaryField, SummaryOperation,
+    };
+
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(15840);
+    report.data_definition.field_definitions.push(FieldDef {
+        kind: FieldKindData::Summary(SummaryField {
+            operation: SummaryOperation::Sum,
+            summarized_field: "Orders.Order Amount".into(),
+            ..Default::default()
+        }),
+        ..FieldDef::default()
+    });
+
+    let ct = CrossTabObject {
+        rows: vec![
+            CrossTabDimension::default(),
+            CrossTabDimension {
+                field_ref: "Customer.Region".into(),
+                ..Default::default()
+            },
+        ],
+        columns: vec![
+            CrossTabDimension::default(),
+            CrossTabDimension {
+                field_ref: "Product_Type.Product Type Name".into(),
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    };
+    let mut ct_obj = ReportObject::default();
+    ct_obj.name = "CrossTab1".into();
+    ct_obj.bounds = Rect {
+        left: Twips(0),
+        top: Twips(4600),
+        width: Twips(8000),
+        height: Twips(2000),
+    };
+    ct_obj.kind = ReportObjectKind::CrossTab(ct);
+
+    let mut cdef = ChartObject::default();
+    cdef.definition.layout_type = ChartLayoutType::CrossTab;
+    cdef.definition.title = "Sales by Product Type".into();
+    cdef.definition.group_axis_title = "Product Type Name".into();
+    cdef.definition.data_axis_title = "Sum of Order Amount".into();
+    let mut chart_obj = ReportObject::default();
+    chart_obj.name = "Graph1".into();
+    chart_obj.bounds = Rect {
+        left: Twips(60),
+        top: Twips(40),
+        width: Twips(7200),
+        height: Twips(4320),
+    };
+    chart_obj.kind = ReportObjectKind::Chart(Box::new(cdef));
+
+    report.report_definition.areas = vec![
+        area(
+            AreaSectionKind::ReportHeader,
+            vec![section(
+                AreaSectionKind::ReportHeader,
+                "ReportHeaderSection1",
+                7000,
+                vec![chart_obj, ct_obj],
+            )],
+        ),
+        area(
+            AreaSectionKind::Detail,
+            vec![section(
+                AreaSectionKind::Detail,
+                "DetailSection1",
+                240,
+                vec![],
+            )],
+        ),
+    ];
+
+    // Feed product types out of alphabetical order to confirm ascending cross-tab ordering.
+    let saved = saved_data(
+        &[
+            ("Customer.Region", FieldValueType::String),
+            ("Product_Type.Product Type Name", FieldValueType::String),
+            ("Orders.Order Amount", FieldValueType::Number),
+        ],
+        &[
+            &["ON", "Helmets", "40"],
+            &["BC", "Competition", "100"],
+            &["ON", "Competition", "50"],
+            &["PQ", "Gloves", "25"],
+        ],
+    );
+
+    let ds = ungrouped_dataset(&saved);
+    let formulas = rpt_data::compile_formulas(&report.data_definition);
+    let ReportObjectKind::Chart(ref chart_ref) =
+        report.report_definition.areas[0].sections[0].objects[0].kind
+    else {
+        panic!("expected chart");
+    };
+    let series = crate::aggregate::crosstab_chart_series(
+        &report,
+        &ds,
+        &formulas,
+        &crate::Locale::default(),
+        "ReportHeaderSection1",
+        chart_ref,
+    );
+    assert_eq!(
+        series,
+        vec![
+            ("Competition".to_string(), 150.0),
+            ("Gloves".to_string(), 25.0),
+            ("Helmets".to_string(), 40.0),
+        ]
+    );
+
+    // Matching a row dimension via `group_axis_title` charts the row axis instead.
+    let mut row_chart = (**chart_ref).clone();
+    row_chart.definition.group_axis_title = "Region".into();
+    let row_series = crate::aggregate::crosstab_chart_series(
+        &report,
+        &ds,
+        &formulas,
+        &crate::Locale::default(),
+        "ReportHeaderSection1",
+        &row_chart,
+    );
+    assert_eq!(
+        row_series,
+        vec![
+            ("BC".to_string(), 100.0),
+            ("ON".to_string(), 90.0),
+            ("PQ".to_string(), 25.0),
+        ]
+    );
+
+    // End-to-end layout emits the chart cleanly without an empty-placeholder diagnostic.
+    let doc = rendered(&report, &saved);
+    assert!(
+        !doc.diagnostics
+            .iter()
+            .any(|d| d.message.contains("no group series")),
+        "crosstab chart should plot its series, diagnostics: {:?}",
+        doc.diagnostics
+    );
+    let chart_texts: Vec<&str> = doc.pages[0]
+        .ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Text(t)
+                if t.source.as_ref().and_then(|s| s.object_name.as_deref()) == Some("Graph1") =>
+            {
+                Some(t.text.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(
+        chart_texts.contains(&"Sales by Product Type"),
+        "chart title missing: {chart_texts:?}"
+    );
+    assert!(
+        chart_texts.contains(&"Competition")
+            && chart_texts.contains(&"Gloves")
+            && chart_texts.contains(&"Helmets"),
+        "chart category labels missing: {chart_texts:?}"
+    );
+
+    // Multi-measure disambiguation + fallback when `group_axis_title` is empty.
+    let mut count_chart = (**chart_ref).clone();
+    report.data_definition.field_definitions.push(FieldDef {
+        kind: FieldKindData::Summary(SummaryField {
+            operation: SummaryOperation::Count,
+            summarized_field: "Orders.Order Amount".into(),
+            ..Default::default()
+        }),
+        ..FieldDef::default()
+    });
+    count_chart.definition.group_axis_title.clear();
+    count_chart.definition.data_axis_title = "Count of Order Amount".into();
+    let count_series = crate::aggregate::crosstab_chart_series(
+        &report,
+        &ds,
+        &formulas,
+        &crate::Locale::default(),
+        "ReportHeaderSection1",
+        &count_chart,
+    );
+    assert_eq!(
+        count_series,
+        vec![
+            ("Competition".to_string(), 2.0),
+            ("Gloves".to_string(), 1.0),
+            ("Helmets".to_string(), 1.0),
+        ]
+    );
+}

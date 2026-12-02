@@ -201,6 +201,162 @@ pub(crate) fn chart_series(
     chart_series_ungrouped(dataset, locale, category_ref, field.as_deref(), op, period)
 }
 
+/// Build the `(category label, value)` series for a cross-tab-bound chart
+/// ([`m::ChartLayoutType::CrossTab`]).
+///
+/// Crystal cross-tab charts store no `category_refs` or `data_refs` of their own — they bind to a
+/// [`m::CrossTabObject`] in the report (preferring one in `section_name`, falling back to the
+/// first in the report). The charted dimension is selected by matching
+/// [`m::ChartDefinition::group_axis_title`] against the cross-tab's non-empty column and row
+/// dimensions (defaulting to the first non-empty column dimension, then row dimension), and the
+/// measure is chosen from [`m::crosstab_measures`] matching `data_axis_title` / `data_label` (else
+/// the first measure with a field reference). Categories are ordered ascending by value to match
+/// Crystal's cross-tab axis ordering.
+pub(crate) fn crosstab_chart_series(
+    report: &m::Report,
+    dataset: &Dataset,
+    formulas: &FormulaRegistry,
+    locale: &Locale,
+    section_name: &str,
+    chart: &m::ChartObject,
+) -> Vec<(String, f64)> {
+    use std::collections::HashMap;
+
+    if chart.definition.layout_type != m::ChartLayoutType::CrossTab {
+        return Vec::new();
+    }
+    let Some(ct) = find_crosstab_for_chart(report, section_name) else {
+        return Vec::new();
+    };
+    let Some(dim) = pick_crosstab_dimension(ct, &chart.definition.group_axis_title) else {
+        return Vec::new();
+    };
+    let measures: Vec<m::CrossTabMeasure> = m::crosstab_measures(report)
+        .into_iter()
+        .filter(|meas| !meas.field.is_empty())
+        .collect();
+    let Some(measure) = pick_crosstab_measure(
+        &measures,
+        &chart.definition.data_axis_title,
+        &chart.definition.data_label,
+    ) else {
+        return Vec::new();
+    };
+
+    let mut order: Vec<String> = Vec::new();
+    let mut buckets: HashMap<String, (Value, rpt_data::SummaryAccumulator)> = HashMap::new();
+    for row in dataset.iter_detail_rows() {
+        let ctx = rpt_data::DataContext::new(row, formulas);
+        let raw_key = eval_field_ref(&dim.field_ref, &ctx);
+        if matches!(raw_key, Value::Null) {
+            continue;
+        }
+        let bucket = rpt_data::date_bucket(raw_key, dim.period);
+        let key = value_key(&bucket);
+        if !buckets.contains_key(&key) {
+            order.push(key.clone());
+            buckets.insert(key.clone(), (bucket, rpt_data::SummaryAccumulator::new()));
+        }
+        let val = eval_field_ref(&measure.field, &ctx);
+        if let Some((_, acc)) = buckets.get_mut(&key) {
+            acc.fold(&val);
+        }
+    }
+    order.sort_by(|a, b| compare_values(&buckets[a].0, &buckets[b].0));
+    let period = LabelPeriod::from_group(dim.period);
+    order
+        .into_iter()
+        .filter_map(|k| buckets.remove(&k))
+        .map(|(bucket, acc)| {
+            let label = format_period_label(&bucket, locale, period);
+            let value = acc
+                .value(measure.operation)
+                .and_then(|v| v.as_number())
+                .map(finite)
+                .unwrap_or(0.0);
+            (label, value)
+        })
+        .collect()
+}
+
+/// Locate the [`m::CrossTabObject`] a cross-tab chart binds to: prefer one in the same section,
+/// falling back to the first cross-tab in the report.
+fn find_crosstab_for_chart<'a>(
+    report: &'a m::Report,
+    section_name: &str,
+) -> Option<&'a m::CrossTabObject> {
+    for area in &report.report_definition.areas {
+        for sec in &area.sections {
+            if sec.name == section_name {
+                for obj in &sec.objects {
+                    if let m::ReportObjectKind::CrossTab(ct) = &obj.kind {
+                        return Some(ct);
+                    }
+                }
+            }
+        }
+    }
+    report.objects().find_map(|obj| match &obj.kind {
+        m::ReportObjectKind::CrossTab(ct) => Some(ct),
+        _ => None,
+    })
+}
+
+/// Pick the cross-tab dimension charted on the category axis: match `axis_title` against non-empty
+/// column then row dimensions (exact or last `.`-segment), falling back to the first non-empty
+/// column dimension, then the first non-empty row dimension.
+fn pick_crosstab_dimension<'a>(
+    ct: &'a m::CrossTabObject,
+    axis_title: &str,
+) -> Option<&'a m::CrossTabDimension> {
+    let dims = || {
+        ct.columns
+            .iter()
+            .chain(ct.rows.iter())
+            .filter(|d| !d.field_ref.is_empty())
+    };
+    let want = axis_title.trim();
+    if !want.is_empty() {
+        if let Some(matched) = dims().find(|d| field_matches(&d.field_ref, want)) {
+            return Some(matched);
+        }
+    }
+    dims().next()
+}
+
+/// Pick the cross-tab measure matching the chart's value-axis title or data label (preferring an
+/// operation + field match, then a field match, then the first measure).
+fn pick_crosstab_measure<'a>(
+    measures: &'a [m::CrossTabMeasure],
+    data_axis_title: &str,
+    data_label: &str,
+) -> Option<&'a m::CrossTabMeasure> {
+    for hint in [data_axis_title, data_label] {
+        if hint.trim().is_empty() {
+            continue;
+        }
+        let want_op = chart_summary_op(hint);
+        let want_field = inner_field(hint);
+        if !want_field.is_empty() {
+            if let Some(op) = want_op {
+                if let Some(m) = measures
+                    .iter()
+                    .find(|m| m.operation == op && field_matches(&m.field, &want_field))
+                {
+                    return Some(m);
+                }
+            }
+            if let Some(m) = measures
+                .iter()
+                .find(|m| field_matches(&m.field, &want_field))
+            {
+                return Some(m);
+            }
+        }
+    }
+    measures.first()
+}
+
 /// Build the categories and per-series values for a multi-series chart: the categories are the
 /// dataset groups, and each data binding is one series carrying its value in every category (the
 /// binding's own summary operation over each group's rows). Returns `(categories, series)` where
