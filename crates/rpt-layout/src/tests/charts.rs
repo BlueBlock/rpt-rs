@@ -985,3 +985,150 @@ fn a_single_color_family_legends_its_series_by_name() {
         );
     }
 }
+
+#[test]
+fn scatter_bubble_and_gantt_render_category_legends_when_visible() {
+    use rpt_model::{ChartGraphType as Gt, ChartLegendPosition as Lp, ChartObject};
+
+    // Scatter & Bubble: 2 group categories ("East", "West") -> 2 legend swatches + labels when visible.
+    for gt in [Gt::Scatter, Gt::Bubble] {
+        let mut cdef = ChartObject::default();
+        cdef.definition.graph_type = gt;
+        cdef.definition.legend_position = Lp::Right;
+        cdef.category_refs = vec!["t.region".into()];
+        cdef.data_refs = if gt == Gt::Bubble {
+            vec!["t.x".into(), "t.y".into(), "t.z".into()]
+        } else {
+            vec!["t.x".into(), "t.y".into()]
+        };
+
+        let make_report = |visible: bool| {
+            let mut report = Report::default();
+            report.print_options.content_width = Twips(12240);
+            report.print_options.content_height = Twips(15840);
+            report.data_definition.groups = vec![rpt_model::Group {
+                condition_field: "t.region".into(),
+                ..Default::default()
+            }];
+            let mut def = cdef.clone();
+            def.definition.legend_visible = visible;
+            let mut chart = ReportObject::default();
+            chart.name = "Graph1".into();
+            chart.bounds = Rect {
+                left: Twips(100),
+                top: Twips(0),
+                width: Twips(7200),
+                height: Twips(4320),
+            };
+            chart.kind = ReportObjectKind::Chart(Box::new(def));
+            report.report_definition.areas = vec![
+                area(
+                    AreaSectionKind::ReportHeader,
+                    vec![section(
+                        AreaSectionKind::ReportHeader,
+                        "RH",
+                        4320,
+                        vec![chart],
+                    )],
+                ),
+                area(
+                    AreaSectionKind::Detail,
+                    vec![section(AreaSectionKind::Detail, "D", 240, vec![])],
+                ),
+            ];
+            report
+        };
+
+        let saved = saved_data(
+            &[
+                ("t.region", FieldValueType::String),
+                ("t.x", FieldValueType::Number),
+                ("t.y", FieldValueType::Number),
+                ("t.z", FieldValueType::Number),
+            ],
+            &[&["East", "10", "20", "5"], &["West", "30", "40", "12"]],
+        );
+
+        let vis_doc = rendered(&make_report(true), &saved);
+        let vis_texts: Vec<String> = vis_doc.pages[0]
+            .ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Text(t) => Some(t.text.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            vis_texts.iter().any(|t| t == "East") && vis_texts.iter().any(|t| t == "West"),
+            "{gt:?} with legend_visible=true must legend its categories: {vis_texts:?}"
+        );
+        let swatches = vis_doc.pages[0]
+            .ops
+            .iter()
+            .filter(|op| matches!(op, DrawOp::Rect(r) if r.bounds.width.0 == 150 && r.bounds.height.0 == 150))
+            .count();
+        assert_eq!(swatches, 2, "{gt:?} expected 2 legend swatches");
+
+        let hid_doc = rendered(&make_report(false), &saved);
+        let hid_swatches = hid_doc.pages[0]
+            .ops
+            .iter()
+            .filter(|op| matches!(op, DrawOp::Rect(r) if r.bounds.width.0 == 150 && r.bounds.height.0 == 150))
+            .count();
+        assert_eq!(
+            hid_swatches, 0,
+            "{gt:?} with legend_visible=false draws no swatches"
+        );
+    }
+
+    // Gantt: 2 records -> 2 swatch squares + bars when legend_visible=true.
+    let mut gdef = ChartObject::default();
+    gdef.data_refs = vec!["t.start".into(), "t.finish".into()];
+    gdef.definition.graph_type = Gt::Gantt;
+    gdef.definition.legend_visible = true;
+    gdef.definition.legend_position = Lp::Right;
+    let mut gchart = ReportObject::default();
+    gchart.name = "Graph1".into();
+    gchart.bounds = Rect {
+        left: Twips(100),
+        top: Twips(0),
+        width: Twips(7200),
+        height: Twips(4320),
+    };
+    gchart.kind = ReportObjectKind::Chart(Box::new(gdef));
+    let mut greport = Report::default();
+    greport.print_options.content_width = Twips(12240);
+    greport.print_options.content_height = Twips(15840);
+    greport.report_definition.areas = vec![
+        area(
+            AreaSectionKind::ReportHeader,
+            vec![section(
+                AreaSectionKind::ReportHeader,
+                "RH",
+                4320,
+                vec![gchart],
+            )],
+        ),
+        area(
+            AreaSectionKind::Detail,
+            vec![section(AreaSectionKind::Detail, "D", 240, vec![])],
+        ),
+    ];
+    let gsaved = saved_data(
+        &[
+            ("t.start", FieldValueType::Date),
+            ("t.finish", FieldValueType::Date),
+        ],
+        &[&["2024-01-01", "2024-01-10"], &["2024-01-05", "2024-01-15"]],
+    );
+    let gdoc = rendered(&greport, &gsaved);
+    let gswatches = gdoc.pages[0]
+        .ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::Rect(r) if r.bounds.width.0 == 150 && r.bounds.height.0 == 150))
+        .count();
+    assert_eq!(
+        gswatches, 2,
+        "Gantt with legend_visible=true expected 2 legend swatches"
+    );
+}

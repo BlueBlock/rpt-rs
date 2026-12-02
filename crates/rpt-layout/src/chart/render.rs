@@ -457,7 +457,7 @@ impl Formatter<'_> {
         // The data bindings are group-scoped summaries (e.g. `Sum({weight}, {@Group})`): plot one
         // (x, y) point per category group, x/y = each binding's per-group value. Falls back to one
         // point per detail row (formula-aware) for an ungrouped point scatter.
-        let (xy, _sizes) = self.chart_xy_points(chart, &[x_ref, y_ref]);
+        let (cats, xy, _sizes) = self.chart_xy_points(chart, &[x_ref, y_ref]);
         let points: Vec<(f64, f64)> = xy.iter().map(|p| (p[0], p[1])).collect();
         if points.is_empty() {
             self.chart_empty(
@@ -476,9 +476,19 @@ impl Formatter<'_> {
         let src = || Some(ObjectRef::new(section_name, ObjectKind::Chart).named(&obj.name));
         let (caption_ops, rect, title) =
             reserve_captions(style, rect, &chart.definition.title, &src);
-        let cx = chart::ChartCtx {
+        let legend_series: Vec<(String, f64)> = cats.iter().map(|c| (c.clone(), 0.0)).collect();
+        let (legend_ops, body) = resolve_legend(
             style,
             rect,
+            legend_kind(chart),
+            &legend_series,
+            false,
+            section_name,
+            &obj.name,
+        );
+        let cx = chart::ChartCtx {
+            style,
+            rect: body,
             title,
             axis_titles,
             section_name,
@@ -487,6 +497,7 @@ impl Formatter<'_> {
         };
         let ops = chart::scatter_chart(&cx, &points, None);
         self.cur.extend(caption_ops);
+        self.cur.extend(legend_ops);
         self.cur.extend(ops);
     }
 
@@ -518,7 +529,7 @@ impl Formatter<'_> {
         };
         // Three group-scoped bindings (x, y, size): one bubble per category group, area ∝ the size
         // binding's per-group value. Falls back to one bubble per detail row (formula-aware).
-        let (xyz, sizes) = self.chart_xy_points(chart, &[x_ref, y_ref, size_ref]);
+        let (cats, xyz, sizes) = self.chart_xy_points(chart, &[x_ref, y_ref, size_ref]);
         let points: Vec<(f64, f64)> = xyz.iter().map(|p| (p[0], p[1])).collect();
         if points.is_empty() {
             self.chart_empty(
@@ -536,9 +547,19 @@ impl Formatter<'_> {
         let src = || Some(ObjectRef::new(section_name, ObjectKind::Chart).named(&obj.name));
         let (caption_ops, rect, title) =
             reserve_captions(style, rect, &chart.definition.title, &src);
-        let cx = chart::ChartCtx {
+        let legend_series: Vec<(String, f64)> = cats.iter().map(|c| (c.clone(), 0.0)).collect();
+        let (legend_ops, body) = resolve_legend(
             style,
             rect,
+            legend_kind(chart),
+            &legend_series,
+            false,
+            section_name,
+            &obj.name,
+        );
+        let cx = chart::ChartCtx {
+            style,
+            rect: body,
             title,
             axis_titles,
             section_name,
@@ -547,23 +568,25 @@ impl Formatter<'_> {
         };
         let ops = chart::scatter_chart(&cx, &points, Some(&sizes));
         self.cur.extend(caption_ops);
+        self.cur.extend(legend_ops);
         self.cur.extend(ops);
     }
 
-    /// Build the XY(Z) points for a scatter/bubble chart from `refs` (two bindings for scatter, three
-    /// for bubble). Scatter/bubble bindings are group-scoped summaries, so the primary source is one
-    /// point per category group — each binding's per-group value (a formula binding resolves through
-    /// its precomputed group summary). An ungrouped chart falls back to one point per detail row,
-    /// evaluating each binding (formula-aware) in the row context. Returns the points as `[x, y, z]`
-    /// (z = 0 with two bindings) plus the z (size) values aligned with the points for the bubble path.
+    /// Build the category labels and XY(Z) points for a scatter/bubble chart from `refs` (two
+    /// bindings for scatter, three for bubble). Scatter/bubble bindings are group-scoped summaries,
+    /// so the primary source is one point per category group — each binding's per-group value (a
+    /// formula binding resolves through its precomputed group summary). An ungrouped chart falls
+    /// back to one point per detail row, evaluating each binding (formula-aware) in the row context.
+    /// Returns `(categories, points, sizes)` where `points` holds `[x, y, z]` (`z = 0` for two
+    /// bindings) aligned with `categories` and `sizes` for the bubble path.
     fn chart_xy_points(
         &self,
         chart: &rpt_model::ChartObject,
         refs: &[&str],
-    ) -> (Vec<[f64; 3]>, Vec<f64>) {
+    ) -> (Vec<String>, Vec<[f64; 3]>, Vec<f64>) {
         let want_size = refs.len() >= 3;
         // Per-group: each binding's value in every category group.
-        let (_cats, series) = aggregate::chart_series_multi(self.dataset, &self.locale, chart);
+        let (mut cats, series) = aggregate::chart_series_multi(self.dataset, &self.locale, chart);
         if series.len() >= refs.len() {
             let n = series.iter().map(|(_, v)| v.len()).min().unwrap_or(0);
             if n > 0 {
@@ -574,7 +597,8 @@ impl Formatter<'_> {
                     pts.push([series[0].1[i], series[1].1[i], z]);
                     sizes.push(z);
                 }
-                return (pts, sizes);
+                cats.truncate(n);
+                return (cats, pts, sizes);
             }
         }
         // Fallback: one point per detail row, each binding evaluated (formula-aware) in the row.
@@ -598,7 +622,8 @@ impl Formatter<'_> {
             pts.push([x, y, z]);
             sizes.push(z);
         }
-        (pts, sizes)
+        let fallback_cats = (1..=pts.len()).map(|i| i.to_string()).collect();
+        (fallback_cats, pts, sizes)
     }
 
     /// Render a stock chart: a vertical hi-lo bar per category (its low/high the category's minimum
@@ -788,9 +813,20 @@ impl Formatter<'_> {
         let src = || Some(ObjectRef::new(section_name, ObjectKind::Chart).named(&obj.name));
         let (caption_ops, rect, title) =
             reserve_captions(style, rect, &chart.definition.title, &src);
-        let cx = chart::ChartCtx {
+        let legend_series: Vec<(String, f64)> =
+            bars.iter().map(|b| (b.label.clone(), 0.0)).collect();
+        let (legend_ops, body) = resolve_legend(
             style,
             rect,
+            legend_kind(chart),
+            &legend_series,
+            false,
+            section_name,
+            &obj.name,
+        );
+        let cx = chart::ChartCtx {
+            style,
+            rect: body,
             title,
             axis_titles,
             section_name,
@@ -799,6 +835,7 @@ impl Formatter<'_> {
         };
         let ops = chart::gantt_chart(&cx, &bars);
         self.cur.extend(caption_ops);
+        self.cur.extend(legend_ops);
         self.cur.extend(ops);
     }
 
