@@ -92,14 +92,13 @@ fn unsupported_kind_name(kind: &ReportObjectKind) -> Option<&'static str> {
 }
 
 /// The positional context an object is placed into: the band's section name, its page-space
-/// `origin_y` and grown `band_height`, the section's design height (gating a section-spanning box's
-/// growth), and the per-object `instance` id shared by an object's runs and adornment.
+/// `origin_y` and grown `band_height`, and the per-object `instance` id shared by an object's runs
+/// and adornment.
 #[derive(Debug, Clone, Copy)]
 struct Placement<'a> {
     section_name: &'a str,
     origin_y: i32,
     band_height: i32,
-    section_design_height: i32,
     instance: u32,
 }
 
@@ -192,9 +191,7 @@ impl Formatter<'_> {
             .collect();
         // Box fills underlay the row content: emit box objects first, then everything else, so a
         // row-shading (zebra) box sits behind the text/fields/images even though it is stored after
-        // them in object order. `height` is the band's grown height; the section's design height gates
-        // a section-spanning box's growth (see `emit_object`).
-        let design_height = section.height.0;
+        // them in object order. `height` is the band's grown height (`band_height` in `Placement`).
         for boxes_first in [true, false] {
             for (i, (obj, plan)) in section.objects.iter().zip(plans).enumerate() {
                 if Some(i) == skip {
@@ -217,7 +214,6 @@ impl Formatter<'_> {
                     plan.as_ref(),
                     ctx,
                     height,
-                    design_height,
                     subs.get(i).and_then(Option::as_ref),
                 );
             }
@@ -233,7 +229,6 @@ impl Formatter<'_> {
         plan: Option<&TextPlan>,
         ctx: Option<&DataContext>,
         band_height: i32,
-        section_design_height: i32,
         sub: Option<&SubreportRender>,
     ) {
         // A conditional visibility formula, when present, overrides the static suppress flag. It is
@@ -253,7 +248,6 @@ impl Formatter<'_> {
             section_name,
             origin_y,
             band_height,
-            section_design_height,
             instance,
         };
 
@@ -431,10 +425,8 @@ impl Formatter<'_> {
         let rect = self.page_rect(&obj.bounds, at.origin_y);
         // A box that names a later end section spans down to it: its height is the run from
         // its top to that section's bottom (summed from the design section layout). Otherwise
-        // it is an in-section box: a section-spanning background box (its design bottom reaches
-        // most of the way down the section) grows with the band, so when can-grow content makes
-        // the row taller the shading/frame tracks the actual rendered height instead of covering
-        // only the top slice, preserving its distance from the band bottom.
+        // it is an in-section box, which only stretches to the band's grown bottom when its
+        // `extend_to_bottom_of_section` flag is set; otherwise it keeps its authored height.
         let spans = self.spans_sections(b.shape.end_section_index, at.section_name);
         let rect = if spans {
             self.span_rect(
@@ -443,8 +435,10 @@ impl Formatter<'_> {
                 b.shape.end_section_index,
                 obj.bounds.top.0,
             )
+        } else if b.shape.extend_to_bottom_of_section {
+            extend_section_box(rect, &obj.bounds, at.band_height)
         } else {
-            extend_section_box(rect, &obj.bounds, at.band_height, at.section_design_height)
+            rect
         };
         // Fill/border resolve the per-row conditional-format formulas first (e.g. a color
         // swatch's `BackgroundColor = Color({r},{g},{b})`), then the static colors.
@@ -1471,27 +1465,14 @@ fn is_page_total(reference: &str) -> bool {
     matches!(key.as_str(), "pagenofm" | "totalpagecount")
 }
 
-/// Extend a section-spanning box to the band's grown height. A box whose design bottom reaches at
-/// least 80% of the section's design height is treated as a full-section background/frame: when the
-/// band grows past its design height (can-grow content), the box's bottom follows, preserving the gap
-/// between the box bottom and the band bottom. A partial box, or a band that did not grow, is
-/// returned unchanged.
-fn extend_section_box(
-    rect: Rect,
-    design: &Rect,
-    band_height: i32,
-    section_design_height: i32,
-) -> Rect {
-    if section_design_height <= 0 || band_height <= section_design_height {
+/// Extend a box with `extend_to_bottom_of_section` enabled down to the band's rendered bottom
+/// (`band_height`), never shrinking below its authored design height.
+fn extend_section_box(rect: Rect, design: &Rect, band_height: i32) -> Rect {
+    if band_height <= 0 {
         return rect;
     }
-    let design_bottom = design.top.0 + design.height.0;
-    if design_bottom * 5 < section_design_height * 4 {
-        return rect; // a partial box, not a full-section background
-    }
-    let bottom_gap = (section_design_height - design_bottom).max(0);
     let mut grown = rect;
-    grown.height = Twips((band_height - bottom_gap - design.top.0).max(design.height.0));
+    grown.height = Twips((band_height - design.top.0).max(design.height.0));
     grown
 }
 

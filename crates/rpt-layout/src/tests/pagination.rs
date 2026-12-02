@@ -1104,11 +1104,11 @@ fn page_n_of_m_resolves_final_total() {
 }
 
 /// A row-background box must (1) draw behind the row content even though it is stored after the
-/// fields in object order, and (2) grow with a can-grow detail band so the shading covers the whole
-/// rendered row rather than only its fixed-height top slice.
+/// fields in object order, and (2) grow with a can-grow detail band when
+/// `extend_to_bottom_of_section` is enabled.
 #[test]
 fn section_box_underlays_and_grows_with_the_band() {
-    // A section-spanning shaded box (top 0, height 284 of a 300-twip section).
+    // A shaded box (top 0, height 284 of a 300-twip section) with extend-to-bottom enabled.
     let mut boxo = ReportObject::default();
     boxo.name = "Zebra".into();
     boxo.bounds = Rect {
@@ -1117,7 +1117,9 @@ fn section_box_underlays_and_grows_with_the_band() {
         width: Twips(9000),
         height: Twips(284),
     };
-    boxo.kind = ReportObjectKind::Box(rpt_model::BoxShape::default());
+    let mut bs = rpt_model::BoxShape::default();
+    bs.shape.extend_to_bottom_of_section = true;
+    boxo.kind = ReportObjectKind::Box(bs);
     let shade = Color {
         a: 255,
         r: 0xf2,
@@ -1167,6 +1169,70 @@ fn section_box_underlays_and_grows_with_the_band() {
         r.bounds.height.0 > 284,
         "the box must grow with the band, got {} twips",
         r.bounds.height.0
+    );
+}
+
+/// Without `extend_to_bottom_of_section`, a shaded box keeps its authored height even when
+/// can-grow row content makes the detail band taller (Crystal `02_product_catalog` `Box1`).
+#[test]
+fn section_box_without_extend_to_bottom_keeps_authored_height() {
+    let mut boxo = ReportObject::default();
+    boxo.name = "Zebra".into();
+    boxo.bounds = Rect {
+        left: Twips(0),
+        top: Twips(0),
+        width: Twips(9000),
+        height: Twips(284),
+    };
+    boxo.kind = ReportObjectKind::Box(rpt_model::BoxShape::default());
+    let shade = Color {
+        a: 255,
+        r: 0xf2,
+        g: 0xf5,
+        b: 0xf8,
+    };
+    boxo.border.background_color = Some(shade);
+
+    let mut txt = ReportObject::default();
+    txt.name = "Wrap".into();
+    txt.bounds = Rect {
+        left: Twips(0),
+        top: Twips(0),
+        width: Twips(1000),
+        height: Twips(240),
+    };
+    txt.format.can_grow = true;
+    let mut t = TextObject::default();
+    t.text = "alpha bravo charlie delta echo foxtrot golf hotel india".into();
+    t.font_color.font.size_pt = 10.0;
+    txt.kind = ReportObjectKind::Text(t);
+
+    let mut report = tiny_report(15840);
+    report.report_definition.areas[1].sections[0].objects = vec![txt, boxo];
+    let doc = rendered(&report, &numeric_rows(1));
+
+    let ops = &doc.pages[0].ops;
+    let box_idx = ops
+        .iter()
+        .position(|op| {
+            matches!(op, DrawOp::Rect(r) if r.fill.as_ref().map(rpt_pages::Fill::representative_color) == Some(shade))
+        })
+        .expect("shaded box op");
+    let text_idx = ops
+        .iter()
+        .position(|op| matches!(op, DrawOp::Text(t) if t.text.starts_with("alpha")))
+        .expect("text op");
+    assert!(
+        box_idx < text_idx,
+        "the box fill must precede (underlay) the row text: box@{box_idx} text@{text_idx}"
+    );
+    let DrawOp::Rect(r) = &ops[box_idx] else {
+        unreachable!()
+    };
+    assert_eq!(
+        r.bounds.height,
+        Twips(284),
+        "box without extend_to_bottom_of_section must keep authored 284-twip height"
     );
 }
 
