@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- Proportional charts (`Pie`, `Doughnut`, `Funnel`) now omit redundant per-slice/band category labels when the legend already identifies entries, unless `ChartDataPoint::ShowLabel` is explicitly set.
 - The last unrecognized record type in the corpus, `0x32` in the `ReportParametersStream`, is now named
   `GroupValueRecord`. It describes one group instance: its condition field and value, first record and record count.
   Reports carrying one (`Top5USA_piechart.rpt`, `USAvsFrance.rpt`) no longer warn "1 record(s) were not

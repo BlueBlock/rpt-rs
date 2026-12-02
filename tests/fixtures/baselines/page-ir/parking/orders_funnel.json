@@ -155,39 +155,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 3280,
-        "top": 1225,
-        "width": 2800,
-        "height": 200
-      },
-      "text": "1/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 255,
-        "g": 255,
-        "b": 255
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -226,39 +193,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 3280,
-        "top": 1865,
-        "width": 2800,
-        "height": 200
-      },
-      "text": "2/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 255,
-        "g": 255,
-        "b": 255
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -313,39 +247,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 3280,
-        "top": 2505,
-        "width": 2800,
-        "height": 200
-      },
-      "text": "3/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 255,
-        "g": 255,
-        "b": 255
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -384,39 +285,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 3280,
-        "top": 3145,
-        "width": 2800,
-        "height": 200
-      },
-      "text": "4/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 255,
-        "g": 255,
-        "b": 255
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -471,39 +339,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 3280,
-        "top": 3785,
-        "width": 2800,
-        "height": 200
-      },
-      "text": "5/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 255,
-        "g": 255,
-        "b": 255
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -542,39 +377,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 3280,
-        "top": 4425,
-        "width": 2800,
-        "height": 200
-      },
-      "text": "6/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 255,
-        "g": 255,
-        "b": 255
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",

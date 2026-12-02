@@ -311,39 +311,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 1464,
-        "top": 604,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Air",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "PieChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -674,39 +641,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 2234,
-        "top": 1660,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Ocean",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "PieChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -869,39 +803,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "PieChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 1213,
-        "top": 2697,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Rail",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "PieChart",
@@ -1324,39 +1225,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "PieChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 121,
-        "top": 1407,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Road",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "PieChart",
@@ -1820,39 +1688,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "DoughnutChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 6797,
-        "top": 604,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Air",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "DoughnutChart",
@@ -2483,39 +2318,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 7567,
-        "top": 1660,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Ocean",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "DoughnutChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -2810,39 +2612,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "DoughnutChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 6546,
-        "top": 2697,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Rail",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "DoughnutChart",
@@ -3649,39 +3418,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "DoughnutChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 5454,
-        "top": 1407,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Road",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "DoughnutChart",

@@ -6301,39 +6301,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 4012,
-        "top": 1743,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "12/31/2023",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -6384,39 +6351,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 4077,
-        "top": 1745,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "1/7/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -6459,39 +6393,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 4152,
-        "top": 1749,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "1/14/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -6570,39 +6471,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 4312,
-        "top": 1764,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "1/28/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -6653,39 +6521,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 4499,
-        "top": 1795,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "2/4/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -6756,39 +6591,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 4649,
-        "top": 1831,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "2/11/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -6847,39 +6649,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 4811,
-        "top": 1883,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "2/18/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -6986,39 +6755,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 5068,
-        "top": 2000,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "2/25/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -7093,39 +6829,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 5300,
-        "top": 2162,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "3/3/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -7192,39 +6895,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 5432,
-        "top": 2303,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "3/10/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -7311,39 +6981,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 5529,
-        "top": 2468,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "3/17/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -7418,39 +7055,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 5575,
-        "top": 2653,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "3/24/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -7545,39 +7149,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 5557,
-        "top": 3099,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "3/31/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -7656,39 +7227,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 5462,
-        "top": 3304,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "4/7/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -7779,39 +7317,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 5281,
-        "top": 3503,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "4/14/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -7966,39 +7471,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 4838,
-        "top": 3756,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "4/21/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -8089,39 +7561,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 4237,
-        "top": 3893,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "4/28/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -8232,39 +7671,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 3775,
-        "top": 3898,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "5/5/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -8359,39 +7765,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 3310,
-        "top": 3818,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "5/12/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -8498,39 +7871,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 2891,
-        "top": 3649,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "5/19/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -8649,39 +7989,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 2570,
-        "top": 3398,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "5/26/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -8784,39 +8091,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 2399,
-        "top": 3086,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "6/2/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -8939,39 +8213,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 2418,
-        "top": 2499,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "6/9/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -9082,39 +8323,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 2647,
-        "top": 2173,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "6/16/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",
@@ -9317,39 +8525,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 3359,
-        "top": 1818,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "6/23/2024",
-      "font": {
-        "family": "Arial",
-        "size_pt": 6.75,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "Section1",
         "object_name": "Graph1",

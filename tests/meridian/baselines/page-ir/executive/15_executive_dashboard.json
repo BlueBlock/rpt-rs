@@ -1422,39 +1422,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 1026,
-        "top": 8255,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Air",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "ModeSplitPie",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -1773,39 +1740,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 1767,
-        "top": 9271,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Ocean",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "ModeSplitPie",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Polygon",
       "points": [
         {
@@ -1964,39 +1898,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "ModeSplitPie",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 785,
-        "top": 10269,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Rail",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "ModeSplitPie",
@@ -2403,39 +2304,6 @@
         "width": 20,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "ModeSplitPie",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": -265,
-        "top": 9028,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Road",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 4.5,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "ModeSplitPie",

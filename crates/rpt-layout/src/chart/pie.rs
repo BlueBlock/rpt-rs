@@ -113,11 +113,14 @@ fn flat_pie(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp> {
                 &src,
             ));
         }
-        // Category label at the slice's outer midpoint.
-        let lr = radius as f64 * 1.02;
-        let lx = cx + (lr * mid.cos()) as i32;
-        let ly = cy + (lr * mid.sin()) as i32;
-        ops.push(disc_label(style, lx, ly, label, &src));
+        // Category label at the slice's outer midpoint (omitted when a legend already identifies
+        // slices, unless `data_point` explicitly asks for slice labels).
+        if style.show_slice_labels() {
+            let lr = radius as f64 * 1.02;
+            let lx = cx + (lr * mid.cos()) as i32;
+            let ly = cy + (lr * mid.sin()) as i32;
+            ops.push(disc_label(style, lx, ly, label, &src));
+        }
         angle += sweep;
     }
 
@@ -259,14 +262,16 @@ fn depth_pie(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp> {
                 &src,
             ));
         }
-        let lr = 1.04;
-        ops.push(disc_label(
-            style,
-            (cxf + rx * lr * mid.cos()) as i32,
-            (cyf + ry * lr * mid.sin() + drop) as i32,
-            label,
-            &src,
-        ));
+        if style.show_slice_labels() {
+            let lr = 1.04;
+            ops.push(disc_label(
+                style,
+                (cxf + rx * lr * mid.cos()) as i32,
+                (cyf + ry * lr * mid.sin() + drop) as i32,
+                label,
+                &src,
+            ));
+        }
     }
 
     ops
@@ -480,6 +485,67 @@ mod tests {
             assert!(
                 p.points.iter().all(|pt| pt.y.0 as f64 >= cyf - 1.0),
                 "crust wall stays on the front (lower) rim, below the ellipse centre"
+            );
+        }
+    }
+
+    #[test]
+    fn legend_visible_omits_outer_slice_labels_unless_show_label() {
+        use crate::chart::ChartStyle;
+        let r = rect();
+        let def_legend = rpt_model::ChartDefinition {
+            legend_visible: true,
+            data_point: rpt_model::ChartDataPoint::None,
+            ..Default::default()
+        };
+        let cx_legend = ChartCtx {
+            style: ChartStyle {
+                def: &def_legend,
+                height: r.height,
+            },
+            ..ChartCtx::test(r, "Split", AxisTitles::default(), false)
+        };
+        for depth in [false, true] {
+            let ops = pie_chart(&cx_legend, &series(), depth);
+            let texts: Vec<String> = ops
+                .iter()
+                .filter_map(|o| match o {
+                    DrawOp::Text(t) => Some(t.text.clone()),
+                    _ => None,
+                })
+                .collect();
+            for c in ["Canada", "USA", "Mexico"] {
+                assert!(
+                    !texts.contains(&c.to_string()),
+                    "depth={depth}: legend_visible omits slice label {c}: {texts:?}"
+                );
+            }
+        }
+
+        let def_show = rpt_model::ChartDefinition {
+            legend_visible: true,
+            data_point: rpt_model::ChartDataPoint::ShowLabel,
+            ..Default::default()
+        };
+        let cx_show = ChartCtx {
+            style: ChartStyle {
+                def: &def_show,
+                height: r.height,
+            },
+            ..ChartCtx::test(r, "Split", AxisTitles::default(), false)
+        };
+        let ops = pie_chart(&cx_show, &series(), false);
+        let texts: Vec<String> = ops
+            .iter()
+            .filter_map(|o| match o {
+                DrawOp::Text(t) => Some(t.text.clone()),
+                _ => None,
+            })
+            .collect();
+        for c in ["Canada", "USA", "Mexico"] {
+            assert!(
+                texts.contains(&c.to_string()),
+                "ShowLabel keeps outer slice label {c}: {texts:?}"
             );
         }
     }

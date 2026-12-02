@@ -94,33 +94,37 @@ pub(crate) fn funnel_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawO
             source: src(),
         }));
 
-        // Category (always) + value (gated) labels, centred in the band.
+        // Category (unless a legend already identifies bands) + value (gated) labels, centred in
+        // the band.
         let mid_y = ty + band_h / 2;
-        let text = if show_labels {
-            format!("{}  {}", label, fmt_val(*val))
-        } else {
-            label.clone()
+        let label_text: Option<String> = match (style.show_slice_labels(), show_labels) {
+            (true, true) => Some(format!("{}  {}", label, fmt_val(*val))),
+            (true, false) => Some(label.clone()),
+            (false, true) => Some(fmt_val(*val)),
+            (false, false) => None,
         };
-        ops.push(DrawOp::Text(TextRun {
-            bounds: Rect {
-                left: Twips(cx - 1400),
-                top: Twips(mid_y - 100),
-                width: Twips(2800),
-                height: Twips(200),
-            },
-            text,
-            font: FontSpec {
-                family: "Arial".into(),
-                size_pt: style.scaled_pt(LABEL_PT),
-                ..Default::default()
-            },
-            color: WHITE,
-            align: TextAlign::Center,
-            rotation: 0.0,
-            metrics: None,
-            character_spacing: Twips(0),
-            source: src(),
-        }));
+        if let Some(text) = label_text {
+            ops.push(DrawOp::Text(TextRun {
+                bounds: Rect {
+                    left: Twips(cx - 1400),
+                    top: Twips(mid_y - 100),
+                    width: Twips(2800),
+                    height: Twips(200),
+                },
+                text,
+                font: FontSpec {
+                    family: "Arial".into(),
+                    size_pt: style.scaled_pt(LABEL_PT),
+                    ..Default::default()
+                },
+                color: WHITE,
+                align: TextAlign::Center,
+                rotation: 0.0,
+                metrics: None,
+                character_spacing: Twips(0),
+                source: src(),
+            }));
+        }
     }
 
     ops
@@ -202,5 +206,45 @@ mod tests {
         assert!(!has_value(&without, "12"), "value omitted when disabled");
         // Category labels remain in both.
         assert!(has_value(&without, "Leads"), "category label remains");
+    }
+
+    #[test]
+    fn legend_visible_omits_band_category_labels() {
+        use crate::chart::ChartStyle;
+        let s = vec![("Leads".into(), 100.0), ("Won".into(), 12.0)];
+        let r = rect();
+        let def_legend = rpt_model::ChartDefinition {
+            legend_visible: true,
+            data_point: rpt_model::ChartDataPoint::None,
+            ..Default::default()
+        };
+        let texts_of = |show_labels: bool| -> Vec<String> {
+            let cx = ChartCtx {
+                style: ChartStyle {
+                    def: &def_legend,
+                    height: r.height,
+                },
+                ..ChartCtx::test(r, "T", AxisTitles::default(), show_labels)
+            };
+            funnel_chart(&cx, &s)
+                .into_iter()
+                .filter_map(|o| match o {
+                    DrawOp::Text(t) => Some(t.text),
+                    _ => None,
+                })
+                .collect()
+        };
+
+        let no_val = texts_of(false);
+        assert!(
+            !no_val.iter().any(|t| t == "Leads" || t == "Won"),
+            "legend_visible omits category text when show_labels=false: {no_val:?}"
+        );
+
+        let with_val = texts_of(true);
+        assert!(
+            with_val.iter().any(|t| t == "12") && !with_val.iter().any(|t| t.contains("Leads")),
+            "legend_visible with show_labels=true emits only values: {with_val:?}"
+        );
     }
 }

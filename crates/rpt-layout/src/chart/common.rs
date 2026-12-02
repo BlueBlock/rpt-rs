@@ -215,6 +215,14 @@ impl ChartStyle<'_> {
     pub(super) fn label_line_h(self) -> i32 {
         (self.label_pt() * 23.0) as i32
     }
+
+    /// Whether a proportional chart (pie/doughnut/funnel) draws per-slice/band category labels
+    /// directly on the graphic. When a legend is visible, Crystal identifies slices through the
+    /// legend alone unless `data_point` explicitly asks for labels (`ChartDataPoint::ShowLabel`);
+    /// when no legend is shown, slices keep their category labels so they remain identifiable.
+    pub(super) fn show_slice_labels(self) -> bool {
+        !self.def.legend_visible || self.def.data_point == rpt_model::ChartDataPoint::ShowLabel
+    }
 }
 
 /// The native engine's default chart-title point size at [`FONT_REF_HEIGHT`] (Arial 14, bold) —
