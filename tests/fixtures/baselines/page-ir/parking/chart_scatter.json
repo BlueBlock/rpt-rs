@@ -197,7 +197,7 @@
         "width": 840,
         "height": 220
       },
-      "text": "100",
+      "text": "40",
       "font": {
         "family": "Arial",
         "size_pt": 7.5,
@@ -257,7 +257,7 @@
         "width": 840,
         "height": 220
       },
-      "text": "200",
+      "text": "80",
       "font": {
         "family": "Arial",
         "size_pt": 7.5,
@@ -317,7 +317,7 @@
         "width": 840,
         "height": 220
       },
-      "text": "300",
+      "text": "120",
       "font": {
         "family": "Arial",
         "size_pt": 7.5,
@@ -377,7 +377,7 @@
         "width": 840,
         "height": 220
       },
-      "text": "400",
+      "text": "160",
       "font": {
         "family": "Arial",
         "size_pt": 7.5,
@@ -437,7 +437,7 @@
         "width": 840,
         "height": 220
       },
-      "text": "500",
+      "text": "200",
       "font": {
         "family": "Arial",
         "size_pt": 7.5,
@@ -497,7 +497,7 @@
         "width": 840,
         "height": 220
       },
-      "text": "600",
+      "text": "240",
       "font": {
         "family": "Arial",
         "size_pt": 7.5,
@@ -612,11 +612,11 @@
     {
       "op": "Line",
       "from": {
-        "x": 4583,
+        "x": 4477,
         "y": 645
       },
       "to": {
-        "x": 4583,
+        "x": 4477,
         "y": 3925
       },
       "stroke": {
@@ -639,7 +639,247 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 4183,
+        "left": 4077,
+        "top": 3955,
+        "width": 800,
+        "height": 220
+      },
+      "text": "4",
+      "font": {
+        "family": "Arial",
+        "size_pt": 8.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 5220,
+        "y": 645
+      },
+      "to": {
+        "x": 5220,
+        "y": 3925
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 4820,
+        "top": 3955,
+        "width": 800,
+        "height": 220
+      },
+      "text": "8",
+      "font": {
+        "family": "Arial",
+        "size_pt": 8.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 5962,
+        "y": 645
+      },
+      "to": {
+        "x": 5962,
+        "y": 3925
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5562,
+        "top": 3955,
+        "width": 800,
+        "height": 220
+      },
+      "text": "12",
+      "font": {
+        "family": "Arial",
+        "size_pt": 8.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6705,
+        "y": 645
+      },
+      "to": {
+        "x": 6705,
+        "y": 3925
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6305,
+        "top": 3955,
+        "width": 800,
+        "height": 220
+      },
+      "text": "16",
+      "font": {
+        "family": "Arial",
+        "size_pt": 8.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7447,
+        "y": 645
+      },
+      "to": {
+        "x": 7447,
+        "y": 3925
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7047,
         "top": 3955,
         "width": 800,
         "height": 220
@@ -672,11 +912,11 @@
     {
       "op": "Line",
       "from": {
-        "x": 5432,
+        "x": 8190,
         "y": 645
       },
       "to": {
-        "x": 5432,
+        "x": 8190,
         "y": 3925
       },
       "stroke": {
@@ -699,12 +939,12 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 5032,
+        "left": 7790,
         "top": 3955,
         "width": 800,
         "height": 220
       },
-      "text": "40",
+      "text": "24",
       "font": {
         "family": "Arial",
         "size_pt": 8.0,
@@ -732,11 +972,11 @@
     {
       "op": "Line",
       "from": {
-        "x": 6280,
+        "x": 8932,
         "y": 645
       },
       "to": {
-        "x": 6280,
+        "x": 8932,
         "y": 3925
       },
       "stroke": {
@@ -759,192 +999,12 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 5880,
+        "left": 8532,
         "top": 3955,
         "width": 800,
         "height": 220
       },
-      "text": "60",
-      "font": {
-        "family": "Arial",
-        "size_pt": 8.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 7129,
-        "y": 645
-      },
-      "to": {
-        "x": 7129,
-        "y": 3925
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 221,
-          "g": 221,
-          "b": 221
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 6729,
-        "top": 3955,
-        "width": 800,
-        "height": 220
-      },
-      "text": "80",
-      "font": {
-        "family": "Arial",
-        "size_pt": 8.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 7977,
-        "y": 645
-      },
-      "to": {
-        "x": 7977,
-        "y": 3925
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 221,
-          "g": 221,
-          "b": 221
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 7577,
-        "top": 3955,
-        "width": 800,
-        "height": 220
-      },
-      "text": "100",
-      "font": {
-        "family": "Arial",
-        "size_pt": 8.0,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 8826,
-        "y": 645
-      },
-      "to": {
-        "x": 8826,
-        "y": 3925
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 221,
-          "g": 221,
-          "b": 221
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "Section1",
-        "object_name": "Graph1",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8426,
-        "top": 3955,
-        "width": 800,
-        "height": 220
-      },
-      "text": "120",
+      "text": "28",
       "font": {
         "family": "Arial",
         "size_pt": 8.0,
@@ -1004,7 +1064,7 @@
         "width": 800,
         "height": 220
       },
-      "text": "140",
+      "text": "32",
       "font": {
         "family": "Arial",
         "size_pt": 8.0,
@@ -1033,20 +1093,20 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 4306,
-          "y": 1625
+          "x": 3855,
+          "y": 2868
         },
         {
-          "x": 4436,
-          "y": 1625
+          "x": 3985,
+          "y": 2868
         },
         {
-          "x": 4436,
-          "y": 1755
+          "x": 3985,
+          "y": 2998
         },
         {
-          "x": 4306,
-          "y": 1755
+          "x": 3855,
+          "y": 2998
         }
       ],
       "closed": true,
@@ -1070,20 +1130,20 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 5367,
-          "y": 1717
+          "x": 4041,
+          "y": 2471
         },
         {
-          "x": 5497,
-          "y": 1717
+          "x": 4171,
+          "y": 2471
         },
         {
-          "x": 5497,
-          "y": 1847
+          "x": 4171,
+          "y": 2601
         },
         {
-          "x": 5367,
-          "y": 1847
+          "x": 4041,
+          "y": 2601
         }
       ],
       "closed": true,
@@ -1107,20 +1167,20 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 6427,
-          "y": 1029
+          "x": 4226,
+          "y": 2207
         },
         {
-          "x": 6557,
-          "y": 1029
+          "x": 4356,
+          "y": 2207
         },
         {
-          "x": 6557,
-          "y": 1159
+          "x": 4356,
+          "y": 2337
         },
         {
-          "x": 6427,
-          "y": 1159
+          "x": 4226,
+          "y": 2337
         }
       ],
       "closed": true,
@@ -1144,20 +1204,20 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 7488,
-          "y": 1717
+          "x": 4412,
+          "y": 3364
         },
         {
-          "x": 7618,
-          "y": 1717
+          "x": 4542,
+          "y": 3364
         },
         {
-          "x": 7618,
-          "y": 1847
+          "x": 4542,
+          "y": 3494
         },
         {
-          "x": 7488,
-          "y": 1847
+          "x": 4412,
+          "y": 3494
         }
       ],
       "closed": true,
@@ -1181,20 +1241,20 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 8549,
-          "y": 1029
+          "x": 4598,
+          "y": 2802
         },
         {
-          "x": 8679,
-          "y": 1029
+          "x": 4728,
+          "y": 2802
         },
         {
-          "x": 8679,
-          "y": 1159
+          "x": 4728,
+          "y": 2932
         },
         {
-          "x": 8549,
-          "y": 1159
+          "x": 4598,
+          "y": 2932
         }
       ],
       "closed": true,
@@ -1218,20 +1278,20 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 9610,
-          "y": 1717
+          "x": 4783,
+          "y": 1380
         },
         {
-          "x": 9740,
-          "y": 1717
+          "x": 4913,
+          "y": 1380
         },
         {
-          "x": 9740,
-          "y": 1847
+          "x": 4913,
+          "y": 1510
         },
         {
-          "x": 9610,
-          "y": 1847
+          "x": 4783,
+          "y": 1510
         }
       ],
       "closed": true,
@@ -1241,6 +1301,894 @@
           "r": 254,
           "g": 206,
           "b": 96
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 4969,
+          "y": 3596
+        },
+        {
+          "x": 5099,
+          "y": 3596
+        },
+        {
+          "x": 5099,
+          "y": 3726
+        },
+        {
+          "x": 4969,
+          "y": 3726
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 39,
+          "g": 117,
+          "b": 139
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 5155,
+          "y": 2670
+        },
+        {
+          "x": 5285,
+          "y": 2670
+        },
+        {
+          "x": 5285,
+          "y": 2800
+        },
+        {
+          "x": 5155,
+          "y": 2800
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 218,
+          "g": 112,
+          "b": 98
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 5340,
+          "y": 3364
+        },
+        {
+          "x": 5470,
+          "y": 3364
+        },
+        {
+          "x": 5470,
+          "y": 3494
+        },
+        {
+          "x": 5340,
+          "y": 3494
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 68,
+          "g": 119,
+          "b": 17
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 5526,
+          "y": 2934
+        },
+        {
+          "x": 5656,
+          "y": 2934
+        },
+        {
+          "x": 5656,
+          "y": 3064
+        },
+        {
+          "x": 5526,
+          "y": 3064
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 200,
+          "g": 39,
+          "b": 89
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 5711,
+          "y": 884
+        },
+        {
+          "x": 5841,
+          "y": 884
+        },
+        {
+          "x": 5841,
+          "y": 1014
+        },
+        {
+          "x": 5711,
+          "y": 1014
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 93,
+          "g": 7,
+          "b": 156
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 5897,
+          "y": 3464
+        },
+        {
+          "x": 6027,
+          "y": 3464
+        },
+        {
+          "x": 6027,
+          "y": 3594
+        },
+        {
+          "x": 5897,
+          "y": 3594
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 227,
+          "g": 214,
+          "b": 60
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 6083,
+          "y": 2207
+        },
+        {
+          "x": 6213,
+          "y": 2207
+        },
+        {
+          "x": 6213,
+          "y": 2337
+        },
+        {
+          "x": 6083,
+          "y": 2337
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 218,
+          "g": 164,
+          "b": 200
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 6268,
+          "y": 2868
+        },
+        {
+          "x": 6398,
+          "y": 2868
+        },
+        {
+          "x": 6398,
+          "y": 2998
+        },
+        {
+          "x": 6268,
+          "y": 2998
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 51,
+          "g": 129,
+          "b": 204
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 6454,
+          "y": 2802
+        },
+        {
+          "x": 6584,
+          "y": 2802
+        },
+        {
+          "x": 6584,
+          "y": 2932
+        },
+        {
+          "x": 6454,
+          "y": 2932
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 241,
+          "g": 194,
+          "b": 131
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 6640,
+          "y": 1380
+        },
+        {
+          "x": 6770,
+          "y": 1380
+        },
+        {
+          "x": 6770,
+          "y": 1510
+        },
+        {
+          "x": 6640,
+          "y": 1510
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 164,
+          "g": 119,
+          "b": 52
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 6825,
+          "y": 3596
+        },
+        {
+          "x": 6955,
+          "y": 3596
+        },
+        {
+          "x": 6955,
+          "y": 3726
+        },
+        {
+          "x": 6825,
+          "y": 3726
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 146,
+          "g": 186,
+          "b": 227
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 7011,
+          "y": 2670
+        },
+        {
+          "x": 7141,
+          "y": 2670
+        },
+        {
+          "x": 7141,
+          "y": 2800
+        },
+        {
+          "x": 7011,
+          "y": 2800
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 182,
+          "g": 61,
+          "b": 50
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 7196,
+          "y": 3364
+        },
+        {
+          "x": 7326,
+          "y": 3364
+        },
+        {
+          "x": 7326,
+          "y": 3494
+        },
+        {
+          "x": 7196,
+          "y": 3494
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 52,
+          "g": 206,
+          "b": 145
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 7382,
+          "y": 2934
+        },
+        {
+          "x": 7512,
+          "y": 2934
+        },
+        {
+          "x": 7512,
+          "y": 3064
+        },
+        {
+          "x": 7382,
+          "y": 3064
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 255,
+          "g": 122,
+          "b": 89
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 7568,
+          "y": 884
+        },
+        {
+          "x": 7698,
+          "y": 884
+        },
+        {
+          "x": 7698,
+          "y": 1014
+        },
+        {
+          "x": 7568,
+          "y": 1014
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 7753,
+          "y": 3464
+        },
+        {
+          "x": 7883,
+          "y": 3464
+        },
+        {
+          "x": 7883,
+          "y": 3594
+        },
+        {
+          "x": 7753,
+          "y": 3594
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 7939,
+          "y": 2207
+        },
+        {
+          "x": 8069,
+          "y": 2207
+        },
+        {
+          "x": 8069,
+          "y": 2337
+        },
+        {
+          "x": 7939,
+          "y": 2337
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 0,
+          "g": 148,
+          "b": 112
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 8125,
+          "y": 2868
+        },
+        {
+          "x": 8255,
+          "y": 2868
+        },
+        {
+          "x": 8255,
+          "y": 2998
+        },
+        {
+          "x": 8125,
+          "y": 2998
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 221,
+          "g": 88,
+          "b": 31
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 8310,
+          "y": 2802
+        },
+        {
+          "x": 8440,
+          "y": 2802
+        },
+        {
+          "x": 8440,
+          "y": 2932
+        },
+        {
+          "x": 8310,
+          "y": 2932
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 162,
+          "g": 45,
+          "b": 98
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 8496,
+          "y": 1380
+        },
+        {
+          "x": 8626,
+          "y": 1380
+        },
+        {
+          "x": 8626,
+          "y": 1510
+        },
+        {
+          "x": 8496,
+          "y": 1510
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 254,
+          "g": 206,
+          "b": 96
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 8681,
+          "y": 3596
+        },
+        {
+          "x": 8811,
+          "y": 3596
+        },
+        {
+          "x": 8811,
+          "y": 3726
+        },
+        {
+          "x": 8681,
+          "y": 3726
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 39,
+          "g": 117,
+          "b": 139
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 8867,
+          "y": 2670
+        },
+        {
+          "x": 8997,
+          "y": 2670
+        },
+        {
+          "x": 8997,
+          "y": 2800
+        },
+        {
+          "x": 8867,
+          "y": 2800
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 218,
+          "g": 112,
+          "b": 98
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 9053,
+          "y": 3364
+        },
+        {
+          "x": 9183,
+          "y": 3364
+        },
+        {
+          "x": 9183,
+          "y": 3494
+        },
+        {
+          "x": 9053,
+          "y": 3494
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 68,
+          "g": 119,
+          "b": 17
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 9238,
+          "y": 2934
+        },
+        {
+          "x": 9368,
+          "y": 2934
+        },
+        {
+          "x": 9368,
+          "y": 3064
+        },
+        {
+          "x": 9238,
+          "y": 3064
+        }
+      ],
+      "closed": true,
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 200,
+          "g": 39,
+          "b": 89
         }
       },
       "stroke": null,

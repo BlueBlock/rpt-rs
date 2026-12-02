@@ -10,6 +10,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Upgraded `rusqlite` from `0.32` (`0.32.1`) to `0.41` (`0.41.1`), updating `libsqlite3-sys` from `0.30.1` to `0.39.1` (bundled SQLite `3.54.1`) to resolve [`RUSTSEC-2026-0459`](https://rustsec.org/advisories/RUSTSEC-2026-0459) (`CVE-2026-119375`).
 
+### Fixed
+
+- `rpt-layout`: treat Crystal's `category_period: None` (SDK ordinal `0`) on date-axis charts as daily
+  bucketing rather than monthly (`LabelPeriod::from_chart`), fixing daily radar and scatter charts
+  (`parking/chart_radar`, `parking/chart_scatter`).
+- `rpt-layout`: align radar chart layout with Crystal SP40 (counter-clockwise from 3 o'clock, unfilled
+  stroked polygon with square/circular markers, 3-o'clock radial value scale ticks, outward-aligned rim
+  labels, and value/category axis titles).
+
 ### Added
 
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust

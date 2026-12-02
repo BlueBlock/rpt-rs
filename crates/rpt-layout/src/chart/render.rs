@@ -118,7 +118,7 @@ impl Formatter<'_> {
         let axis_top = chart.definition.title.as_str();
         let is_axis_family = matches!(
             chart.definition.graph_type,
-            Gt::Bar | Gt::Line | Gt::Area | Gt::NumericAxis
+            Gt::Bar | Gt::Line | Gt::Area | Gt::Radar | Gt::NumericAxis
         );
         // Reserve the subtitle band (under the title) and footnote band (at the bottom) for every
         // family, drawing those decoded text elements centrally. With neither set (the common case),
@@ -185,7 +185,7 @@ impl Formatter<'_> {
             Gt::Area => chart::area_chart(&axis_cx, &series),
             Gt::Pie => chart::pie_chart(&cx, &series, chart.definition.has_depth_effect()),
             Gt::Doughnut => chart::doughnut_chart(&cx, &series),
-            Gt::Radar => chart::radar_chart(&cx, &series),
+            Gt::Radar => chart::radar_chart(&axis_cx, &series),
             Gt::Funnel => chart::funnel_chart(&cx, &series),
             Gt::Gauge => chart::gauge_chart(&cx, &series),
             Gt::NumericAxis => chart::numeric_axis_chart(&axis_cx, &series),

@@ -199,10 +199,10 @@
     {
       "op": "Ellipse",
       "bounds": {
-        "left": 1566,
-        "top": 1521,
-        "width": 419,
-        "height": 419
+        "left": 1591,
+        "top": 1546,
+        "width": 368,
+        "height": 368
       },
       "fill": null,
       "stroke": {
@@ -225,10 +225,10 @@
     {
       "op": "Ellipse",
       "bounds": {
-        "left": 1356,
-        "top": 1311,
-        "width": 838,
-        "height": 838
+        "left": 1407,
+        "top": 1362,
+        "width": 737,
+        "height": 737
       },
       "fill": null,
       "stroke": {
@@ -251,10 +251,10 @@
     {
       "op": "Ellipse",
       "bounds": {
-        "left": 1147,
-        "top": 1102,
-        "width": 1257,
-        "height": 1257
+        "left": 1222,
+        "top": 1177,
+        "width": 1106,
+        "height": 1106
       },
       "fill": null,
       "stroke": {
@@ -277,10 +277,10 @@
     {
       "op": "Ellipse",
       "bounds": {
-        "left": 937,
-        "top": 892,
-        "width": 1676,
-        "height": 1676
+        "left": 1038,
+        "top": 993,
+        "width": 1475,
+        "height": 1475
       },
       "fill": null,
       "stroke": {
@@ -303,39 +303,12 @@
     {
       "op": "Ellipse",
       "bounds": {
-        "left": 727,
-        "top": 682,
-        "width": 2096,
-        "height": 2096
+        "left": 853,
+        "top": 808,
+        "width": 1844,
+        "height": 1844
       },
       "fill": null,
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 221,
-          "g": 221,
-          "b": 221
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 1775,
-        "y": 682
-      },
       "stroke": {
         "color": {
           "a": 255,
@@ -354,19 +327,46 @@
       }
     },
     {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 2697,
+        "y": 1730
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Text",
       "bounds": {
-        "left": 1075,
-        "top": 457,
-        "width": 1400,
-        "height": 200
+        "left": 2767,
+        "top": 1660,
+        "width": 925,
+        "height": 140
       },
       "text": "AeroCargo Express",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -376,7 +376,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -393,17 +393,17 @@
         "y": 1730
       },
       "to": {
-        "x": 1973,
-        "y": 701
+        "x": 2680,
+        "y": 1556
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -416,17 +416,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1297,
-        "top": 478,
-        "width": 1400,
-        "height": 200
+        "left": 2749,
+        "top": 1473,
+        "width": 880,
+        "height": 140
       },
       "text": "BlueWave Freight",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -436,7 +436,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -453,17 +453,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2164,
-        "y": 758
+        "x": 2631,
+        "y": 1388
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -476,17 +476,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1511,
-        "top": 541,
-        "width": 1400,
-        "height": 200
+        "left": 2696,
+        "top": 1292,
+        "width": 970,
+        "height": 140
       },
       "text": "BlueWave Logistics",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -496,7 +496,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -513,17 +513,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2341,
-        "y": 849
+        "x": 2550,
+        "y": 1232
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -536,17 +536,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1709,
-        "top": 643,
-        "width": 1400,
-        "height": 200
+        "left": 2609,
+        "top": 1124,
+        "width": 925,
+        "height": 140
       },
       "text": "BlueWave Shipping",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -556,7 +556,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -573,17 +573,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2498,
-        "y": 972
+        "x": 2442,
+        "y": 1094
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -596,17 +596,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1884,
-        "top": 781,
-        "width": 1400,
-        "height": 200
+        "left": 2493,
+        "top": 976,
+        "width": 970,
+        "height": 140
       },
       "text": "BlueWave Transport",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -616,7 +616,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -633,17 +633,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2628,
-        "y": 1123
+        "x": 2309,
+        "y": 979
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -656,17 +656,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2031,
-        "top": 950,
-        "width": 1400,
-        "height": 200
+        "left": 2350,
+        "top": 782,
+        "width": 880,
+        "height": 140
       },
       "text": "Cardinal Express",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -676,7 +676,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -693,17 +693,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2728,
-        "y": 1295
+        "x": 2158,
+        "y": 892
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -716,17 +716,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2142,
-        "top": 1143,
-        "width": 1400,
-        "height": 200
+        "left": 2187,
+        "top": 688,
+        "width": 970,
+        "height": 140
       },
       "text": "Cardinal Logistics",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -736,7 +736,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -753,17 +753,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2793,
-        "y": 1483
+        "x": 1992,
+        "y": 834
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -776,17 +776,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2215,
-        "top": 1354,
-        "width": 1400,
-        "height": 200
+        "left": 2008,
+        "top": 626,
+        "width": 1060,
+        "height": 140
       },
       "text": "Continental Shipping",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -796,7 +796,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -813,17 +813,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2821,
-        "y": 1681
+        "x": 1818,
+        "y": 809
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -836,17 +836,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2247,
-        "top": 1575,
-        "width": 1400,
-        "height": 200
+        "left": 1315,
+        "top": 599,
+        "width": 1015,
+        "height": 140
       },
       "text": "EuroFreight Express",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -873,17 +873,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2812,
-        "y": 1879
+        "x": 1644,
+        "y": 818
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -896,17 +896,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2236,
-        "top": 1797,
-        "width": 1400,
-        "height": 200
+        "left": 619,
+        "top": 608,
+        "width": 1015,
+        "height": 140
       },
       "text": "EuroFreight Freight",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -916,7 +916,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -933,17 +933,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2765,
-        "y": 2072
+        "x": 1474,
+        "y": 859
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -956,17 +956,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2184,
-        "top": 2013,
-        "width": 1400,
-        "height": 200
+        "left": 391,
+        "top": 653,
+        "width": 1060,
+        "height": 140
       },
       "text": "EuroFreight Shipping",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -976,7 +976,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -993,17 +993,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2682,
-        "y": 2253
+        "x": 1314,
+        "y": 932
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1016,17 +1016,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2091,
-        "top": 2216,
-        "width": 1400,
-        "height": 200
+        "left": 174,
+        "top": 731,
+        "width": 1105,
+        "height": 140
       },
       "text": "EuroFreight Transport",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -1036,7 +1036,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -1053,17 +1053,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2567,
-        "y": 2416
+        "x": 1172,
+        "y": 1034
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1076,17 +1076,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1962,
-        "top": 2398,
-        "width": 1400,
-        "height": 200
+        "left": 336,
+        "top": 841,
+        "width": 790,
+        "height": 140
       },
       "text": "IronRail Lines",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -1096,7 +1096,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -1113,17 +1113,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2422,
-        "y": 2553
+        "x": 1051,
+        "y": 1160
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1136,17 +1136,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1800,
-        "top": 2552,
-        "width": 1400,
-        "height": 200
+        "left": 26,
+        "top": 1047,
+        "width": 970,
+        "height": 140
       },
       "text": "IronRail Transport",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -1156,7 +1156,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -1173,17 +1173,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2255,
-        "y": 2661
+        "x": 956,
+        "y": 1308
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1196,17 +1196,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1612,
-        "top": 2673,
-        "width": 1400,
-        "height": 200
+        "left": 194,
+        "top": 1206,
+        "width": 700,
+        "height": 140
       },
       "text": "Nordic Cargo",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -1216,7 +1216,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -1233,17 +1233,17 @@
         "y": 1730
       },
       "to": {
-        "x": 2070,
-        "y": 2735
+        "x": 891,
+        "y": 1471
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1256,17 +1256,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1405,
-        "top": 2756,
-        "width": 1400,
-        "height": 200
+        "left": 33,
+        "top": 1381,
+        "width": 790,
+        "height": 140
       },
       "text": "Nordic Freight",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -1276,7 +1276,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -1293,17 +1293,17 @@
         "y": 1730
       },
       "to": {
-        "x": 1874,
-        "y": 2773
+        "x": 857,
+        "y": 1643
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1316,17 +1316,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1186,
-        "top": 2798,
-        "width": 1400,
-        "height": 200
+        "left": 88,
+        "top": 1566,
+        "width": 700,
+        "height": 140
       },
       "text": "Nordic Lines",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -1336,7 +1336,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -1353,17 +1353,17 @@
         "y": 1730
       },
       "to": {
-        "x": 1676,
-        "y": 2773
+        "x": 857,
+        "y": 1817
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1376,17 +1376,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 964,
-        "top": 2798,
-        "width": 1400,
-        "height": 200
+        "left": -92,
+        "top": 1754,
+        "width": 880,
+        "height": 140
       },
       "text": "Nordic Transport",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -1396,7 +1396,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -1413,17 +1413,17 @@
         "y": 1730
       },
       "to": {
-        "x": 1480,
-        "y": 2735
+        "x": 891,
+        "y": 1989
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1436,17 +1436,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 745,
-        "top": 2756,
-        "width": 1400,
-        "height": 200
+        "left": -102,
+        "top": 1939,
+        "width": 925,
+        "height": 140
       },
       "text": "Pacific Transport",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -1456,7 +1456,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Right",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -1473,197 +1473,17 @@
         "y": 1730
       },
       "to": {
-        "x": 1295,
-        "y": 2661
+        "x": 956,
+        "y": 2152
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 538,
-        "top": 2673,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "SeaBridge Cargo",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 1128,
-        "y": 2553
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 350,
-        "top": 2552,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "SeaBridge Express",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 983,
-        "y": 2416
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 188,
-        "top": 2398,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "SeaBridge Lines",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 868,
-        "y": 2254
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1677,16 +1497,376 @@
       "op": "Text",
       "bounds": {
         "left": 59,
-        "top": 2216,
-        "width": 1400,
-        "height": 200
+        "top": 2114,
+        "width": 835,
+        "height": 140
+      },
+      "text": "SeaBridge Cargo",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 1051,
+        "y": 2300
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 71,
+        "top": 2273,
+        "width": 925,
+        "height": 140
+      },
+      "text": "SeaBridge Express",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 1172,
+        "y": 2426
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 291,
+        "top": 2479,
+        "width": 835,
+        "height": 140
+      },
+      "text": "SeaBridge Lines",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 1314,
+        "y": 2528
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 309,
+        "top": 2589,
+        "width": 970,
+        "height": 140
       },
       "text": "SeaBridge Shipping",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 1474,
+        "y": 2601
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 616,
+        "top": 2667,
+        "width": 835,
+        "height": 140
+      },
+      "text": "SwiftLine Lines",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 1644,
+        "y": 2642
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 619,
+        "top": 2712,
+        "width": 1015,
+        "height": 140
+      },
+      "text": "SwiftLine Logistics",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 1818,
+        "y": 2651
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 1270,
+        "top": 2721,
+        "width": 1105,
+        "height": 140
+      },
+      "text": "TransGlobal Logistics",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -1713,17 +1893,317 @@
         "y": 1730
       },
       "to": {
-        "x": 785,
+        "x": 1992,
+        "y": 2626
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2008,
+        "top": 2694,
+        "width": 1105,
+        "height": 140
+      },
+      "text": "TransGlobal Transport",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 2158,
+        "y": 2568
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2187,
+        "top": 2632,
+        "width": 835,
+        "height": 140
+      },
+      "text": "Vantage Freight",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 2309,
+        "y": 2481
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2350,
+        "top": 2538,
+        "width": 880,
+        "height": 140
+      },
+      "text": "Vantage Shipping",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 2442,
+        "y": 2366
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2493,
+        "top": 2344,
+        "width": 790,
+        "height": 140
+      },
+      "text": "Zephyr Express",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 2550,
+        "y": 2228
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2609,
+        "top": 2196,
+        "width": 790,
+        "height": 140
+      },
+      "text": "Zephyr Freight",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 2631,
         "y": 2072
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 221,
+          "g": 221,
+          "b": 221
         },
-        "width": 10,
+        "width": 8,
         "style": "Single"
       },
       "source": {
@@ -1736,497 +2216,17 @@
     {
       "op": "Text",
       "bounds": {
-        "left": -34,
-        "top": 2013,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "SwiftLine Lines",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 738,
-        "y": 1879
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": -86,
-        "top": 1797,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "SwiftLine Logistics",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 729,
-        "y": 1681
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": -97,
-        "top": 1575,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "TransGlobal Logistics",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 757,
-        "y": 1483
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": -65,
-        "top": 1354,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "TransGlobal Transport",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 822,
-        "y": 1295
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 8,
-        "top": 1143,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Vantage Freight",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 922,
-        "y": 1123
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 119,
-        "top": 950,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Vantage Shipping",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 1052,
-        "y": 972
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 266,
-        "top": 781,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Zephyr Express",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 1209,
-        "y": 849
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 441,
-        "top": 643,
-        "width": 1400,
-        "height": 200
-      },
-      "text": "Zephyr Freight",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 1775,
-        "y": 1730
-      },
-      "to": {
-        "x": 1386,
-        "y": 758
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 10,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "RadarChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 639,
-        "top": 541,
-        "width": 1400,
-        "height": 200
+        "left": 2696,
+        "top": 2028,
+        "width": 700,
+        "height": 140
       },
       "text": "Zephyr Lines",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
+        "bold": true,
+        "italic": true,
         "underline": false,
         "strikethrough": false
       },
@@ -2236,7 +2236,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -2253,8 +2253,95 @@
         "y": 1730
       },
       "to": {
-        "x": 1577,
-        "y": 701
+        "x": 2680,
+        "y": 1904
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 8,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2749,
+        "top": 1847,
+        "width": 880,
+        "height": 140
+      },
+      "text": "Zephyr Transport",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 2697,
+        "y": 1730
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1775,
+        "y": 1730
+      },
+      "to": {
+        "x": 1775,
+        "y": 1770
       },
       "stroke": {
         "color": {
@@ -2276,14 +2363,14 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 853,
-        "top": 478,
-        "width": 1400,
-        "height": 200
+        "left": 1845,
+        "top": 1785,
+        "width": 420,
+        "height": 140
       },
-      "text": "Zephyr Transport",
+      "text": "0",
       "font": {
-        "family": "Arial",
+        "family": "MS Shell Dlg",
         "size_pt": 4.5,
         "bold": false,
         "italic": false,
@@ -2296,8 +2383,308 @@
         "g": 34,
         "b": 34
       },
-      "align": "Center",
-      "rotation": 0.0,
+      "align": "Left",
+      "rotation": -90.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 1959,
+        "y": 1730
+      },
+      "to": {
+        "x": 1959,
+        "y": 1770
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2029,
+        "top": 1785,
+        "width": 420,
+        "height": 140
+      },
+      "text": "20",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": -90.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 2143,
+        "y": 1730
+      },
+      "to": {
+        "x": 2143,
+        "y": 1770
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2213,
+        "top": 1785,
+        "width": 420,
+        "height": 140
+      },
+      "text": "40",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": -90.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 2328,
+        "y": 1730
+      },
+      "to": {
+        "x": 2328,
+        "y": 1770
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2398,
+        "top": 1785,
+        "width": 420,
+        "height": 140
+      },
+      "text": "60",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": -90.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 2512,
+        "y": 1730
+      },
+      "to": {
+        "x": 2512,
+        "y": 1770
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2582,
+        "top": 1785,
+        "width": 420,
+        "height": 140
+      },
+      "text": "80",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": -90.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 2697,
+        "y": 1730
+      },
+      "to": {
+        "x": 2697,
+        "y": 1770
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "RadarChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2767,
+        "top": 1785,
+        "width": 420,
+        "height": 140
+      },
+      "text": "100",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 4.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": -90.0,
       "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
@@ -2310,147 +2697,140 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 1775,
-          "y": 748
+          "x": 2639,
+          "y": 1730
         },
         {
-          "x": 1959,
-          "y": 773
+          "x": 2617,
+          "y": 1568
         },
         {
-          "x": 2140,
-          "y": 817
+          "x": 2578,
+          "y": 1409
         },
         {
-          "x": 2303,
-          "y": 908
+          "x": 2498,
+          "y": 1265
         },
         {
-          "x": 2447,
+          "x": 2395,
+          "y": 1139
+        },
+        {
+          "x": 2277,
           "y": 1025
         },
         {
-          "x": 2576,
-          "y": 1160
+          "x": 2136,
+          "y": 939
         },
         {
-          "x": 2674,
-          "y": 1320
+          "x": 1978,
+          "y": 891
         },
         {
-          "x": 2729,
-          "y": 1499
+          "x": 1816,
+          "y": 870
         },
         {
-          "x": 2753,
-          "y": 1684
+          "x": 1653,
+          "y": 876
         },
         {
-          "x": 2746,
-          "y": 1869
+          "x": 1492,
+          "y": 913
         },
         {
-          "x": 2704,
-          "y": 2051
+          "x": 1338,
+          "y": 973
         },
         {
-          "x": 2635,
-          "y": 2226
+          "x": 1207,
+          "y": 1074
         },
         {
-          "x": 2520,
-          "y": 2376
+          "x": 1091,
+          "y": 1192
         },
         {
-          "x": 2386,
-          "y": 2507
+          "x": 1005,
+          "y": 1333
         },
         {
-          "x": 2226,
-          "y": 2605
+          "x": 944,
+          "y": 1486
         },
         {
-          "x": 2052,
-          "y": 2675
+          "x": 918,
+          "y": 1649
         },
         {
-          "x": 1868,
-          "y": 2704
+          "x": 909,
+          "y": 1812
         },
         {
-          "x": 1682,
-          "y": 2714
+          "x": 946,
+          "y": 1973
         },
         {
-          "x": 1499,
-          "y": 2672
+          "x": 997,
+          "y": 2131
         },
         {
-          "x": 1319,
-          "y": 2614
+          "x": 1096,
+          "y": 2264
         },
         {
-          "x": 1169,
-          "y": 2501
+          "x": 1211,
+          "y": 2381
         },
         {
-          "x": 1035,
-          "y": 2371
+          "x": 1347,
+          "y": 2472
         },
         {
-          "x": 931,
-          "y": 2217
+          "x": 1492,
+          "y": 2549
         },
         {
-          "x": 844,
-          "y": 2052
+          "x": 1652,
+          "y": 2587
         },
         {
-          "x": 801,
-          "y": 1870
+          "x": 1804,
+          "y": 2355
         },
         {
-          "x": 1065,
-          "y": 1697
+          "x": 1978,
+          "y": 2568
         },
         {
-          "x": 823,
-          "y": 1499
+          "x": 2133,
+          "y": 2515
         },
         {
-          "x": 883,
-          "y": 1323
+          "x": 2280,
+          "y": 2439
         },
         {
-          "x": 969,
-          "y": 1156
+          "x": 2399,
+          "y": 2325
         },
         {
-          "x": 1099,
-          "y": 1021
+          "x": 2506,
+          "y": 2200
         },
         {
-          "x": 1241,
-          "y": 899
+          "x": 2568,
+          "y": 2047
         },
         {
-          "x": 1415,
-          "y": 829
-        },
-        {
-          "x": 1591,
-          "y": 773
+          "x": 2618,
+          "y": 1892
         }
       ],
       "closed": true,
-      "fill": {
-        "Solid": {
-          "a": 70,
-          "r": 58,
-          "g": 101,
-          "b": 152
-        }
-      },
+      "fill": null,
       "stroke": {
         "color": {
           "a": 255,
@@ -2458,7 +2838,7 @@
           "g": 101,
           "b": 152
         },
-        "width": 30,
+        "width": 12,
         "style": "Single"
       },
       "source": {
@@ -2469,12 +2849,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1705,
-        "top": 678,
-        "width": 140,
-        "height": 140
+        "left": 2584,
+        "top": 1675,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2485,6 +2865,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2493,12 +2874,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1889,
-        "top": 703,
-        "width": 140,
-        "height": 140
+        "left": 2562,
+        "top": 1513,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2509,6 +2890,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2517,12 +2899,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2070,
-        "top": 747,
-        "width": 140,
-        "height": 140
+        "left": 2523,
+        "top": 1354,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2533,6 +2915,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2541,12 +2924,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2233,
-        "top": 838,
-        "width": 140,
-        "height": 140
+        "left": 2443,
+        "top": 1210,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2557,6 +2940,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2565,12 +2949,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2377,
-        "top": 955,
-        "width": 140,
-        "height": 140
+        "left": 2340,
+        "top": 1084,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2581,6 +2965,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2589,12 +2974,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2506,
-        "top": 1090,
-        "width": 140,
-        "height": 140
+        "left": 2222,
+        "top": 970,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2605,6 +2990,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2613,12 +2999,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2604,
-        "top": 1250,
-        "width": 140,
-        "height": 140
+        "left": 2081,
+        "top": 884,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2629,6 +3015,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2637,12 +3024,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2659,
-        "top": 1429,
-        "width": 140,
-        "height": 140
+        "left": 1923,
+        "top": 836,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2653,6 +3040,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2661,12 +3049,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2683,
-        "top": 1614,
-        "width": 140,
-        "height": 140
+        "left": 1761,
+        "top": 815,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2677,6 +3065,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2685,12 +3074,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2676,
-        "top": 1799,
-        "width": 140,
-        "height": 140
+        "left": 1598,
+        "top": 821,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2701,6 +3090,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2709,12 +3099,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2634,
-        "top": 1981,
-        "width": 140,
-        "height": 140
+        "left": 1437,
+        "top": 858,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2725,6 +3115,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2733,12 +3124,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2565,
-        "top": 2156,
-        "width": 140,
-        "height": 140
+        "left": 1283,
+        "top": 918,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2749,6 +3140,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2757,12 +3149,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2450,
-        "top": 2306,
-        "width": 140,
-        "height": 140
+        "left": 1152,
+        "top": 1019,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2773,6 +3165,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2781,12 +3174,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2316,
-        "top": 2437,
-        "width": 140,
-        "height": 140
+        "left": 1036,
+        "top": 1137,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2797,6 +3190,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2805,12 +3199,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 2156,
-        "top": 2535,
-        "width": 140,
-        "height": 140
+        "left": 950,
+        "top": 1278,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2821,6 +3215,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2829,12 +3224,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1982,
-        "top": 2605,
-        "width": 140,
-        "height": 140
+        "left": 889,
+        "top": 1431,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2845,6 +3240,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2853,12 +3249,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1798,
-        "top": 2634,
-        "width": 140,
-        "height": 140
+        "left": 863,
+        "top": 1594,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2869,6 +3265,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2877,12 +3274,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1612,
-        "top": 2644,
-        "width": 140,
-        "height": 140
+        "left": 854,
+        "top": 1757,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2893,6 +3290,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2901,12 +3299,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1429,
-        "top": 2602,
-        "width": 140,
-        "height": 140
+        "left": 891,
+        "top": 1918,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2917,6 +3315,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2925,12 +3324,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1249,
-        "top": 2544,
-        "width": 140,
-        "height": 140
+        "left": 942,
+        "top": 2076,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2941,6 +3340,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2949,12 +3349,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1099,
-        "top": 2431,
-        "width": 140,
-        "height": 140
+        "left": 1041,
+        "top": 2209,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2965,6 +3365,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2973,12 +3374,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 965,
-        "top": 2301,
-        "width": 140,
-        "height": 140
+        "left": 1156,
+        "top": 2326,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -2989,6 +3390,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -2997,12 +3399,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 861,
-        "top": 2147,
-        "width": 140,
-        "height": 140
+        "left": 1292,
+        "top": 2417,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3013,6 +3415,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3021,12 +3424,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 774,
-        "top": 1982,
-        "width": 140,
-        "height": 140
+        "left": 1437,
+        "top": 2494,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3037,6 +3440,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3045,12 +3449,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 731,
-        "top": 1800,
-        "width": 140,
-        "height": 140
+        "left": 1597,
+        "top": 2532,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3061,6 +3465,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3069,12 +3474,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 995,
-        "top": 1627,
-        "width": 140,
-        "height": 140
+        "left": 1749,
+        "top": 2300,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3085,6 +3490,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3093,12 +3499,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 753,
-        "top": 1429,
-        "width": 140,
-        "height": 140
+        "left": 1923,
+        "top": 2513,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3109,6 +3515,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3117,12 +3524,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 813,
-        "top": 1253,
-        "width": 140,
-        "height": 140
+        "left": 2078,
+        "top": 2460,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3133,6 +3540,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3141,12 +3549,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 899,
-        "top": 1086,
-        "width": 140,
-        "height": 140
+        "left": 2225,
+        "top": 2384,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3157,6 +3565,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3165,12 +3574,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1029,
-        "top": 951,
-        "width": 140,
-        "height": 140
+        "left": 2344,
+        "top": 2270,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3181,6 +3590,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3189,12 +3599,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1171,
-        "top": 829,
-        "width": 140,
-        "height": 140
+        "left": 2451,
+        "top": 2145,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3205,6 +3615,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3213,12 +3624,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1345,
-        "top": 759,
-        "width": 140,
-        "height": 140
+        "left": 2513,
+        "top": 1992,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3229,6 +3640,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",
@@ -3237,12 +3649,12 @@
       }
     },
     {
-      "op": "Ellipse",
+      "op": "Rect",
       "bounds": {
-        "left": 1521,
-        "top": 703,
-        "width": 140,
-        "height": 140
+        "left": 2563,
+        "top": 1837,
+        "width": 110,
+        "height": 110
       },
       "fill": {
         "Solid": {
@@ -3253,6 +3665,7 @@
         }
       },
       "stroke": null,
+      "corner_radius": 0,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "RadarChart",

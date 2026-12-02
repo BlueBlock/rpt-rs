@@ -679,12 +679,13 @@ pub(crate) enum LabelPeriod {
 }
 
 impl LabelPeriod {
-    /// The chart category period from the decoded [`m::ChartCategoryPeriod`]; an undecoded period
-    /// defaults to monthly (the engine's most common date grouping).
+    /// The chart category period from the decoded [`m::ChartCategoryPeriod`]; ordinal `0` (`None`)
+    /// is Crystal's daily/raw-value sentinel (monthly is explicitly encoded as ordinal `4`), so
+    /// date axes with `None` bucket daily while non-date values ignore date bucketing.
     fn from_chart(period: Option<m::ChartCategoryPeriod>) -> Self {
         use m::ChartCategoryPeriod as P;
         match period {
-            Some(P::Daily) => Self::Daily,
+            Some(P::Daily) | None => Self::Daily,
             Some(P::Weekly) => Self::Weekly,
             Some(P::Biweekly) => Self::Biweekly,
             Some(P::Semimonthly) => Self::Semimonthly,
@@ -692,7 +693,6 @@ impl LabelPeriod {
             Some(P::Quarterly) => Self::Quarterly,
             Some(P::SemiAnnually) => Self::SemiAnnually,
             Some(P::Annually) => Self::Annually,
-            None => Self::Monthly,
         }
     }
 
@@ -854,8 +854,8 @@ mod tests {
             .is_none());
         assert_eq!(LabelPeriod::from_group(None), LabelPeriod::NonDate);
 
-        // An undecoded chart period defaults to monthly.
-        assert_eq!(LabelPeriod::from_chart(None), LabelPeriod::Monthly);
+        // SDK ordinal 0 (None) is Crystal's daily/raw-value sentinel; Monthly is explicit ordinal 4.
+        assert_eq!(LabelPeriod::from_chart(None), LabelPeriod::Daily);
         assert_eq!(
             LabelPeriod::from_chart(Some(rpt_model::ChartCategoryPeriod::Annually)),
             LabelPeriod::Annually

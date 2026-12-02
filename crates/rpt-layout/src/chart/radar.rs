@@ -1,26 +1,26 @@
-//! Radar / polar chart: categories are spaced evenly around a circle (angle = i/n·360°, starting at
-//! 12 o'clock) and each category's value maps to a radius on a 0..nice_max radial scale. The series
-//! is one closed polygon through the per-category radial points, over a polar grid of concentric
-//! rings and radial spokes — no cartesian axes.
+//! Radar / polar chart: categories are spaced evenly around a circle (starting at 3 o'clock and
+//! advancing counter-clockwise, matching Crystal's polar layout) and each category's value maps to
+//! a radius on a `0..nice_max` radial scale. Concentric grid rings, radial spokes, a 3-o'clock
+//! radial value axis with tick labels, outward-aligned rim category labels, and axis titles frame
+//! the plot; the series draws as a stroked closed polygon with vertex markers.
 
 #[cfg(test)]
 use super::common::AxisTitles;
 use super::common::{
-    centered_disc, fmt_val, nice_scale, title_op, value_label, ChartCtx, AXIS, GRID, LABEL,
-    LABEL_PT, PALETTE,
+    centered_disc, fmt_val, nice_scale, title_op, value_label, ChartCtx, ChartText, AXIS, GRID,
+    LABEL, PALETTE,
 };
-use rpt_model::{Color, Rect, Twips};
-use rpt_pages::{
-    DrawOp, EllipseOp, FontSpec, LineOp, Point, PolygonOp, Stroke, TextAlign, TextRun,
-};
-use std::f64::consts::{FRAC_PI_2, TAU};
+use rpt_model::{ChartMarkerShape, Rect, Twips};
+use rpt_pages::{DrawOp, EllipseOp, LineOp, Point, PolygonOp, RectOp, Stroke, TextAlign, TextRun};
+use std::f64::consts::TAU;
 
-/// Build the draw-ops for a radar chart of `series` (category label → value): the categories are
-/// spread evenly around a circle starting at the top, each value scaled to a radius on a shared
-/// 0..nice_max radial scale. Draws concentric grid rings + radial spokes + a category label at each
-/// rim, then the series as one closed polygon through the radial points (translucent fill + stroke)
-/// with a small marker at each vertex. `show_labels` gates the per-vertex data-value labels. Returns
-/// an empty vec if `series` is empty.
+/// Build the draw-ops for a radar chart of `series` (category label → value): categories are spread
+/// evenly around a circle starting at 3 o'clock counter-clockwise, each value scaled to a radius on
+/// a shared `0..nice_max` radial scale. Draws concentric grid rings, radial spokes, a 3-o'clock
+/// value axis with tick labels, outward-aligned rim category labels, axis titles, and the series as
+/// an unfilled stroked polygon with markers (square for [`ChartMarkerShape::Rectangle`], circular
+/// otherwise). `show_labels` gates per-vertex data-value labels. Returns an empty vec if `series`
+/// is empty.
 pub(crate) fn radar_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp> {
     if series.is_empty() {
         return Vec::new();
@@ -29,6 +29,7 @@ pub(crate) fn radar_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp
         style,
         rect,
         title,
+        axis_titles,
         show_labels,
         ..
     } = cx;
@@ -46,13 +47,29 @@ pub(crate) fn radar_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp
         ops.push(title_op(style, rl, rt + pad / 2, rw, title_h, title, &src));
     }
 
-    // Centre the polar plot in the area below the title, leaving room for the rim category labels.
-    let (cx, cy, radius) = centered_disc(rect, title_h);
-    let radius = radius as f64;
+    // Reserve narrow bands for the optional rotated value-axis title (left) and category-axis title
+    // (bottom) so they never overlap the rim labels.
+    let y_title_w = if axis_titles.value.is_empty() { 0 } else { 260 };
+    let x_title_h = if axis_titles.category.is_empty() {
+        0
+    } else {
+        260
+    };
+    let plot_rect = Rect {
+        left: Twips(rl + y_title_w),
+        top: Twips(rt),
+        width: Twips((rw - y_title_w).max(200)),
+        height: Twips((rh - x_title_h).max(200)),
+    };
+
+    // Centre the polar plot in the remaining area below the title, leaving room for rim labels.
+    let (cx, cy, radius) = centered_disc(plot_rect, title_h);
+    let radius = (radius as f64 * 0.88).max(40.0);
 
     let n = series.len() as i32;
-    // Angle of category `i`: evenly spaced, starting at 12 o'clock and advancing clockwise.
-    let angle = |i: i32| -FRAC_PI_2 + (i as f64 / n as f64) * TAU;
+    // Crystal starts category 0 at 3 o'clock (0 rad) and advances counter-clockwise (negative y in
+    // screen coordinates = upward).
+    let angle = |i: i32| -(i as f64 / n as f64) * TAU;
 
     let raw_max = series
         .iter()
@@ -64,6 +81,7 @@ pub(crate) fn radar_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp
     // Concentric grid rings at each radial tick.
     for t in 1..=ticks {
         let rr = (t as f64 * step / nice_max) * radius;
+        let ring_color = if t == ticks { AXIS } else { GRID };
         ops.push(DrawOp::Ellipse(EllipseOp {
             bounds: Rect {
                 left: Twips(cx - rr as i32),
@@ -73,7 +91,7 @@ pub(crate) fn radar_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp
             },
             fill: None,
             stroke: Some(Stroke {
-                color: GRID,
+                color: ring_color,
                 width: Twips(10),
                 style: rpt_pages::LineStyle::Single,
             }),
@@ -81,12 +99,16 @@ pub(crate) fn radar_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp
         }));
     }
 
-    // Radial spokes + a category label just past the rim of each spoke.
+    let group_font = style.font(ChartText::GroupLabel);
+    let label_h = style.label_line_h().max(140);
+    // Radial spokes + outward-aligned category label just past the rim of each spoke.
     for i in 0..n {
         let a = angle(i);
+        let cos_a = a.cos();
+        let sin_a = a.sin();
         let rim = Point {
-            x: Twips(cx + (radius * a.cos()) as i32),
-            y: Twips(cy + (radius * a.sin()) as i32),
+            x: Twips(cx + (radius * cos_a) as i32),
+            y: Twips(cy + (radius * sin_a) as i32),
         };
         ops.push(DrawOp::Line(LineOp {
             from: Point {
@@ -95,27 +117,136 @@ pub(crate) fn radar_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp
             },
             to: rim,
             stroke: Stroke {
+                color: GRID,
+                width: Twips(8),
+                style: rpt_pages::LineStyle::Single,
+            },
+            source: src(),
+        }));
+
+        let label_text = &series[i as usize].0;
+        let label_w = ((label_text.chars().count() as i32 * style.label_char_w()) + 160).max(500);
+        let rim_gap = 70.0;
+        let lx = cx + ((radius + rim_gap) * cos_a) as i32;
+        let ly = cy + ((radius + rim_gap) * sin_a) as i32;
+        let (box_left, align) = if cos_a > 0.08 {
+            (lx, TextAlign::Left)
+        } else if cos_a < -0.08 {
+            (lx - label_w, TextAlign::Right)
+        } else {
+            (lx - label_w / 2, TextAlign::Center)
+        };
+        let box_top = if sin_a < -0.7 {
+            ly - label_h
+        } else if sin_a > 0.7 {
+            ly
+        } else {
+            ly - label_h / 2
+        };
+        ops.push(DrawOp::Text(TextRun {
+            bounds: Rect {
+                left: Twips(box_left),
+                top: Twips(box_top),
+                width: Twips(label_w),
+                height: Twips(label_h),
+            },
+            text: label_text.clone(),
+            font: group_font.clone(),
+            color: LABEL,
+            align,
+            rotation: 0.0,
+            metrics: None,
+            character_spacing: Twips(0),
+            source: src(),
+        }));
+    }
+
+    // 3-o'clock radial value axis line + tick marks + numeric scale labels (0 .. nice_max).
+    ops.push(DrawOp::Line(LineOp {
+        from: Point {
+            x: Twips(cx),
+            y: Twips(cy),
+        },
+        to: Point {
+            x: Twips(cx + radius as i32),
+            y: Twips(cy),
+        },
+        stroke: Stroke {
+            color: AXIS,
+            width: Twips(12),
+            style: rpt_pages::LineStyle::Single,
+        },
+        source: src(),
+    }));
+    let tick_font = style.font(ChartText::DataLabel);
+    for t in 0..=ticks {
+        let val = t as f64 * step;
+        let tx = cx + ((val / nice_max) * radius) as i32;
+        ops.push(DrawOp::Line(LineOp {
+            from: Point {
+                x: Twips(tx),
+                y: Twips(cy),
+            },
+            to: Point {
+                x: Twips(tx),
+                y: Twips(cy + 40),
+            },
+            stroke: Stroke {
                 color: AXIS,
                 width: Twips(10),
                 style: rpt_pages::LineStyle::Single,
             },
             source: src(),
         }));
-        let lx = cx + (radius * 1.12 * a.cos()) as i32;
-        let ly = cy + (radius * 1.12 * a.sin()) as i32;
         ops.push(DrawOp::Text(TextRun {
             bounds: Rect {
-                left: Twips(lx - 700),
-                top: Twips(ly - 100),
-                width: Twips(1400),
-                height: Twips(200),
+                left: Twips(tx + label_h / 2),
+                top: Twips(cy + 55),
+                width: Twips(420),
+                height: Twips(label_h),
             },
-            text: series[i as usize].0.clone(),
-            font: FontSpec {
-                family: "Arial".into(),
-                size_pt: style.scaled_pt(LABEL_PT),
-                ..Default::default()
+            text: fmt_val(val),
+            font: tick_font.clone(),
+            color: LABEL,
+            align: TextAlign::Left,
+            rotation: -90.0,
+            metrics: None,
+            character_spacing: Twips(0),
+            source: src(),
+        }));
+    }
+
+    // Optional left (value, CCW bottom-to-top) and bottom (category) axis titles.
+    if !axis_titles.value.is_empty() {
+        let title_font = style.font(ChartText::DataAxisTitle);
+        ops.push(DrawOp::Text(TextRun {
+            bounds: Rect {
+                left: Twips(rl + 20),
+                top: Twips(cy + 900),
+                width: Twips(1800),
+                height: Twips(260),
             },
+            text: axis_titles.value.to_string(),
+            font: title_font,
+            color: LABEL,
+            align: TextAlign::Center,
+            rotation: 90.0,
+            metrics: None,
+            character_spacing: Twips(0),
+            source: src(),
+        }));
+    }
+    if !axis_titles.category.is_empty() {
+        let title_font = style.font(ChartText::GroupAxisTitle);
+        ops.push(DrawOp::Text(TextRun {
+            bounds: Rect {
+                left: Twips(plot_rect.left.0),
+                top: Twips(rt + rh - x_title_h + 20),
+                width: plot_rect.width,
+                height: Twips(x_title_h - 20),
+            },
+            text: axis_titles.category.to_string(),
+            font: title_font,
             color: LABEL,
             align: TextAlign::Center,
             rotation: 0.0,
@@ -125,7 +256,8 @@ pub(crate) fn radar_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp
         }));
     }
 
-    // The series as one closed polygon through the per-category radial points.
+    // The series as an unfilled closed polygon connecting the per-category radial points (Crystal's
+    // standard Radar subtype 80 draws thin connecting lines + markers rather than a solid fill).
     let points: Vec<Point> = series
         .iter()
         .enumerate()
@@ -141,41 +273,46 @@ pub(crate) fn radar_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp
     ops.push(DrawOp::Polygon(PolygonOp {
         points: points.clone(),
         closed: true,
-        // A translucent fill of the series color so overlapping grid stays visible through it.
-        fill: Some(
-            Color {
-                a: 70,
-                ..PALETTE[0]
-            }
-            .into(),
-        ),
+        fill: None,
         stroke: Some(Stroke {
             color: PALETTE[0],
-            width: Twips(30),
+            width: Twips(12),
             style: rpt_pages::LineStyle::Single,
         }),
         source: src(),
     }));
 
-    // A small filled marker at each vertex, plus the gated data-value label.
-    const M: i32 = 70;
+    // Vertex markers (square when Rectangle is requested, circle otherwise) + gated value labels.
+    const M: i32 = 55;
+    let square = matches!(style.def.marker_shape, ChartMarkerShape::Rectangle);
     for (i, p) in points.iter().enumerate() {
-        ops.push(DrawOp::Ellipse(EllipseOp {
-            bounds: Rect {
-                left: Twips(p.x.0 - M),
-                top: Twips(p.y.0 - M),
-                width: Twips(M * 2),
-                height: Twips(M * 2),
-            },
-            fill: Some(PALETTE[0].into()),
-            stroke: None,
-            source: src(),
-        }));
+        let marker_rect = Rect {
+            left: Twips(p.x.0 - M),
+            top: Twips(p.y.0 - M),
+            width: Twips(M * 2),
+            height: Twips(M * 2),
+        };
+        if square {
+            ops.push(DrawOp::Rect(RectOp {
+                bounds: marker_rect,
+                fill: Some(PALETTE[0].into()),
+                stroke: None,
+                corner_radius: Twips(0),
+                source: src(),
+            }));
+        } else {
+            ops.push(DrawOp::Ellipse(EllipseOp {
+                bounds: marker_rect,
+                fill: Some(PALETTE[0].into()),
+                stroke: None,
+                source: src(),
+            }));
+        }
         if show_labels {
             ops.push(value_label(
                 style,
                 p.x.0,
-                p.y.0 - 220,
+                p.y.0 - 200,
                 &fmt_val(series[i].1),
                 LABEL,
                 &src,
@@ -217,8 +354,8 @@ mod tests {
         .is_empty());
     }
 
-    /// n categories → one closed polygon with n vertices, at least one grid ring, and a rim label per
-    /// category.
+    /// n categories → one closed unfilled polygon with n vertices, grid rings, radial scale ticks,
+    /// and a rim label per category.
     #[test]
     fn draws_polygon_rings_and_category_labels() {
         let s = series();
@@ -234,8 +371,8 @@ mod tests {
             })
             .collect();
         assert_eq!(closed.len(), 1, "one closed series polygon");
+        assert!(closed[0].fill.is_none(), "standard radar is unfilled");
         assert_eq!(closed[0].points.len(), s.len(), "n vertices");
-        // Grid rings are the stroked, unfilled ellipses (markers are filled).
         let rings = ops
             .iter()
             .filter(|o| matches!(o, DrawOp::Ellipse(e) if e.fill.is_none()))
@@ -248,19 +385,22 @@ mod tests {
                 _ => None,
             })
             .collect();
-        for (label, _) in &s {
-            assert!(texts.contains(label), "rim label {label} in {texts:?}");
+        assert!(texts.iter().any(|t| t == "Compass"), "title");
+        for (cat, _) in &s {
+            assert!(
+                texts.iter().any(|t| t == cat),
+                "missing category rim label {cat} in {texts:?}"
+            );
         }
+        assert!(texts.iter().any(|t| t == "0"), "radial scale zero label");
     }
 
-    /// With "show value" off the polygon, rings, and rim labels still draw, but no per-vertex value
-    /// label is emitted.
+    /// `show_labels = false` suppresses per-vertex value labels while keeping rim labels and title.
     #[test]
     fn show_labels_false_omits_value_labels() {
-        // Off the nice-number ticks so a data value can't collide with an axis label.
-        let s = vec![("A".into(), 12.0), ("B".into(), 27.0), ("C".into(), 6.0)];
+        let s = series();
         let ops = radar_chart(
-            &ChartCtx::test(rect(), "T", AxisTitles::default(), false),
+            &ChartCtx::test(rect(), "Compass", AxisTitles::default(), false),
             &s,
         );
         let texts: Vec<String> = ops
@@ -270,11 +410,8 @@ mod tests {
                 _ => None,
             })
             .collect();
-        for v in ["12", "27", "6"] {
-            assert!(
-                !texts.contains(&v.to_string()),
-                "value label {v} must be omitted: {texts:?}"
-            );
-        }
+        assert!(texts.iter().any(|t| t == "Compass"));
+        assert!(texts.iter().any(|t| t == "East"));
+        assert!(!texts.iter().any(|t| t == "27"));
     }
 }

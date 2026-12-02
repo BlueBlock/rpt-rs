@@ -309,6 +309,7 @@ fn chart_series_multi_binds_one_series_per_second_group_value() {
     cdef.data_refs = vec!["Sum of t.amt".into()];
     cdef.category_refs = vec!["t.d".into(), "t.lot".into()];
     cdef.definition.data_axis_title = "Sum of amt".into();
+    cdef.definition.category_period = Some(rpt_model::ChartCategoryPeriod::Monthly);
 
     let (categories, series) = chart_series_multi(&ds, &Locale::default(), &cdef);
     // Two monthly primary categories, ascending.
