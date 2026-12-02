@@ -228,9 +228,19 @@ pub(crate) fn chart_series_multi(
         let series: Vec<(String, Vec<f64>)> = chart
             .data_refs
             .iter()
-            .map(|r| {
+            .enumerate()
+            .map(|(i, r)| {
                 let field = inner_field(r);
-                let op = chart_summary_op(r).or(chart_op);
+                let op = chart_summary_op(r)
+                    .or_else(|| {
+                        chart
+                            .definition
+                            .data_refs
+                            .get(i)
+                            .and_then(|d| chart_summary_op(d))
+                    })
+                    .or(chart_op)
+                    .or(Some(SummaryOperation::Sum));
                 let vals = dataset
                     .groups
                     .iter()
@@ -803,14 +813,27 @@ fn value_to_days(v: &Value) -> Option<f64> {
     }
 }
 
-/// Parse a chart value binding's leading operation ("Sum of id", "Count of {t.f}", "Distinct Count
-/// of …") into a [`SummaryOperation`]. `None` when it carries no "<op> of …" prefix.
+/// Parse a chart value binding's leading operation — either `"<Op> of …"` (`"Sum of id"`,
+/// `"Count of {t.f}"`, `"Distinct Count of …"`) or a RAS summary function call (`"Sum ({t.f}, …)"`,
+/// `"DistinctCount ({t.id}, …)"`) — into a [`SummaryOperation`]. `None` when it carries no
+/// recognized operation prefix.
 pub(crate) fn chart_summary_op(binding: &str) -> Option<SummaryOperation> {
-    let (op, _) = binding.trim().split_once(" of ")?;
+    let trimmed = binding.trim();
+    let op = if let Some((op, _)) = trimmed.split_once(" of ") {
+        op
+    } else if let Some((op, _)) = trimmed.split_once('(') {
+        let op = op.trim();
+        if op.starts_with('{') {
+            return None;
+        }
+        op
+    } else {
+        return None;
+    };
     Some(match op.trim().to_ascii_lowercase().as_str() {
         "sum" => SummaryOperation::Sum,
         "count" => SummaryOperation::Count,
-        "distinct count" => SummaryOperation::DistinctCount,
+        "distinct count" | "distinctcount" => SummaryOperation::DistinctCount,
         "average" | "avg" => SummaryOperation::Average,
         "maximum" | "max" => SummaryOperation::Maximum,
         "minimum" | "min" => SummaryOperation::Minimum,
@@ -1055,5 +1078,84 @@ mod tests {
         assert_eq!(grid.cells[1], vec!["20.00\n1"], "B: sum 20, 1 distinct id");
         // Grand total re-aggregates the raw rows: sum 50, 3 distinct ids (1,2,3).
         assert_eq!(grid.grand_total, "50.00\n3");
+    }
+
+    #[test]
+    fn chart_summary_op_parses_of_and_function_call_bindings() {
+        assert_eq!(chart_summary_op("Sum of id"), Some(SummaryOperation::Sum));
+        assert_eq!(
+            chart_summary_op("Sum ({orders.subtotal}, {orders.created_at}, \"daily\")"),
+            Some(SummaryOperation::Sum)
+        );
+        assert_eq!(
+            chart_summary_op("Average ({t.v}, {t.g})"),
+            Some(SummaryOperation::Average)
+        );
+        assert_eq!(
+            chart_summary_op("DistinctCount ({t.id}, {t.g})"),
+            Some(SummaryOperation::DistinctCount)
+        );
+        assert_eq!(
+            chart_summary_op("Distinct Count of {t.id}"),
+            Some(SummaryOperation::DistinctCount)
+        );
+        assert_eq!(chart_summary_op("orders.subtotal"), None);
+        assert_eq!(chart_summary_op("{orders.subtotal}"), None);
+    }
+
+    #[test]
+    fn chart_series_multi_grouped_aggregates_bare_data_refs_from_definition_op_or_sum() {
+        let mut r1 = Row::default();
+        r1.insert("orders.subtotal", Value::Number(10.0));
+        r1.insert("orders.tax_amount", Value::Number(2.0));
+        let mut r2 = Row::default();
+        r2.insert("orders.subtotal", Value::Number(30.0));
+        r2.insert("orders.tax_amount", Value::Number(6.0));
+        let mut r3 = Row::default();
+        r3.insert("orders.subtotal", Value::Number(50.0));
+        r3.insert("orders.tax_amount", Value::Number(5.0));
+
+        let g1 = GroupInstance {
+            level: 0,
+            condition_field: "orders.created_at".into(),
+            key: Value::Date(Date::new(2024, 1, 1)),
+            date_condition: Some(m::GroupCondition::Monthly),
+            summaries: Vec::new(),
+            subgroups: Vec::new(),
+            details: vec![r1, r2],
+            hierarchy_children: Vec::new(),
+        };
+        let g2 = GroupInstance {
+            level: 0,
+            condition_field: "orders.created_at".into(),
+            key: Value::Date(Date::new(2024, 2, 1)),
+            date_condition: Some(m::GroupCondition::Monthly),
+            summaries: Vec::new(),
+            subgroups: Vec::new(),
+            details: vec![r3],
+            hierarchy_children: Vec::new(),
+        };
+        let ds = Dataset {
+            columns: Vec::new(),
+            row_count: 3,
+            groups: vec![g1, g2],
+            details: Vec::new(),
+            grand_total: Vec::new(),
+            params: Default::default(),
+        };
+
+        let mut chart = m::ChartObject {
+            data_refs: vec!["orders.subtotal".into(), "orders.tax_amount".into()],
+            ..Default::default()
+        };
+        chart.definition.data_refs = vec![
+            "Sum ({orders.subtotal}, {orders.created_at}, \"daily\")".into(),
+            "Average ({orders.tax_amount}, {orders.created_at}, \"daily\")".into(),
+        ];
+
+        let (cats, series) = chart_series_multi(&ds, &Locale::default(), &chart);
+        assert_eq!(cats, vec!["1/2024", "2/2024"]);
+        assert_eq!(series[0], ("orders.subtotal".into(), vec![40.0, 50.0]));
+        assert_eq!(series[1], ("orders.tax_amount".into(), vec![4.0, 5.0]));
     }
 }

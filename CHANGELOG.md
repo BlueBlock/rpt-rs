@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Multi-series grouped charts with bare data field references (`orders_bar_stacked`, `orders_bar_percentage`) now
+  resolve their per-series summary operation from `ChartDefinition::data_refs` (defaulting to `Sum`, and supporting
+  `<Op> ({...}, ...)` function bindings in `chart_summary_op`) instead of aggregating as `0.0`.
+
 ### Security
 
 - Upgraded `rusqlite` from `0.32` (`0.32.1`) to `0.41` (`0.41.1`), updating `libsqlite3-sys` from `0.30.1` to `0.39.1` (bundled SQLite `3.54.1`) to resolve [`RUSTSEC-2026-0459`](https://rustsec.org/advisories/RUSTSEC-2026-0459) (`CVE-2026-119375`).

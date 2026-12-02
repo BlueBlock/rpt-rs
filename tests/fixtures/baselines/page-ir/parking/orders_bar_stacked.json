@@ -112,6 +112,306 @@
       "op": "Line",
       "from": {
         "x": 2655,
+        "y": 3929
+      },
+      "to": {
+        "x": 7320,
+        "y": 3929
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 1980,
+        "top": 3819,
+        "width": 615,
+        "height": 220
+      },
+      "text": "100",
+      "font": {
+        "family": "Arial",
+        "size_pt": 7.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 2655,
+        "y": 3272
+      },
+      "to": {
+        "x": 7320,
+        "y": 3272
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 1980,
+        "top": 3162,
+        "width": 615,
+        "height": 220
+      },
+      "text": "200",
+      "font": {
+        "family": "Arial",
+        "size_pt": 7.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 2655,
+        "y": 2615
+      },
+      "to": {
+        "x": 7320,
+        "y": 2615
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 1980,
+        "top": 2505,
+        "width": 615,
+        "height": 220
+      },
+      "text": "300",
+      "font": {
+        "family": "Arial",
+        "size_pt": 7.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 2655,
+        "y": 1959
+      },
+      "to": {
+        "x": 7320,
+        "y": 1959
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 1980,
+        "top": 1849,
+        "width": 615,
+        "height": 220
+      },
+      "text": "400",
+      "font": {
+        "family": "Arial",
+        "size_pt": 7.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 2655,
+        "y": 1302
+      },
+      "to": {
+        "x": 7320,
+        "y": 1302
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 221,
+          "g": 221,
+          "b": 221
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 1980,
+        "top": 1192,
+        "width": 615,
+        "height": 220
+      },
+      "text": "500",
+      "font": {
+        "family": "Arial",
+        "size_pt": 7.5,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "Graph1",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 2655,
         "y": 645
       },
       "to": {
@@ -143,7 +443,7 @@
         "width": 615,
         "height": 220
       },
-      "text": "1",
+      "text": "600",
       "font": {
         "family": "Arial",
         "size_pt": 7.5,
@@ -226,9 +526,9 @@
       "op": "Rect",
       "bounds": {
         "left": 2810,
-        "top": 4585,
+        "top": 2156,
         "width": 466,
-        "height": 1
+        "height": 2429
       },
       "fill": {
         "Solid": {
@@ -251,9 +551,9 @@
       "op": "Rect",
       "bounds": {
         "left": 2810,
-        "top": 4585,
+        "top": 1690,
         "width": 466,
-        "height": 1
+        "height": 466
       },
       "fill": {
         "Solid": {
@@ -309,9 +609,9 @@
       "op": "Rect",
       "bounds": {
         "left": 3587,
-        "top": 4585,
+        "top": 2379,
         "width": 466,
-        "height": 1
+        "height": 2206
       },
       "fill": {
         "Solid": {
@@ -334,9 +634,9 @@
       "op": "Rect",
       "bounds": {
         "left": 3587,
-        "top": 4585,
+        "top": 1933,
         "width": 466,
-        "height": 1
+        "height": 446
       },
       "fill": {
         "Solid": {
@@ -392,9 +692,9 @@
       "op": "Rect",
       "bounds": {
         "left": 4364,
-        "top": 4585,
+        "top": 1368,
         "width": 466,
-        "height": 1
+        "height": 3217
       },
       "fill": {
         "Solid": {
@@ -417,9 +717,9 @@
       "op": "Rect",
       "bounds": {
         "left": 4364,
-        "top": 4585,
+        "top": 778,
         "width": 466,
-        "height": 1
+        "height": 590
       },
       "fill": {
         "Solid": {
@@ -475,9 +775,9 @@
       "op": "Rect",
       "bounds": {
         "left": 5141,
-        "top": 4585,
+        "top": 2379,
         "width": 466,
-        "height": 1
+        "height": 2206
       },
       "fill": {
         "Solid": {
@@ -500,9 +800,9 @@
       "op": "Rect",
       "bounds": {
         "left": 5141,
-        "top": 4585,
+        "top": 1933,
         "width": 466,
-        "height": 1
+        "height": 446
       },
       "fill": {
         "Solid": {
@@ -558,9 +858,9 @@
       "op": "Rect",
       "bounds": {
         "left": 5918,
-        "top": 4585,
+        "top": 1368,
         "width": 466,
-        "height": 1
+        "height": 3217
       },
       "fill": {
         "Solid": {
@@ -583,9 +883,9 @@
       "op": "Rect",
       "bounds": {
         "left": 5918,
-        "top": 4585,
+        "top": 778,
         "width": 466,
-        "height": 1
+        "height": 590
       },
       "fill": {
         "Solid": {
@@ -641,9 +941,9 @@
       "op": "Rect",
       "bounds": {
         "left": 6695,
-        "top": 4585,
+        "top": 2379,
         "width": 466,
-        "height": 1
+        "height": 2206
       },
       "fill": {
         "Solid": {
@@ -666,9 +966,9 @@
       "op": "Rect",
       "bounds": {
         "left": 6695,
-        "top": 4585,
+        "top": 1933,
         "width": 466,
-        "height": 1
+        "height": 446
       },
       "fill": {
         "Solid": {
