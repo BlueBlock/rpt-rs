@@ -499,6 +499,10 @@ pub(crate) struct Formatter<'a> {
     /// Open "Underlay Following Sections" spans on the current page: the bottom each underlaid
     /// section reached, and the companion band that ends it. Cleared at every page top.
     underlay_spans: Vec<paginate::UnderlaySpan>,
+    /// Final vertical flow cursor (`cursor_y`) reached on each finished page (before the page
+    /// footer pins to `body_bottom`), parallel to [`Self::pages`]. Used by inline subreports so
+    /// trailing unsuppressed sections (e.g. blank `ReportFooter` bands) keep their full height.
+    page_content_heights: Vec<i32>,
 }
 
 /// A placed text run whose value depends on the final page count (`TotalPageCount` / `PageNofM`),
@@ -654,6 +658,7 @@ impl<'a> Formatter<'a> {
             records_on_page: 0,
             groups_on_page: vec![0; group_levels],
             underlay_spans: Vec::new(),
+            page_content_heights: Vec::new(),
         }
     }
 
@@ -676,7 +681,7 @@ impl<'a> Formatter<'a> {
     /// did **not** resolve: a nested formatter leaves them to its parent, whose physical pages are
     /// the ones the rule is scoped to (see [`Self::resolve_currency_symbols`]). A top-level run
     /// resolves its own and returns none.
-    fn run(mut self) -> (PagedDocument, Vec<CurrencyFixup>) {
+    fn run(mut self) -> (PagedDocument, Vec<CurrencyFixup>, Vec<i32>) {
         // Note any raw SQL Command / stored-proc tables: their SQL is author-written for a specific
         // database and passed through verbatim (never translated), so the report renders with live
         // data only against that database — one aggregated diagnostic.
@@ -748,7 +753,7 @@ impl<'a> Formatter<'a> {
             assets: self.assets.into_inner(),
             sections: self.sections.into_inner().finish(),
         };
-        (doc, deferred)
+        (doc, deferred, self.page_content_heights)
     }
 
     /// Push one draw-op onto the current page. Every op the placement path emits goes through here so

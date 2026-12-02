@@ -30,6 +30,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- `rpt-layout`: inline subreports now use their formatted flow cursor height (preserving trailing unsuppressed
+  sections such as empty `ReportHeader`/`ReportFooter` bands instead of truncating at the deepest draw-op, which
+  previously caused subsequent parent detail rows to collide with earlier subreport output) and stop double-subtracting
+  subreport page margins from already printable-relative draw-op coordinates.
 - The last unrecognized record type in the corpus, `0x32` in the `ReportParametersStream`, is now named
   `GroupValueRecord`. It describes one group instance: its condition field and value, first record and record count.
   Reports carrying one (`Top5USA_piechart.rpt`, `USAvsFrance.rpt`) no longer warn "1 record(s) were not
