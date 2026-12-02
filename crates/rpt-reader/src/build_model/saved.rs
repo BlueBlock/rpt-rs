@@ -50,11 +50,11 @@ pub(crate) fn decode_saved_data(
     else {
         return nothing(SavedDataStatus::MissingRowStream);
     };
-    // Each stored column's value type: a memo column is a `PersistentMemo`; every other column takes
-    // its declared type from the report's database field of the same qualified name (the inline
-    // packed reader keys the on-disk field width on this — a `Number` is an 8-byte double, an
-    // `Int32s` is 4 bytes, a `String` is a NUL-terminated UTF-16 run). Unmatched fields fall back to
-    // `Int32s`.
+    // Each stored column's value type: a memo column is a `Blob` (when so declared on the report)
+    // else `PersistentMemo`; every other column takes its declared type from the report's database
+    // field of the same qualified name (the inline packed reader keys the on-disk field width on
+    // this — a `Number` is an 8-byte double, an `Int32s` is 4 bytes, a `String` is a NUL-terminated
+    // UTF-16 run). Unmatched fields fall back to `Int32s`.
     let field_types = saved_field_types(schema, report);
     // The stored rows: index batches (inline fields, packed or fixed) + memo-descriptor batches whose
     // cells point into the memo-value heaps (no delta reconstruction needed).
@@ -80,11 +80,12 @@ pub(crate) fn decode_saved_data(
     )
 }
 
-/// Resolve each saved column's value type (schema order): a memo column is a `PersistentMemo`; every
-/// other column takes the declared type of the report database field with the same qualified name
-/// (`Table.Field`, matched on both the table's stored name and its alias), defaulting to `Int32s`.
-/// This is what tells the inline row reader a `Number` column is an 8-byte double vs an `Int32s`
-/// 4-byte scalar vs a `String` — the DSM saved-field catalog itself carries no type code.
+/// Resolve each saved column's value type (schema order): a memo column keeps a declared `Blob`
+/// type or defaults to `PersistentMemo`; every other column takes the declared type of the report
+/// database field with the same qualified name (`Table.Field`, matched on both the table's stored
+/// name and its alias), defaulting to `Int32s`. This is what tells the inline row reader a `Number`
+/// column is an 8-byte double vs an `Int32s` 4-byte scalar vs a `String` — the DSM saved-field
+/// catalog itself carries no type code.
 fn saved_field_types(schema: &[SavedFieldDesc], report: &Report) -> Vec<FieldValueType> {
     let mut by_name: HashMap<String, FieldValueType> = HashMap::new();
     for t in &report.database.tables {
@@ -103,7 +104,10 @@ fn saved_field_types(schema: &[SavedFieldDesc], report: &Report) -> Vec<FieldVal
         .iter()
         .map(|f| {
             if f.is_memo {
-                FieldValueType::PersistentMemo
+                match by_name.get(&f.name).copied() {
+                    Some(FieldValueType::Blob) => FieldValueType::Blob,
+                    _ => FieldValueType::PersistentMemo,
+                }
             } else {
                 by_name
                     .get(&f.name)

@@ -76,14 +76,46 @@ fn coverage_is_specific_not_noisy_across_the_corpus() {
 
 #[test]
 fn a_report_whose_saved_batch_will_not_decrypt_says_so() {
-    // The failure this names is invisible from the model alone: the report's descriptor claims 800
-    // stored rows and `saved_data()` returns nothing, which on its own is indistinguishable from a
-    // report saved without data.
+    use std::io::{Cursor, Read as _, Seek as _, SeekFrom, Write as _};
+
+    // First verify unmodified `02_product_catalog.rpt` decodes all 800 rows cleanly, then flip the
+    // first ciphertext byte of its `SavedRecordsStream` in memory to exercise the `NotDecrypted`
+    // failure path (where `saved_data()` is `None` while the directory still claims 800 rows).
     let f = corpus()
         .into_iter()
         .find(|f| f.file_name().is_some_and(|n| n == "02_product_catalog.rpt"))
         .expect("the committed product-catalog fixture is in the corpus");
-    let rpt = Rpt::open(&f).expect("open");
+    let clean = Rpt::open(&f).expect("open");
+    assert!(clean.report().has_saved_data);
+    assert!(clean.saved_data_status().is_complete());
+    assert!(clean.decode_coverage().is_complete());
+
+    let mut raw = clean.original_bytes().to_vec();
+    let mut comp = cfb::CompoundFile::open(Cursor::new(&mut raw)).expect("open cfb");
+    let srs_path = comp
+        .walk()
+        .filter(|e| e.is_stream())
+        .map(|e| e.path().to_path_buf())
+        .find(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("SavedRecordsStream"))
+        })
+        .expect("SavedRecordsStream present");
+    {
+        let mut stream = comp
+            .open_stream(&srs_path)
+            .expect("open SavedRecordsStream");
+        let mut first = [0u8; 1];
+        stream.read_exact(&mut first).expect("read first byte");
+        first[0] ^= 0xff;
+        stream.seek(SeekFrom::Start(0)).expect("seek");
+        stream.write_all(&first).expect("write corrupt byte");
+        stream.flush().expect("flush stream");
+    }
+    comp.flush().expect("flush cfb");
+
+    let rpt = Rpt::read(Cursor::new(raw)).expect("open corrupted stream");
     assert!(rpt.report().has_saved_data);
     assert!(rpt.saved_data().is_none());
 

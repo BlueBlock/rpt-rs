@@ -123,3 +123,48 @@ fn a_multi_batch_report_decodes_every_batch() {
         .collect();
     assert_eq!(alpha3.len(), 249, "the tail rows are not distinct values");
 }
+
+#[test]
+fn packed_report_with_blob_memo_decodes_all_rows_and_images() {
+    use rpt_reader::model::FieldValueType;
+
+    let path = rpt_test_support::fixture("tests/meridian/reports/sales/02_product_catalog.rpt");
+    let rpt = Rpt::open(&path).expect("open");
+    let saved = rpt.report().saved_data.as_ref().expect("saved data");
+
+    assert_eq!(saved.record_count, 800);
+    assert_eq!(saved.rows.len(), 800);
+    assert_eq!(saved.columns.len(), 13);
+    assert_eq!(saved.columns[11].name, "product.image");
+    assert_eq!(saved.columns[11].value_type, FieldValueType::Blob);
+
+    let r0 = &saved.rows[0];
+    assert_eq!(r0[0].as_deref(), Some("Compact Cartridge 393"));
+    assert_eq!(r0[1].as_deref(), Some("Compact Pallets"));
+    assert_eq!(r0[2].as_deref(), Some("Appliances"));
+    assert_eq!(r0[3].as_deref(), Some("Consumer Goods"));
+    assert_eq!(r0[4].as_deref(), Some("293"));
+    assert_eq!(r0[5].as_deref(), Some("SKU-000293"));
+    assert_eq!(r0[6], None);
+    assert_eq!(r0[7].as_deref(), Some("24.34"));
+    assert_eq!(r0[8].as_deref(), Some("JPY"));
+    assert_eq!(r0[9].as_deref(), Some("8.543"));
+    assert_eq!(r0[10].as_deref(), Some("0"));
+    assert!(r0[11]
+        .as_deref()
+        .is_some_and(|s| s.starts_with("\\x89504e470d0a1a0a")));
+    assert_eq!(r0[12].as_deref(), Some("Emerald Systems"));
+
+    let pngs = saved
+        .rows
+        .iter()
+        .filter(|r| {
+            r[11]
+                .as_deref()
+                .is_some_and(|s| s.starts_with("\\x89504e47"))
+        })
+        .count();
+    let nulls = saved.rows.iter().filter(|r| r[11].is_none()).count();
+    assert_eq!(pngs, 496);
+    assert_eq!(nulls, 304);
+}

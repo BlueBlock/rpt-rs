@@ -12,10 +12,10 @@ pub(crate) const INDEX_BATCH_SIZE: u32 = 1000;
 /// Fixed byte width of one memo-descriptor cell: `[u16 col][u16 flag][u32 heap_offset][u32 byte_length]`.
 pub(crate) const MEMO_CELL_SIZE: u32 = 12;
 
-/// The byte budget a memo-descriptor batch fills: its row capacity (the IV's first
-/// word) is `DESC_BATCH_BYTE_BUDGET / item_size` (e.g. an item size of 72 gives a row capacity of
-/// 142).
-pub(crate) const DESC_BATCH_BYTE_BUDGET: u32 = 10224;
+/// The byte budget a memo-descriptor batch fills (`10 KiB`): its row capacity (the IV's first
+/// word) is `DESC_BATCH_BYTE_BUDGET / item_size` (e.g. `10240 / 12 = 853` for 1 memo column;
+/// `10240 / 72 = 142` for 6 memo columns).
+pub(crate) const DESC_BATCH_BYTE_BUDGET: u32 = 10240;
 
 /// The widest per-item record a directory entry is taken at its word for. A saved record is one
 /// fixed-width row of a database rowset, so an entry claiming more than this is a spurious match on
@@ -137,9 +137,9 @@ pub(crate) struct BatchShape {
     pub desc_item: u32,
     /// The in-memory (persistent) record width.
     pub persistent: u32,
-    /// The item-size word a record-index batch's IV is built from: the persistent width for a
-    /// packed record, the on-disk width otherwise. The two differ only when string columns are
-    /// stored inline, so this is the on-disk width for every memo-heap report.
+    /// The item-size word a record-index batch's IV is built from: the persistent width. A packed
+    /// record's on-disk `item_size` is narrower than `persistent`, while every fixed-width record
+    /// carries `persistent == index_item`.
     pub index_iv_item: u32,
 }
 
@@ -158,19 +158,15 @@ impl BatchShape {
             memo_cols,
             desc_item: memo_cols * MEMO_CELL_SIZE,
             persistent,
-            index_iv_item: if memo_cols == 0 {
-                persistent
-            } else {
-                index_item
-            },
+            index_iv_item: persistent,
         }
     }
 
-    /// Whether the record is **packed**: a memo-less record stores its string columns inline,
-    /// compacted per batch to that batch's own per-column maxima, so the on-disk record is narrower
-    /// than the in-memory one.
+    /// Whether the record is **packed**: its inline string columns are compacted per batch to that
+    /// batch's own per-column maxima, so the on-disk record is narrower than the in-memory one
+    /// (whether or not the record also carries memo/blob columns).
     pub(crate) fn is_packed(&self) -> bool {
-        self.memo_cols == 0 && self.persistent > self.index_item
+        self.persistent > self.index_item
     }
 }
 

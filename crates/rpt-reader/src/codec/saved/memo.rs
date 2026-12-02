@@ -1,7 +1,10 @@
 //! The memo (variable-length / blob) values: each row's memo cells point into the per-batch heaps
 //! decoded from `MemoValuesStream`, whose entries are `(u32 len)(utf16z)`.
 
+use std::fmt::Write as _;
+
 use crate::codec::crypto::{cfb_decrypt, encrypt_block};
+use crate::model::FieldValueType;
 
 use super::decrypt::{batch_iv, inflate_zlib_counted, ZLIB_CMF};
 use super::schema::MEMO_CELL_SIZE;
@@ -65,6 +68,40 @@ pub(crate) fn read_memo_cell(heap: &[u8], offset: usize, length: usize) -> Optio
     (!s.is_empty()).then_some(s)
 }
 
+/// Read one binary `Blob` entry out of a memo batch heap given a descriptor cell's `(offset,
+/// length)` and encode it losslessly as Postgres `\x<hex>` text so `SavedData::rows` stays valid
+/// UTF-8 and image consumers (`rpt-layout::place::decode_blob_image`) recover the raw bytes.
+/// Returns `None` for an empty value (`length == 0`) or an out-of-bounds span.
+pub(crate) fn read_memo_blob(heap: &[u8], offset: usize, length: usize) -> Option<String> {
+    if length == 0 {
+        return None;
+    }
+    let start = offset.checked_add(ENTRY_PREFIX_LEN)?;
+    let end = start.checked_add(length)?;
+    let data = heap.get(start..end)?;
+    let mut out = String::with_capacity(2 + data.len() * 2);
+    out.push_str("\\x");
+    for &b in data {
+        let _ = write!(out, "{b:02x}");
+    }
+    Some(out)
+}
+
+/// Read one memo value out of a batch heap according to its declared value type: raw binary
+/// `Blob` columns are encoded as `\x<hex>`, while text memo columns decode as UTF-16LE.
+pub(crate) fn read_memo_value(
+    heap: &[u8],
+    offset: usize,
+    length: usize,
+    vt: FieldValueType,
+) -> Option<String> {
+    if vt == FieldValueType::Blob {
+        read_memo_blob(heap, offset, length)
+    } else {
+        read_memo_cell(heap, offset, length)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,5 +146,22 @@ mod tests {
             Some("beta")
         );
         assert_eq!(read_memo_cell(&heaps[1], 0, 12).as_deref(), Some("gamma"));
+    }
+
+    #[test]
+    fn read_memo_blob_formats_png_as_hex_bytea_and_rejects_empty_or_oob() {
+        let png = [0x89u8, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+        let mut heap = (png.len() as u32).to_le_bytes().to_vec();
+        heap.extend_from_slice(&png);
+        assert_eq!(
+            read_memo_blob(&heap, 0, png.len()).as_deref(),
+            Some("\\x89504e470d0a1a0a")
+        );
+        assert_eq!(
+            read_memo_value(&heap, 0, png.len(), FieldValueType::Blob).as_deref(),
+            Some("\\x89504e470d0a1a0a")
+        );
+        assert_eq!(read_memo_blob(&heap, 0, 0), None);
+        assert_eq!(read_memo_blob(&heap, 0, png.len() + 1), None);
     }
 }

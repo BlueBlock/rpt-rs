@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `rpt-reader`: packed saved-data batches that also carry memo/blob columns (such as `02_product_catalog.rpt`)
+  now decode cleanly (`DESC_BATCH_BYTE_BUDGET` updated to `10240`, index IVs keyed on the persistent record width,
+  packed placeholder slots preserved for memo/blob columns), and binary `Blob` memo cells decode losslessly as
+  Postgres `\x<hex>` bytea strings so offline rendering displays saved product images.
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.

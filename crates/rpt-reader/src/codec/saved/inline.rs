@@ -7,7 +7,7 @@
 
 use crate::model::FieldValueType;
 
-use super::memo::read_memo_cell;
+use super::memo::read_memo_value;
 use super::packed::{decode_utf16z, float_cell_to_string, int_cell_to_string, record_slot_layout};
 use super::schema::SavedFieldDesc;
 
@@ -54,7 +54,12 @@ impl<'a> RowReader<'a> {
                     cell.and_then(|c| {
                         let o = u32::from_le_bytes([c[4], c[5], c[6], c[7]]) as usize;
                         let l = u32::from_le_bytes([c[8], c[9], c[10], c[11]]) as usize;
-                        read_memo_cell(heap, o, l)
+                        let vt = self
+                            .field_types
+                            .get(k)
+                            .copied()
+                            .unwrap_or(FieldValueType::PersistentMemo);
+                        read_memo_value(heap, o, l, vt)
                     })
                 } else {
                     inline_cell(

@@ -32,8 +32,8 @@ use crate::model::{FieldValueType, SavedBatchKind};
 
 use decrypt::decode_batch_at;
 use inline::RowReader;
-use memo::decode_memo_heaps;
-use packed::decode_packed_index;
+use memo::{decode_memo_heaps, read_memo_value};
+use packed::{decode_packed_index, PackedIndex};
 use schema::{BatchShape, DESC_BATCH_BYTE_BUDGET, INDEX_BATCH_SIZE, MEMO_CELL_SIZE};
 
 /// The stored rows a report's saved-data batches yielded, and why they are what they are.
@@ -126,9 +126,14 @@ pub(crate) fn decode_saved_rows(
     }
     // A packed record needs a per-batch layout: its string columns are stored inline, compacted to
     // each batch's own per-column maxima, so the on-disk widths live in the batch's directory entry
-    // and batches of one report differ in `item_size`.
+    // and batches of one report differ in `item_size`. A packed record may also carry memo/blob
+    // columns whose values live in `MemoValuesStream`.
     if shape.is_packed() {
-        return decode_packed_index(catalog, srs_raw, field_types, shape.persistent as usize);
+        let packed = decode_packed_index(catalog, srs_raw, field_types, shape.persistent as usize);
+        if shape.memo_cols == 0 {
+            return SavedRowset::walked(packed.rows, packed.record_count, packed.problem);
+        }
+        return read_packed_memo_rows(catalog, srs_raw, memo_raw, &shape, field_types, packed);
     }
 
     let index = read_index_records(srs_raw, &index_counts, &shape);
@@ -206,9 +211,8 @@ fn read_index_records(srs_raw: &[u8], counts: &[u32], shape: &BatchShape) -> Ind
     index
 }
 
-/// Read the rows of a record with memo columns: walk the memo-descriptor batches — the run that
-/// follows the record index in `SavedRecordsStream` — each paired with the memo-value heap at the
-/// same position, and join each descriptor record to its index record.
+/// Read the rows of a fixed-width record with memo columns: walk the memo-descriptor batches and
+/// join each descriptor record to its index record.
 fn read_memo_rows(
     catalog: &SavedCatalog,
     srs_raw: &[u8],
@@ -217,7 +221,99 @@ fn read_memo_rows(
     index: &IndexRecords,
     reader: &RowReader,
 ) -> SavedRowset {
-    let mut first_problem = index.problem;
+    let index_item = shape.index_item as usize;
+    let mut rows = Vec::new();
+    let first_problem = walk_memo_descriptors(
+        catalog,
+        srs_raw,
+        memo_raw,
+        shape,
+        index.cursor,
+        index.problem,
+        |global, cells, heap| {
+            let idx_rec = index
+                .records
+                .get(global * index_item..(global + 1) * index_item)
+                .unwrap_or(&[]);
+            rows.push(reader.row(idx_rec, cells, heap));
+        },
+    );
+    if desc_counts_empty(catalog, shape) {
+        rows.clear();
+    }
+    SavedRowset::walked(rows, index.record_count, first_problem)
+}
+
+/// Overlay decoded memo/blob cells onto the already-decoded packed index rows.
+fn read_packed_memo_rows(
+    catalog: &SavedCatalog,
+    srs_raw: &[u8],
+    memo_raw: &[u8],
+    shape: &BatchShape,
+    field_types: &[FieldValueType],
+    mut packed: PackedIndex,
+) -> SavedRowset {
+    let memo_col_indices: Vec<usize> = catalog
+        .fields
+        .iter()
+        .enumerate()
+        .filter_map(|(k, f)| f.is_memo.then_some(k))
+        .collect();
+    if desc_counts_empty(catalog, shape) {
+        let first_problem = packed.problem.or(Some(batch_failed(
+            SavedBatchKind::Descriptor,
+            0,
+            BatchProblem::Absent,
+        )));
+        return SavedRowset::walked(Vec::new(), packed.record_count, first_problem);
+    }
+    let first_problem = walk_memo_descriptors(
+        catalog,
+        srs_raw,
+        memo_raw,
+        shape,
+        packed.cursor,
+        packed.problem,
+        |global, cells, heap| {
+            let Some(row) = packed.rows.get_mut(global) else {
+                return;
+            };
+            for (memo_i, &col_idx) in memo_col_indices.iter().enumerate() {
+                let Some(c) = cells.get(memo_i).copied() else {
+                    continue;
+                };
+                let o = u32::from_le_bytes([c[4], c[5], c[6], c[7]]) as usize;
+                let l = u32::from_le_bytes([c[8], c[9], c[10], c[11]]) as usize;
+                let vt = field_types
+                    .get(col_idx)
+                    .copied()
+                    .unwrap_or(FieldValueType::PersistentMemo);
+                row[col_idx] = read_memo_value(heap, o, l, vt);
+            }
+        },
+    );
+    SavedRowset::walked(packed.rows, packed.record_count, first_problem)
+}
+
+fn desc_counts_empty(catalog: &SavedCatalog, shape: &BatchShape) -> bool {
+    !catalog
+        .descriptors()
+        .iter()
+        .any(|b| b.item_size == shape.desc_item)
+}
+
+/// Walk the memo-descriptor batches — the run that follows the record index in `SavedRecordsStream`
+/// — each paired 1:1 with its memo-value heap from `MemoValuesStream`, invoking `on_row` for every
+/// `(global_row_index, descriptor_cells, heap)`.
+fn walk_memo_descriptors(
+    catalog: &SavedCatalog,
+    srs_raw: &[u8],
+    memo_raw: &[u8],
+    shape: &BatchShape,
+    mut cursor: usize,
+    mut first_problem: Option<SavedDataStatus>,
+    mut on_row: impl FnMut(usize, &[&[u8]], &[u8]),
+) -> Option<SavedDataStatus> {
     let desc_counts: Vec<u32> = catalog
         .descriptors()
         .iter()
@@ -232,18 +328,16 @@ fn read_memo_rows(
             0,
             BatchProblem::Absent,
         ));
-        return SavedRowset::walked(Vec::new(), index.record_count, first_problem);
+        return first_problem;
     }
-    // Descriptor batches share one capacity — the rows that fit a fixed byte budget
+    // Descriptor batches share one capacity — the rows that fit a fixed 10 KiB byte budget
     // (`DESC_BATCH_BYTE_BUDGET / item_size`), which is the IV's first word. A batch's own row count
     // equals it only when the batch is full.
     let desc_cap = DESC_BATCH_BYTE_BUDGET / shape.desc_item;
     let heaps = decode_memo_heaps(memo_raw, shape.memo_cols);
     let desc_item = shape.desc_item as usize;
-    let index_item = shape.index_item as usize;
+    let cell = MEMO_CELL_SIZE as usize;
 
-    let mut rows: Vec<Vec<Option<String>>> = Vec::new();
-    let mut cursor = index.cursor;
     let mut global = 0usize;
     for (k, &c) in desc_counts.iter().enumerate() {
         let (inf, consumed) =
@@ -281,19 +375,14 @@ fn read_memo_rows(
         };
         for r in 0..count {
             let drec = &inf[hdr + r * desc_item..hdr + (r + 1) * desc_item];
-            let cell = MEMO_CELL_SIZE as usize;
             let cells: Vec<&[u8]> = (0..shape.memo_cols as usize)
                 .map(|ci| &drec[ci * cell..ci * cell + cell])
                 .collect();
-            let idx_rec = index
-                .records
-                .get(global * index_item..(global + 1) * index_item)
-                .unwrap_or(&[]);
-            rows.push(reader.row(idx_rec, &cells, heap));
+            on_row(global, &cells, heap);
             global += 1;
         }
     }
-    SavedRowset::walked(rows, index.record_count, first_problem)
+    first_problem
 }
 
 /// One batch's failure, as the status names it.

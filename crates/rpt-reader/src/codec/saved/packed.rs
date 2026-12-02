@@ -5,9 +5,11 @@
 use crate::coverage::{BatchProblem, SavedDataStatus};
 use crate::model::{FieldValueType, SavedBatchKind};
 
+use super::batch_failed;
 use super::decrypt::decode_batch_at;
-use super::schema::{SavedCatalog, SavedFieldDesc, INDEX_BATCH_SIZE, MAX_ITEM_SIZE};
-use super::{batch_failed, SavedRowset};
+use super::schema::{
+    SavedCatalog, SavedFieldDesc, INDEX_BATCH_SIZE, MAX_ITEM_SIZE, MEMO_CELL_SIZE,
+};
 
 /// The widest inline buffer read as a scalar: a value type with no fixed native size is a scalar of
 /// its buffer's width up to this, and a string beyond it.
@@ -26,6 +28,7 @@ enum PackedField {
     Str,
     Int(usize),
     Float(usize),
+    Memo,
 }
 
 /// Resolve a field's on-disk packed encoding from its declared value type, falling back to the
@@ -143,11 +146,12 @@ fn decode_packed_record(
         if !present(pos) {
             continue;
         }
-        cells[k] = Some(match kinds.get(k).copied().unwrap_or(PackedField::Str) {
-            PackedField::Int(_) => int_cell_to_string(slot),
-            PackedField::Float(_) => float_cell_to_string(slot),
-            PackedField::Str => decode_utf16z(slot),
-        });
+        cells[k] = match kinds.get(k).copied().unwrap_or(PackedField::Str) {
+            PackedField::Int(_) => Some(int_cell_to_string(slot)),
+            PackedField::Float(_) => Some(float_cell_to_string(slot)),
+            PackedField::Str => Some(decode_utf16z(slot)),
+            PackedField::Memo => None,
+        };
     }
     cells
 }
@@ -194,6 +198,7 @@ struct PackedBatchLayout {
 /// that stream is absent — and it is not an index batch: taking it would add its `count` to the
 /// report's record total for rows that do not exist.
 fn packed_index_layouts(catalog: &SavedCatalog) -> Vec<PackedBatchLayout> {
+    let desc_item = catalog.memo_columns() * MEMO_CELL_SIZE;
     let mut cursor = 0u32;
     catalog
         .batches
@@ -206,6 +211,8 @@ fn packed_index_layouts(catalog: &SavedCatalog) -> Vec<PackedBatchLayout> {
             chains
         })
         .filter(|b| b.desc.item_size > 0 && b.desc.item_size < MAX_ITEM_SIZE)
+        // Stop before any memo-descriptor batches (`item_size == memo_cols * 12`).
+        .take_while(|b| desc_item == 0 || b.desc.item_size != desc_item)
         .map(|b| PackedBatchLayout {
             count: b.desc.count,
             item_size: b.desc.item_size,
@@ -251,6 +258,14 @@ fn packed_ondisk_layout(
     let mut si = 0usize;
     for (idx, &k) in order.iter().enumerate() {
         let pw = pwidths.get(k).copied().unwrap_or(0);
+        if schema[k].is_memo {
+            // A memo/blob column leaves a fixed in-memory placeholder slot (not compacted and not
+            // listed in `next_offsets`); its real value lives behind the memo-descriptor pass.
+            widths[k] = pw;
+            kinds[k] = PackedField::Memo;
+            cur += pw;
+            continue;
+        }
         let last = idx + 1 == order.len();
         let boundary = next_offsets.get(si).copied();
         let compacted =
@@ -274,7 +289,7 @@ fn packed_ondisk_layout(
             let kind = packed_field(vt, pw);
             let w = match kind {
                 PackedField::Int(sz) | PackedField::Float(sz) => sz,
-                PackedField::Str => pw,
+                PackedField::Str | PackedField::Memo => pw,
             };
             (w, kind)
         };
@@ -285,23 +300,33 @@ fn packed_ondisk_layout(
     (widths, kinds, bitmap_w)
 }
 
-/// Decode the memo-less **packed** index — its string columns are stored inline, compacted per batch.
-/// Each `0x6d` index batch is decoded with its own on-disk `item_size` and per-column slot widths
-/// (from its column table), keyed on the shared in-memory `persistent` record width for the cipher
-/// IV. Batches sit back-to-back in `SavedRecordsStream` (walked by consumed length, IV tail = the
-/// 0-based batch sequence).
+/// What the packed record-index pass yielded, including the `SavedRecordsStream` cursor where any
+/// memo-descriptor batches begin.
+#[derive(Debug, Default)]
+pub(super) struct PackedIndex {
+    pub rows: Vec<Vec<Option<String>>>,
+    pub record_count: u32,
+    pub cursor: usize,
+    pub problem: Option<SavedDataStatus>,
+}
+
+/// Decode the **packed** record-index batches — their string columns are stored inline, compacted
+/// per batch. Each `0x6d` index batch is decoded with its own on-disk `item_size` and per-column
+/// slot widths (from its column table), keyed on the shared in-memory `persistent` record width for
+/// the cipher IV. Batches sit back-to-back in `SavedRecordsStream` (walked by consumed length, IV
+/// tail = the 0-based batch sequence).
 ///
 /// `record_count` is the **stored** total over every directory entry, not the number of rows that
 /// decoded. Accumulating it per successful batch instead would make it agree with `rows.len()` by
 /// construction, so a batch that failed to decrypt would shrink both together and drop rows with no
 /// trace. Keeping the stored count independent leaves `rows.len() < record_count` as the signal, and
-/// the returned status names the batch that failed.
+/// the returned `problem` names the batch that failed.
 pub(crate) fn decode_packed_index(
     catalog: &SavedCatalog,
     srs_raw: &[u8],
     field_types: &[FieldValueType],
     persistent: usize,
-) -> SavedRowset {
+) -> PackedIndex {
     let schema = &catalog.fields;
     let layouts = packed_index_layouts(catalog);
     let record_count: u32 = layouts.iter().map(|l| l.count).sum();
@@ -343,7 +368,12 @@ pub(crate) fn decode_packed_index(
             rows.push(decode_packed_record(rec, schema, &kinds, &widths, bitmap_w));
         }
     }
-    SavedRowset::walked(rows, record_count, first_problem)
+    PackedIndex {
+        rows,
+        record_count,
+        cursor,
+        problem: first_problem,
+    }
 }
 
 #[cfg(test)]
@@ -481,5 +511,47 @@ mod tests {
     fn int_cell_sign_extends() {
         assert_eq!(int_cell_to_string(&(-5i32).to_le_bytes()), "-5");
         assert_eq!(int_cell_to_string(&7i32.to_le_bytes()), "7");
+    }
+
+    #[test]
+    fn packed_ondisk_layout_preserves_memo_placeholder_before_trailing_string() {
+        // An interleaved memo/blob placeholder (4B at offset 10) before a trailing inline string:
+        // bitmap 2, price 8, memo placeholder 4, supplier string (20B slot on disk).
+        let schema = [
+            desc("p.price", 2),
+            SavedFieldDesc {
+                rec_offset: 10,
+                name: "p.image".into(),
+                is_memo: true,
+            },
+            desc("s.name", 14),
+        ];
+        let field_types = [
+            FieldValueType::Number,
+            FieldValueType::Blob,
+            FieldValueType::String,
+        ];
+        let item_size = 34usize; // 2 + 8 + 4 + 20
+        let (widths, kinds, bitmap_w) =
+            packed_ondisk_layout(&schema, &field_types, 270, item_size, &[34]);
+        assert_eq!(bitmap_w, 2);
+        assert_eq!(widths, vec![8, 4, 20]);
+        assert!(matches!(kinds[0], PackedField::Float(8)));
+        assert!(matches!(kinds[1], PackedField::Memo));
+        assert!(matches!(kinds[2], PackedField::Str));
+
+        let mut rec = Vec::new();
+        rec.extend_from_slice(&0b111u16.to_le_bytes());
+        rec.extend_from_slice(&2434.0f64.to_le_bytes());
+        rec.extend_from_slice(&[0u8; 4]); // memo placeholder
+        for c in "Emerald".encode_utf16() {
+            rec.extend_from_slice(&c.to_le_bytes());
+        }
+        rec.resize(item_size, 0);
+
+        let cells = decode_packed_record(&rec, &schema, &kinds, &widths, bitmap_w);
+        assert_eq!(cells[0].as_deref(), Some("24.34"));
+        assert_eq!(cells[1], None);
+        assert_eq!(cells[2].as_deref(), Some("Emerald"));
     }
 }
