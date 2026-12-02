@@ -605,3 +605,52 @@ fn flowed_subreport_shared_total_runs_once() {
         "the subreport must not run twice (would double the Shared total): {texts:?}"
     );
 }
+
+#[test]
+fn subreport_draws_its_object_border_at_grown_height() {
+    use rpt_model::{LineStyle as RptLineStyle, SubreportObject};
+
+    let sr_def = subreport_rows("Sub", 3, 240); // 3 rows × 240 = 720 twips (> box height 240)
+    let mut sub_obj = ReportObject::default();
+    sub_obj.name = "SubBordered".into();
+    sub_obj.bounds = Rect {
+        left: Twips(120),
+        top: Twips(0),
+        width: Twips(4000),
+        height: Twips(240),
+    };
+    sub_obj.border.top = RptLineStyle::SingleLine;
+    sub_obj.border.bottom = RptLineStyle::SingleLine;
+    sub_obj.border.left = RptLineStyle::SingleLine;
+    sub_obj.border.right = RptLineStyle::SingleLine;
+    let mut so = SubreportObject::default();
+    so.subreport_name = "Sub".into();
+    sub_obj.kind = ReportObjectKind::Subreport(so);
+
+    let mut main = Report::default();
+    main.print_options.content_width = Twips(12240);
+    main.print_options.content_height = Twips(15840);
+    main.report_definition.areas = vec![area(
+        AreaSectionKind::Detail,
+        vec![section(AreaSectionKind::Detail, "D", 240, vec![sub_obj])],
+    )];
+    main.subreports = vec![sr_def];
+
+    let doc = rendered(&main, &numeric_rows(1));
+    let border_rect = doc.pages[0].ops.iter().find_map(|op| match op {
+        DrawOp::Rect(r)
+            if r.fill.is_none()
+                && r.stroke.is_some()
+                && r.source.as_ref().and_then(|s| s.object_name.as_deref())
+                    == Some("SubBordered") =>
+        {
+            Some(r.bounds)
+        }
+        _ => None,
+    });
+    let b = border_rect.expect("subreport border RectOp must be emitted");
+    assert_eq!(b.left, Twips(120));
+    assert_eq!(b.top, Twips(0));
+    assert_eq!(b.width, Twips(4000));
+    assert_eq!(b.height, Twips(720));
+}

@@ -2824,6 +2824,33 @@
       }
     },
     {
+      "op": "Rect",
+      "bounds": {
+        "left": 0,
+        "top": 7682,
+        "width": 7599,
+        "height": 4320
+      },
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 0,
+          "g": 0,
+          "b": 0
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "corner_radius": 0,
+      "source": {
+        "section": "SubreportsRow",
+        "object_name": "Subreport1",
+        "kind": "Box",
+        "instance": 5
+      }
+    },
+    {
       "op": "Text",
       "bounds": {
         "left": 7439,
@@ -4992,6 +5019,33 @@
         "object_name": "FxDetRate",
         "kind": "Field",
         "instance": 71
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 7799,
+        "top": 7682,
+        "width": 7599,
+        "height": 4050
+      },
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 0,
+          "g": 0,
+          "b": 0
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "corner_radius": 0,
+      "source": {
+        "section": "SubreportsRow",
+        "object_name": "Subreport2",
+        "kind": "Box",
+        "instance": 12
       }
     },
     {

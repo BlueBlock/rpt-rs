@@ -3772,6 +3772,33 @@
         "kind": "Field",
         "instance": 101
       }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 0,
+        "top": 11095,
+        "width": 10467,
+        "height": 1150
+      },
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 0,
+          "g": 0,
+          "b": 0
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "corner_radius": 0,
+      "source": {
+        "section": "SubSection",
+        "object_name": "Subreport1",
+        "kind": "Box",
+        "instance": 76
+      }
     }
   ]
 }
@@ -8316,6 +8343,33 @@
         "object_name": "OiHead0",
         "kind": "Field",
         "instance": 225
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 0,
+        "top": 11095,
+        "width": 10467,
+        "height": 780
+      },
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 0,
+          "g": 0,
+          "b": 0
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "corner_radius": 0,
+      "source": {
+        "section": "SubSection",
+        "object_name": "Subreport1",
+        "kind": "Box",
+        "instance": 218
       }
     }
   ]
@@ -15969,6 +16023,33 @@
         "object_name": "OiDet5",
         "kind": "Field",
         "instance": 433
+      }
+    },
+    {
+      "op": "Rect",
+      "bounds": {
+        "left": 0,
+        "top": 11095,
+        "width": 10467,
+        "height": 2690
+      },
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 0,
+          "g": 0,
+          "b": 0
+        },
+        "width": 10,
+        "style": "Single"
+      },
+      "corner_radius": 0,
+      "source": {
+        "section": "SubSection",
+        "object_name": "Subreport1",
+        "kind": "Box",
+        "instance": 366
       }
     },
     {
