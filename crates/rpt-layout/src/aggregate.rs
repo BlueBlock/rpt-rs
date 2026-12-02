@@ -18,14 +18,8 @@ type ChartSeries = (String, Vec<f64>);
 /// A chart's category-axis labels paired with its series — `(categories, series)`.
 type CategorySeries = (Vec<String>, Vec<ChartSeries>);
 
-/// Compute the cross-tab pivot: for each detail row, evaluate the row/column dimension refs and
-/// the measure, accumulating the aggregate for each (row, column) cell. A dimension with a decoded
-/// date/time grouping [`period`](m::CrossTabDimension::period) buckets its axis by that interval
-/// (e.g. a monthly date column collapses to one bucket per calendar month, keyed and ordered by the
-/// period-start date and labelled `M/YYYY`) instead of keying on the raw field value; a discrete
-/// dimension keeps its first-seen value order.
-/// `diag` is the diagnostic sink and the label to report under (the cross-tab object's name). Passing
-/// `None` makes a per-cell formula failure silent, which is only appropriate in a unit test.
+/// Compute the cross-tab pivot using default numeric formatting (2 decimals for amounts, whole
+/// numbers for counts). See [`crosstab_pivot_formatted`] for per-measure format overrides.
 pub(crate) fn crosstab_pivot(
     dataset: &Dataset,
     formulas: &FormulaRegistry,
@@ -33,6 +27,37 @@ pub(crate) fn crosstab_pivot(
     row_dim: &m::CrossTabDimension,
     col_dim: &m::CrossTabDimension,
     measures: &[m::CrossTabMeasure],
+    diag: Option<(&crate::DiagSink, &str)>,
+) -> crosstab::Grid {
+    crosstab_pivot_formatted(
+        dataset,
+        formulas,
+        locale,
+        row_dim,
+        col_dim,
+        measures,
+        &[],
+        diag,
+    )
+}
+
+/// Compute the cross-tab pivot: for each detail row, evaluate the row/column dimension refs and
+/// the measure, accumulating the aggregate for each (row, column) cell. Both axes are ordered
+/// ascending by value (matching Crystal's default cross-tab axis sort; a temporal dimension is
+/// bucketed by its [`period`](m::CrossTabDimension::period) first and ordered by period start).
+/// When `measure_specs` supplies a [`FormatSpec`](rpt_format_value::FormatSpec) for measure `i`
+/// (from the cross-tab's decomposed summary field template), each cell value is formatted through
+/// it (preserving currency symbols, decimals, and negative styles); otherwise it falls back to
+/// the locale default.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn crosstab_pivot_formatted(
+    dataset: &Dataset,
+    formulas: &FormulaRegistry,
+    locale: &Locale,
+    row_dim: &m::CrossTabDimension,
+    col_dim: &m::CrossTabDimension,
+    measures: &[m::CrossTabMeasure],
+    measure_specs: &[Option<rpt_format_value::FormatSpec>],
     diag: Option<(&crate::DiagSink, &str)>,
 ) -> crosstab::Grid {
     use std::collections::HashMap;
@@ -51,8 +76,6 @@ pub(crate) fn crosstab_pivot(
     let mut row_acc: HashMap<String, Vec<rpt_data::SummaryAccumulator>> = HashMap::new();
     let mut col_acc: HashMap<String, Vec<rpt_data::SummaryAccumulator>> = HashMap::new();
     let mut grand_acc = new_accs();
-    // Whether an axis buckets a temporal value (drives ascending period ordering below).
-    let (mut row_temporal, mut col_temporal) = (false, false);
 
     // One resolver for every reference this pivot reads, so a failure in a dimension or a measure is
     // reported rather than quietly becoming an empty cell.
@@ -64,8 +87,6 @@ pub(crate) fn crosstab_pivot(
         let ctx = rpt_data::DataContext::new(row, formulas);
         let rk = rpt_data::date_bucket(resolve(&row_dim.field_ref, &ctx), row_dim.period);
         let ck = rpt_data::date_bucket(resolve(&col_dim.field_ref, &ctx), col_dim.period);
-        row_temporal |= is_temporal(&rk);
-        col_temporal |= is_temporal(&ck);
         let mvs: Vec<Value> = measures.iter().map(|m| resolve(&m.field, &ctx)).collect();
         let (rks, cks) = (value_key(&rk), value_key(&ck));
         if !row_keys.iter().any(|(k, _)| k == &rks) {
@@ -89,14 +110,10 @@ pub(crate) fn crosstab_pivot(
         fold_all(&mut grand_acc);
     }
 
-    // A temporal (date/time-bucketed) axis is ordered by the period-start instant, matching the
-    // engine's ascending calendar order; a discrete axis keeps its first-seen order.
-    if row_temporal {
-        row_keys.sort_by(|(_, a), (_, b)| compare_values(a, b));
-    }
-    if col_temporal {
-        col_keys.sort_by(|(_, a), (_, b)| compare_values(a, b));
-    }
+    // Crystal cross-tab dimensions default to ascending value order (both temporal period-start
+    // instants and discrete text/numeric labels).
+    row_keys.sort_by(|(_, a), (_, b)| compare_values(a, b));
+    col_keys.sort_by(|(_, a), (_, b)| compare_values(a, b));
 
     let nf = locale.number_format();
     let row_period = LabelPeriod::from_group(row_dim.period);
@@ -105,13 +122,19 @@ pub(crate) fn crosstab_pivot(
     let col_label = |v: &Value| format_period_label(v, locale, col_period);
     // Format every measure for one cell, stacked as `\n`-joined lines (drawn as separate lines by the
     // grid renderer) — matching the engine's stacked measure values in each cross-tab cell. Each
-    // measure uses its operation's natural format: a `Count`/`DistinctCount` is a whole number, every
-    // other operation the locale's grouped 2-decimal default.
+    // measure uses its template `FormatSpec` when available, else its operation's natural format.
     let fmt = move |accs: &[rpt_data::SummaryAccumulator]| -> String {
         accs.iter()
             .zip(measures)
-            .map(|(a, meas)| {
-                let v = a.value(meas.operation).unwrap_or(Value::Null);
+            .enumerate()
+            .map(|(idx, (a, meas))| {
+                let n = a
+                    .value(meas.operation)
+                    .and_then(|v| v.as_number())
+                    .unwrap_or(0.0);
+                if let Some(Some(spec)) = measure_specs.get(idx) {
+                    return crate::format::render_value(&Value::Number(n), spec, locale);
+                }
                 let mut f = nf.clone();
                 if matches!(
                     meas.operation,
@@ -119,7 +142,7 @@ pub(crate) fn crosstab_pivot(
                 ) {
                     f.decimals = 0;
                 }
-                rpt_format_value::format_number(v.as_number().unwrap_or(0.0), &f)
+                rpt_format_value::format_number(n, &f)
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -157,11 +180,6 @@ pub(crate) fn crosstab_pivot(
         col_totals,
         grand_total,
     }
-}
-
-/// Whether a value is a date/time bucket (so its axis is ordered ascending by instant).
-fn is_temporal(v: &Value) -> bool {
-    matches!(v, Value::Date(_) | Value::DateTime(..) | Value::Time(_))
 }
 
 /// Build the `(category label, value)` series for a group chart. Fast path: one entry per dataset

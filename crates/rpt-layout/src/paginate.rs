@@ -382,11 +382,16 @@ impl<'a> Formatter<'a> {
         // Format inline subreports once, ahead of pagination, so a subreport taller than its box grows
         // the band (its Shared/Global writes fire here, exactly once — the cache is reused at emit).
         let subs = self.run_band_subreports(section, ctx.as_ref());
+        let crosstabs = self.prepare_band_crosstabs(section, ctx.as_ref());
         // A body band (Detail / Group / Report Header-Footer) is a flow section: can-grow applies.
         // `text_height` is the band's height from its own (non-subreport) content; `height` also fits
-        // any inline subreport that lands atomically.
+        // any inline subreport or template-sized cross-tab that lands atomically.
         let (plans, text_height) = self.band_plans_and_height(section, ctx.as_ref(), state, true);
-        let height = self.grow_for_subreports(section, &subs, text_height);
+        let height = self.grow_for_crosstabs(
+            section,
+            &crosstabs,
+            self.grow_for_subreports(section, &subs, text_height),
+        );
         // Suppress If Blank: a section that resolved to no visible output is dropped and reserves no
         // vertical space, so it does not push following bands down or force an extra page. Its
         // formulas have already evaluated (above), so their record-time side effects still fire.
@@ -394,8 +399,8 @@ impl<'a> Formatter<'a> {
         {
             return false;
         }
-        // Route to the cross-page-flow path only when an inline subreport can't land atomically on a
-        // page at all (see [`Self::try_emit_flowing_subreport`]).
+        // Route to the cross-page-flow path when an inline subreport or a tall template-sized
+        // cross-tab needs to split across vertical pages.
         if self.try_emit_flowing_subreport(
             section,
             &plans,
@@ -403,6 +408,15 @@ impl<'a> Formatter<'a> {
             height,
             ctx.as_ref(),
             &subs,
+            &crosstabs,
+        ) || self.try_emit_flowing_crosstab(
+            section,
+            &plans,
+            text_height,
+            height,
+            ctx.as_ref(),
+            &subs,
+            &crosstabs,
         ) {
             // The flow path emitted the band and advanced the cursor past the last slice.
         } else {
@@ -422,7 +436,16 @@ impl<'a> Formatter<'a> {
             } else {
                 self.cursor_y
             };
-            self.emit_band_plans(section, &plans, origin_y, height, ctx.as_ref(), &subs, None);
+            self.emit_band_plans(
+                section,
+                &plans,
+                origin_y,
+                height,
+                ctx.as_ref(),
+                &subs,
+                &crosstabs,
+                None,
+            );
             if pin_bottom {
                 // The band consumed the rest of the page: the next flow band starts a fresh page.
                 self.cursor_y = self.body_bottom;
@@ -515,6 +538,7 @@ impl<'a> Formatter<'a> {
     /// case — the subreport fits a page, so it moves whole to the next page if the space left is too
     /// small) leaves the band for the caller's normal emit. Shared by [`Self::emit_band`] and the
     /// report-header path so a tall subreport flows identically wherever it sits.
+    #[allow(clippy::too_many_arguments)]
     fn try_emit_flowing_subreport(
         &mut self,
         section: &Section,
@@ -523,6 +547,7 @@ impl<'a> Formatter<'a> {
         height: i32,
         ctx: Option<&DataContext>,
         subs: &[Option<crate::SubreportRender>],
+        crosstabs: &[Option<crate::crosstab::CrossTabPlan>],
     ) -> bool {
         let sub_idx = subs.iter().position(Option::is_some);
         let needs_flow = sub_idx.is_some_and(|i| {
@@ -537,10 +562,71 @@ impl<'a> Formatter<'a> {
         let origin_y = self.cursor_y;
         // The band's own content (section background + other objects) emits once, at the current
         // cursor; the subreport is placed separately below, flowing across pages.
-        self.emit_band_plans(section, plans, origin_y, text_height, ctx, subs, Some(i));
+        self.emit_band_plans(
+            section,
+            plans,
+            origin_y,
+            text_height,
+            ctx,
+            subs,
+            crosstabs,
+            Some(i),
+        );
         let rect = self.page_rect(&section.objects[i].bounds, origin_y);
         let chunks = &subs[i].as_ref().expect("subreport at sub_idx").chunks;
         self.place_subreport_flowing(chunks, rect);
+        true
+    }
+
+    /// Flow a template-sized cross-tab across vertical pages when its grown height exceeds the
+    /// space remaining on the current page. If not even its header + first row fits at the current
+    /// cursor (and `cursor_y > 0`), breaks to a fresh page first; if it fits whole on that fresh
+    /// page, lets the atomic emit path handle it. Otherwise emits sibling band objects once and
+    /// splits the cross-tab rows into per-page chunks (repeating column headers on each chunk and
+    /// attaching horizontal overflow strips to each vertical page).
+    #[allow(clippy::too_many_arguments)]
+    fn try_emit_flowing_crosstab(
+        &mut self,
+        section: &Section,
+        plans: &[Option<TextPlan>],
+        text_height: i32,
+        height: i32,
+        ctx: Option<&DataContext>,
+        subs: &[Option<crate::SubreportRender>],
+        crosstabs: &[Option<crate::crosstab::CrossTabPlan>],
+    ) -> bool {
+        let Some(ct_idx) = crosstabs.iter().position(Option::is_some) else {
+            return false;
+        };
+        if self.cursor_y + height <= self.body_bottom {
+            return false;
+        }
+        let plan = crosstabs[ct_idx]
+            .as_ref()
+            .expect("ct_idx points to a Some plan");
+        let ct_obj = &section.objects[ct_idx];
+        let min_needed = ct_obj.bounds.top.0 + plan.min_chunk_height();
+        if self.cursor_y + min_needed > self.body_bottom && self.cursor_y > 0 {
+            if height <= self.body_bottom {
+                // Fits whole on a fresh page: let the atomic path move the band cleanly.
+                return false;
+            }
+            self.finish_page();
+            self.begin_page();
+        }
+        let origin_y = self.cursor_y;
+        self.emit_band_plans(
+            section,
+            plans,
+            origin_y,
+            text_height,
+            ctx,
+            subs,
+            crosstabs,
+            Some(ct_idx),
+        );
+        let rect = self.page_rect(&ct_obj.bounds, origin_y);
+        self.place_crosstab_flowing(plan, rect.left.0, rect.top.0);
         true
     }
 
@@ -909,7 +995,7 @@ impl<'a> Formatter<'a> {
             self.col_offset = base + cur.col * pitch;
             let mut band_y = record_top;
             for (s, plans, h) in &banded {
-                self.emit_band_plans(s, plans, band_y, *h, Some(&ctx), &[], None);
+                self.emit_band_plans(s, plans, band_y, *h, Some(&ctx), &[], &[], None);
                 band_y += *h;
             }
             self.col_offset = base;
@@ -1065,16 +1151,43 @@ impl<'a> Formatter<'a> {
             let empty = Row::default();
             let ctx = Some(self.context(first.unwrap_or(&empty), &state));
             let subs = self.run_band_subreports(s, ctx.as_ref());
+            let crosstabs = self.prepare_band_crosstabs(s, ctx.as_ref());
             let (plans, text_height) = self.band_plans_and_height(s, ctx.as_ref(), &state, true);
-            let height = self.grow_for_subreports(s, &subs, text_height);
-            if !self.try_emit_flowing_subreport(s, &plans, text_height, height, ctx.as_ref(), &subs)
-            {
+            let height = self.grow_for_crosstabs(
+                s,
+                &crosstabs,
+                self.grow_for_subreports(s, &subs, text_height),
+            );
+            if !self.try_emit_flowing_subreport(
+                s,
+                &plans,
+                text_height,
+                height,
+                ctx.as_ref(),
+                &subs,
+                &crosstabs,
+            ) && !self.try_emit_flowing_crosstab(
+                s,
+                &plans,
+                text_height,
+                height,
+                ctx.as_ref(),
+                &subs,
+                &crosstabs,
+            ) {
                 // Fits on the page: emit at the cursor, growing the band to any inline subreport's
-                // content height (the atomic detail-band behavior) instead of clipping it to the
-                // placeholder box. Byte-identical to the plain emit when the band has no subreport —
-                // `grow_for_subreports` returns `text_height` and the empty `subs` draws nothing extra.
+                // or cross-tab's content height instead of clipping it to the placeholder box.
                 let origin_y = self.cursor_y;
-                self.emit_band_plans(s, &plans, origin_y, height, ctx.as_ref(), &subs, None);
+                self.emit_band_plans(
+                    s,
+                    &plans,
+                    origin_y,
+                    height,
+                    ctx.as_ref(),
+                    &subs,
+                    &crosstabs,
+                    None,
+                );
                 if s.format.underlay_section {
                     self.open_underlay(origin_y + height, Some(UnderlayEnd::ReportFooter));
                 } else {
@@ -1105,6 +1218,15 @@ impl<'a> Formatter<'a> {
         self.end_spans_at_page_break();
         let page = std::mem::replace(&mut self.cur, Page::new(0, self.page_size));
         self.pages.push(page);
+        for ops in std::mem::take(&mut self.overflow_pages) {
+            if ops.is_empty() {
+                continue;
+            }
+            let mut cont = Page::new(self.page_number as u32, self.page_size);
+            cont.origin = self.origin;
+            cont.ops = ops;
+            self.pages.push(cont);
+        }
     }
 
     /// Emit an already-positioned band without the overflow check. `allow_grow` selects the band
@@ -1126,7 +1248,16 @@ impl<'a> Formatter<'a> {
         let ctx = Some(self.context(row.unwrap_or(&empty), state));
         let (plans, height) = self.band_plans_and_height(section, ctx.as_ref(), state, allow_grow);
         let origin_y = self.cursor_y;
-        self.emit_band_plans(section, &plans, origin_y, height, ctx.as_ref(), &[], None);
+        self.emit_band_plans(
+            section,
+            &plans,
+            origin_y,
+            height,
+            ctx.as_ref(),
+            &[],
+            &[],
+            None,
+        );
         // A page header/footer has no underlay companion that can close the span: the page footer is
         // pinned to the body bottom, so an underlaid page header backs the whole page (see
         // [`Self::open_underlay`]).

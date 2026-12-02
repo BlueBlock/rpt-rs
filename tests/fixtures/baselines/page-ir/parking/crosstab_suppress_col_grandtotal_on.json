@@ -31,263 +31,13 @@
   },
   "ops": [
     {
-      "op": "Rect",
-      "bounds": {
-        "left": 135,
-        "top": 135,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 799,
-        "top": 135,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 1463,
-        "top": 135,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 2127,
-        "top": 135,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 2791,
-        "top": 135,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 3455,
-        "top": 135,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 135,
-        "top": 392,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 135,
-        "top": 649,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 135,
-        "top": 906,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 135,
-        "top": 1163,
-        "width": 664,
-        "height": 257
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 232,
-          "g": 232,
-          "b": 232
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": null
-      }
-    },
-    {
       "op": "Line",
       "from": {
-        "x": 135,
+        "x": 1813,
         "y": 135
       },
       "to": {
-        "x": 4119,
+        "x": 7588,
         "y": 135
       },
       "stroke": {
@@ -311,11 +61,11 @@
       "op": "Line",
       "from": {
         "x": 135,
-        "y": 392
+        "y": 570
       },
       "to": {
-        "x": 4119,
-        "y": 392
+        "x": 7588,
+        "y": 570
       },
       "stroke": {
         "color": {
@@ -338,11 +88,11 @@
       "op": "Line",
       "from": {
         "x": 135,
-        "y": 649
+        "y": 996
       },
       "to": {
-        "x": 4119,
-        "y": 649
+        "x": 7588,
+        "y": 996
       },
       "stroke": {
         "color": {
@@ -365,11 +115,11 @@
       "op": "Line",
       "from": {
         "x": 135,
-        "y": 906
+        "y": 1422
       },
       "to": {
-        "x": 4119,
-        "y": 906
+        "x": 7588,
+        "y": 1422
       },
       "stroke": {
         "color": {
@@ -392,11 +142,11 @@
       "op": "Line",
       "from": {
         "x": 135,
-        "y": 1163
+        "y": 1848
       },
       "to": {
-        "x": 4119,
-        "y": 1163
+        "x": 7588,
+        "y": 1848
       },
       "stroke": {
         "color": {
@@ -419,11 +169,11 @@
       "op": "Line",
       "from": {
         "x": 135,
-        "y": 1420
+        "y": 2274
       },
       "to": {
-        "x": 4119,
-        "y": 1420
+        "x": 7588,
+        "y": 2274
       },
       "stroke": {
         "color": {
@@ -446,11 +196,11 @@
       "op": "Line",
       "from": {
         "x": 135,
-        "y": 135
+        "y": 570
       },
       "to": {
         "x": 135,
-        "y": 1420
+        "y": 2274
       },
       "stroke": {
         "color": {
@@ -472,12 +222,12 @@
     {
       "op": "Line",
       "from": {
-        "x": 799,
+        "x": 1813,
         "y": 135
       },
       "to": {
-        "x": 799,
-        "y": 1420
+        "x": 1813,
+        "y": 2274
       },
       "stroke": {
         "color": {
@@ -499,12 +249,12 @@
     {
       "op": "Line",
       "from": {
-        "x": 1463,
+        "x": 2968,
         "y": 135
       },
       "to": {
-        "x": 1463,
-        "y": 1420
+        "x": 2968,
+        "y": 2274
       },
       "stroke": {
         "color": {
@@ -526,12 +276,12 @@
     {
       "op": "Line",
       "from": {
-        "x": 2127,
+        "x": 4123,
         "y": 135
       },
       "to": {
-        "x": 2127,
-        "y": 1420
+        "x": 4123,
+        "y": 2274
       },
       "stroke": {
         "color": {
@@ -553,12 +303,12 @@
     {
       "op": "Line",
       "from": {
-        "x": 2791,
+        "x": 5278,
         "y": 135
       },
       "to": {
-        "x": 2791,
-        "y": 1420
+        "x": 5278,
+        "y": 2274
       },
       "stroke": {
         "color": {
@@ -580,12 +330,12 @@
     {
       "op": "Line",
       "from": {
-        "x": 3455,
+        "x": 6433,
         "y": 135
       },
       "to": {
-        "x": 3455,
-        "y": 1420
+        "x": 6433,
+        "y": 2274
       },
       "stroke": {
         "color": {
@@ -607,12 +357,12 @@
     {
       "op": "Line",
       "from": {
-        "x": 4119,
+        "x": 7588,
         "y": 135
       },
       "to": {
-        "x": 4119,
-        "y": 1420
+        "x": 7588,
+        "y": 2274
       },
       "stroke": {
         "color": {
@@ -634,180 +384,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 839,
-        "top": 175,
-        "width": 584,
-        "height": 177
+        "left": 1913,
+        "top": 235,
+        "width": 955,
+        "height": 235
       },
       "text": "Total",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
-        "bold": true,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": 1
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 1503,
-        "top": 175,
-        "width": 584,
-        "height": 177
-      },
-      "text": "completed",
-      "font": {
-        "family": "Arial",
-        "size_pt": 8.0,
-        "bold": true,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": 2
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 2167,
-        "top": 175,
-        "width": 584,
-        "height": 177
-      },
-      "text": "cancelled",
-      "font": {
-        "family": "Arial",
-        "size_pt": 8.0,
-        "bold": true,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": 3
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 2831,
-        "top": 175,
-        "width": 584,
-        "height": 177
-      },
-      "text": "paid",
-      "font": {
-        "family": "Arial",
-        "size_pt": 8.0,
-        "bold": true,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": 4
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 3495,
-        "top": 175,
-        "width": 584,
-        "height": 177
-      },
-      "text": "cart",
-      "font": {
-        "family": "Arial",
-        "size_pt": 8.0,
-        "bold": true,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "Section1",
-        "object_name": "CrossTab1",
-        "kind": "CrossTab",
-        "instance": 5
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 175,
-        "top": 432,
-        "width": 584,
-        "height": 177
-      },
-      "text": "1.00",
-      "font": {
-        "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": true,
         "italic": false,
         "underline": false,
@@ -826,21 +411,186 @@
         "section": "Section1",
         "object_name": "CrossTab1",
         "kind": "CrossTab",
+        "instance": 1
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 3068,
+        "top": 235,
+        "width": 955,
+        "height": 235
+      },
+      "text": "cancelle",
+      "font": {
+        "family": "Arial",
+        "size_pt": 10.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "CrossTab1",
+        "kind": "CrossTab",
+        "instance": 2
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 4223,
+        "top": 235,
+        "width": 955,
+        "height": 235
+      },
+      "text": "cart",
+      "font": {
+        "family": "Arial",
+        "size_pt": 10.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "CrossTab1",
+        "kind": "CrossTab",
+        "instance": 3
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5378,
+        "top": 235,
+        "width": 955,
+        "height": 235
+      },
+      "text": "complete",
+      "font": {
+        "family": "Arial",
+        "size_pt": 10.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "CrossTab1",
+        "kind": "CrossTab",
+        "instance": 4
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6533,
+        "top": 235,
+        "width": 955,
+        "height": 235
+      },
+      "text": "paid",
+      "font": {
+        "family": "Arial",
+        "size_pt": 10.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Left",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "CrossTab1",
+        "kind": "CrossTab",
+        "instance": 5
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 1913,
+        "top": 670,
+        "width": 955,
+        "height": 226
+      },
+      "text": "508.20",
+      "font": {
+        "family": "Arial",
+        "size_pt": 10.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "Section1",
+        "object_name": "CrossTab1",
+        "kind": "CrossTab",
         "instance": 6
       }
     },
     {
       "op": "Text",
       "bounds": {
-        "left": 839,
-        "top": 432,
-        "width": 584,
-        "height": 177
+        "left": 3068,
+        "top": 670,
+        "width": 955,
+        "height": 226
       },
-      "text": "1,052.70",
+      "text": "72.60",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -865,15 +615,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1503,
-        "top": 432,
-        "width": 584,
-        "height": 177
+        "left": 4223,
+        "top": 670,
+        "width": 955,
+        "height": 226
       },
-      "text": "1,052.70",
+      "text": "101.64",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -898,15 +648,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2167,
-        "top": 432,
-        "width": 584,
-        "height": 177
+        "left": 5378,
+        "top": 670,
+        "width": 955,
+        "height": 226
       },
-      "text": "0.00",
+      "text": "333.96",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -931,15 +681,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2831,
-        "top": 432,
-        "width": 584,
-        "height": 177
+        "left": 6533,
+        "top": 670,
+        "width": 955,
+        "height": 226
       },
       "text": "0.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -964,16 +714,16 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3495,
-        "top": 432,
-        "width": 584,
-        "height": 177
+        "left": 235,
+        "top": 1096,
+        "width": 1478,
+        "height": 226
       },
-      "text": "0.00",
+      "text": "1.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
-        "bold": false,
+        "size_pt": 10.0,
+        "bold": true,
         "italic": false,
         "underline": false,
         "strikethrough": false
@@ -984,7 +734,7 @@
         "g": 34,
         "b": 34
       },
-      "align": "Right",
+      "align": "Left",
       "rotation": 0.0,
       "metrics": null,
       "source": {
@@ -997,15 +747,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 839,
-        "top": 689,
-        "width": 584,
-        "height": 177
+        "left": 1913,
+        "top": 1096,
+        "width": 955,
+        "height": 226
       },
-      "text": "508.20",
+      "text": "1,052.70",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1030,15 +780,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1503,
-        "top": 689,
-        "width": 584,
-        "height": 177
+        "left": 3068,
+        "top": 1096,
+        "width": 955,
+        "height": 226
       },
-      "text": "333.96",
+      "text": "0.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1063,15 +813,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2167,
-        "top": 689,
-        "width": 584,
-        "height": 177
+        "left": 4223,
+        "top": 1096,
+        "width": 955,
+        "height": 226
       },
-      "text": "72.60",
+      "text": "0.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1096,15 +846,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2831,
-        "top": 689,
-        "width": 584,
-        "height": 177
+        "left": 5378,
+        "top": 1096,
+        "width": 955,
+        "height": 226
       },
-      "text": "0.00",
+      "text": "1,052.70",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1129,15 +879,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3495,
-        "top": 689,
-        "width": 584,
-        "height": 177
+        "left": 6533,
+        "top": 1096,
+        "width": 955,
+        "height": 226
       },
-      "text": "101.64",
+      "text": "0.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1162,15 +912,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 175,
-        "top": 946,
-        "width": 584,
-        "height": 177
+        "left": 235,
+        "top": 1522,
+        "width": 1478,
+        "height": 226
       },
       "text": "2.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": true,
         "italic": false,
         "underline": false,
@@ -1195,15 +945,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 839,
-        "top": 946,
-        "width": 584,
-        "height": 177
+        "left": 1913,
+        "top": 1522,
+        "width": 955,
+        "height": 226
       },
       "text": "624.36",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1228,15 +978,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1503,
-        "top": 946,
-        "width": 584,
-        "height": 177
+        "left": 3068,
+        "top": 1522,
+        "width": 955,
+        "height": 226
       },
-      "text": "537.24",
+      "text": "0.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1261,15 +1011,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2167,
-        "top": 946,
-        "width": 584,
-        "height": 177
+        "left": 4223,
+        "top": 1522,
+        "width": 955,
+        "height": 226
       },
       "text": "0.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1294,15 +1044,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2831,
-        "top": 946,
-        "width": 584,
-        "height": 177
+        "left": 5378,
+        "top": 1522,
+        "width": 955,
+        "height": 226
       },
-      "text": "87.12",
+      "text": "537.24",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1327,15 +1077,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3495,
-        "top": 946,
-        "width": 584,
-        "height": 177
+        "left": 6533,
+        "top": 1522,
+        "width": 955,
+        "height": 226
       },
-      "text": "0.00",
+      "text": "87.12",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1360,15 +1110,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 175,
-        "top": 1203,
-        "width": 584,
-        "height": 177
+        "left": 235,
+        "top": 1948,
+        "width": 1478,
+        "height": 226
       },
       "text": "3.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": true,
         "italic": false,
         "underline": false,
@@ -1393,15 +1143,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 839,
-        "top": 1203,
-        "width": 584,
-        "height": 177
+        "left": 1913,
+        "top": 1948,
+        "width": 955,
+        "height": 226
       },
       "text": "435.60",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1426,15 +1176,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 1503,
-        "top": 1203,
-        "width": 584,
-        "height": 177
+        "left": 3068,
+        "top": 1948,
+        "width": 955,
+        "height": 226
       },
-      "text": "435.60",
+      "text": "0.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1459,15 +1209,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2167,
-        "top": 1203,
-        "width": 584,
-        "height": 177
+        "left": 4223,
+        "top": 1948,
+        "width": 955,
+        "height": 226
       },
       "text": "0.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1492,15 +1242,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 2831,
-        "top": 1203,
-        "width": 584,
-        "height": 177
+        "left": 5378,
+        "top": 1948,
+        "width": 955,
+        "height": 226
       },
-      "text": "0.00",
+      "text": "435.60",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
@@ -1525,15 +1275,15 @@
     {
       "op": "Text",
       "bounds": {
-        "left": 3495,
-        "top": 1203,
-        "width": 584,
-        "height": 177
+        "left": 6533,
+        "top": 1948,
+        "width": 955,
+        "height": 226
       },
       "text": "0.00",
       "font": {
         "family": "Arial",
-        "size_pt": 8.0,
+        "size_pt": 10.0,
         "bold": false,
         "italic": false,
         "underline": false,
