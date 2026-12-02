@@ -617,9 +617,10 @@ fn picture_drawn_into_its_object_box() {
     );
 }
 
-/// A blob image field also fills its authored object box (`ImageFit::Fill`), matching Crystal SP40.
+/// A blob image field preserves its raster's aspect ratio and centers within its object box
+/// (`ImageFit::Contain`), matching Crystal SP40.
 #[test]
-fn blob_field_image_fills_its_object_box() {
+fn blob_field_image_contains_within_its_object_box() {
     let mut o = ReportObject::default();
     o.name = "Thumb".into();
     o.bounds = Rect {
@@ -635,7 +636,7 @@ fn blob_field_image_fills_its_object_box() {
     let mut report = tiny_report(15840);
     report.report_definition.areas[1].sections[0].objects = vec![o];
 
-    let png_hex = "89504e470d0a1a0a";
+    let png_hex = r"\x89504e470d0a1a0a";
     let saved = saved_data(&[("t.img", FieldValueType::Blob)], &[&[png_hex]]);
     let doc = rendered(&report, &saved);
     let img = doc.pages[0]
@@ -646,9 +647,10 @@ fn blob_field_image_fills_its_object_box() {
             _ => None,
         })
         .expect("the blob image op");
+    assert_eq!(img.image_id, "Thumb#1");
     assert_eq!(img.bounds.width, Twips(495));
     assert_eq!(img.bounds.height, Twips(300));
-    assert_eq!(img.fit, rpt_pages::ImageFit::Fill);
+    assert_eq!(img.fit, rpt_pages::ImageFit::Contain);
 }
 
 #[test]

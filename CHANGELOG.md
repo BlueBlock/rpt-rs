@@ -8,9 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
-- `Picture` and `BlobField` raster images now scale to fill their authored bounding box (`ImageFit::Fill`) instead of
-  letterboxing (`ImageFit::Contain`), matching Crystal SP40 (`02_product_catalog` thumbnails fill `24.75×15.00pt` aligned
-  under `Img`, and company logos fill their full placed bounds).
+- Static `Picture` raster images now scale to fill their authored bounding box (`ImageFit::Fill`) instead of
+  letterboxing, while dynamic `BlobField` rasters preserve their aspect ratio centered within the field box
+  (`ImageFit::Contain`), matching Crystal SP40 (`02_product_catalog` thumbnails stay `15×15pt` squares while
+  company logos and state maps fill their full placed bounds).
 
 ### Security
 

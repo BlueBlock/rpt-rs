@@ -646,10 +646,13 @@ impl Formatter<'_> {
                         bytes,
                     },
                 );
+                // Unlike static PictureObjects (which fill their authored bounds), Crystal SP40
+                // preserves aspect ratio and centers BlobField rasters within the field box
+                // (e.g., `02_product_catalog` `image1` 4×4 thumbnails inside a 24.75×15pt box).
                 self.push_op(DrawOp::Image(ImageOp {
                     bounds: rect,
                     image_id,
-                    fit: ImageFit::Fill,
+                    fit: ImageFit::Contain,
                     source: at.src(obj, ObjectKind::Image),
                 }));
             }
