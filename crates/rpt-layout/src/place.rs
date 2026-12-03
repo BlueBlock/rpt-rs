@@ -489,6 +489,9 @@ impl Formatter<'_> {
         let (mut from, mut to) = line_endpoints(rect);
         // A line that names a later end section spans down to it (a spanning line is vertical):
         // extend its lower endpoint to that section's bottom in the design section layout.
+        // Otherwise, an in-section vertical line with `extend_to_bottom_of_section` enabled
+        // stretches down to the band's rendered bottom (`at.origin_y + at.band_height`), never
+        // shrinking below its authored design length.
         if self.spans_sections(l.shape.end_section_index, at.section_name) {
             if let Some(h) = self.design_span_height(
                 at.section_name,
@@ -501,6 +504,13 @@ impl Formatter<'_> {
                 } else {
                     from.y = Twips(from.y.0.max(bottom));
                 }
+            }
+        } else if l.shape.extend_to_bottom_of_section && from.x == to.x && at.band_height > 0 {
+            let bottom = at.origin_y + at.band_height;
+            if to.y.0 >= from.y.0 {
+                to.y = Twips(to.y.0.max(bottom));
+            } else {
+                from.y = Twips(from.y.0.max(bottom));
             }
         }
         // A line's stroke style and color live in its border record (the `0xec` leaf); the shape

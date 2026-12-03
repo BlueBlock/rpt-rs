@@ -574,6 +574,105 @@ fn line_stroke_read_from_border() {
     assert_eq!(lines[0].stroke.width, Twips(10), "thickness from the shape");
 }
 
+/// An in-section vertical line stretches to the band's rendered bottom when
+/// `extend_to_bottom_of_section` is enabled, keeps its authored height when disabled, and
+/// horizontal lines are never stretched vertically.
+#[test]
+fn vertical_line_extends_to_bottom_of_grown_section_only_when_flagged() {
+    let make_line = |name: &str, bounds: Rect, extend: bool| {
+        let mut o = ReportObject::default();
+        o.name = name.into();
+        o.bounds = bounds;
+        let mut ls = LineShape::default();
+        ls.shape.line_thickness = Twips(15);
+        ls.shape.extend_to_bottom_of_section = extend;
+        o.kind = ReportObjectKind::Line(ls);
+        o.border.left = LineStyle::SingleLine;
+        o
+    };
+
+    let mut report = tiny_report(15840);
+    // Detail section starts at design height 360 twips; add a narrow can-grow text object that
+    // wraps across multiple lines so the rendered band grows well past 360 twips.
+    let detail = &mut report.report_definition.areas[1].sections[0];
+    detail.height = Twips(360);
+    let mut grow_text = ReportObject::default();
+    grow_text.name = "TallNote".into();
+    grow_text.bounds = Rect {
+        left: Twips(100),
+        top: Twips(0),
+        width: Twips(600),
+        height: Twips(240),
+    };
+    grow_text.format.can_grow = true;
+    let long_body = "word ".repeat(30);
+    grow_text.kind = ReportObjectKind::Text(rpt_model::TextObject {
+        text: long_body.clone(),
+        display: long_body,
+        ..Default::default()
+    });
+    detail.objects.push(grow_text);
+    detail.objects.push(make_line(
+        "ExtVert",
+        Rect {
+            left: Twips(1000),
+            top: Twips(0),
+            width: Twips(0),
+            height: Twips(360),
+        },
+        true,
+    ));
+    detail.objects.push(make_line(
+        "FixedVert",
+        Rect {
+            left: Twips(2000),
+            top: Twips(0),
+            width: Twips(0),
+            height: Twips(360),
+        },
+        false,
+    ));
+    detail.objects.push(make_line(
+        "ExtHoriz",
+        Rect {
+            left: Twips(0),
+            top: Twips(100),
+            width: Twips(3000),
+            height: Twips(0),
+        },
+        true,
+    ));
+
+    let doc = rendered(&report, &numeric_rows(1));
+    let find_line = |name: &str| {
+        doc.pages[0]
+            .ops
+            .iter()
+            .find_map(|op| match op {
+                DrawOp::Line(l)
+                    if l.source
+                        .as_ref()
+                        .is_some_and(|s| s.object_name.as_deref() == Some(name)) =>
+                {
+                    Some(l)
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("missing line {name}"))
+    };
+
+    let ext_v = find_line("ExtVert");
+    let fixed_v = find_line("FixedVert");
+    let ext_h = find_line("ExtHoriz");
+
+    assert_eq!(fixed_v.to.y.0 - fixed_v.from.y.0, 360);
+    assert!(
+        ext_v.to.y.0 - ext_v.from.y.0 > 360,
+        "flagged vertical line should stretch to grown band bottom: {ext_v:?}"
+    );
+    assert_eq!(ext_h.from.y, ext_h.to.y, "horizontal line must stay flat");
+}
+
 /// A picture's raster is drawn into its object box, letterboxed to the image's own aspect ratio.
 /// The box *is* the authored scaled size: the engine derives a picture's scale factors at load from
 /// the placed box against the image's natural extent, so there is no second size to honour.
