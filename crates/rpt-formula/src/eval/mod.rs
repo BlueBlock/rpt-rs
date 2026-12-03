@@ -17,6 +17,7 @@ mod lazy;
 mod ops;
 #[cfg(any(test, feature = "differential"))]
 mod tree;
+mod ufl;
 mod value;
 pub mod vm;
 
@@ -27,6 +28,7 @@ pub use context::{
 };
 #[cfg(any(test, feature = "differential"))]
 pub use tree::Evaluator;
+pub use ufl::{UflContext, UflFn, UflRegistry};
 pub use value::{format_number, Date, Time, Value};
 
 // Shared value semantics reachable at `crate::eval::…` for the builtins and parser.
