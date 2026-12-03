@@ -17,6 +17,7 @@ members = [
     "crates/rpt-render",
     "apps/rpt-render-cli",
     "crates/rpt-render-pdf",
+    "crates/rpt-render-svg",
     "crates/rpt-db-postgres",
     "crates/rpt-db-sqlite",
     "crates/rpt-db-mssql",

@@ -1491,6 +1491,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rpt-render-svg"
+version = "0.4.0"
+dependencies = [
+ "rpt-model",
+ "rpt-pages",
+]
+
+[[package]]
 name = "rpt-render-util"
 version = "0.4.0"
 dependencies = [
