@@ -13,6 +13,7 @@
 mod context;
 mod diagnostics;
 mod eval_time;
+mod lov;
 mod pipeline;
 mod running_total;
 mod schedule;
@@ -26,6 +27,7 @@ pub use context::{
 };
 pub use diagnostics::{CollectingSink, DiagnosticKind, DiagnosticSink, EvalDiagnostic};
 pub use eval_time::{classify_eval_time, EvalTime};
+pub use lov::{resolve_dynamic_lov, LovEntry, LovQuery, LovSort};
 pub use pipeline::{
     build_dataset, build_dataset_opts, build_dataset_with, build_dataset_with_at,
     build_dataset_with_diagnostics, build_dataset_with_params, build_dataset_with_params_at,
