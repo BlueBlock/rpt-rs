@@ -23,9 +23,11 @@
 //! sea-query/keyword counterpart here and degrades to an inner join.
 
 mod selection;
+mod stored_proc;
 mod used_fields;
 
 pub use selection::{push_down_selection_for, push_down_selection_with_params, PushDown};
+pub use stored_proc::build_stored_proc_call;
 pub use used_fields::{prune_database, used_database_fields};
 
 /// Re-exported so callers can name the parameter-value type used by [`build_query_full`] /
@@ -347,21 +349,22 @@ pub fn build_query_full(
     // the query returns more rows than the report shows. Carried on the result so a caller can say so
     // without the user having to re-run under `-v`.
     let mut not_pushed: Vec<String> = Vec::new();
-    let where_sql: Option<String> = if matches!(dialect, Dialect::Postgres | Dialect::MsSql) {
-        selection.and_then(|formula| {
-            let pushed = push_down_selection_for(formula, &columns, params, dialect);
-            not_pushed = pushed.not_pushed.clone();
-            pushed.where_sql
-        })
-    } else {
-        // Only the Postgres and SQL Server paths translate predicates, so on any other dialect the whole
-        // selection is applied locally.
-        not_pushed = selection
-            .filter(|f| !f.trim().is_empty())
-            .map(|f| vec![f.to_string()])
-            .unwrap_or_default();
-        None
-    };
+    let where_sql: Option<String> =
+        if matches!(dialect, Dialect::Postgres | Dialect::MsSql | Dialect::Mysql) {
+            selection.and_then(|formula| {
+                let pushed = push_down_selection_for(formula, &columns, params, dialect);
+                not_pushed = pushed.not_pushed.clone();
+                pushed.where_sql
+            })
+        } else {
+            // Only the Postgres and SQL Server paths translate predicates, so on any other dialect the whole
+            // selection is applied locally.
+            not_pushed = selection
+                .filter(|f| !f.trim().is_empty())
+                .map(|f| vec![f.to_string()])
+                .unwrap_or_default();
+            None
+        };
 
     // Dual-path rendering. A report table's `command_text` is the report author's raw
     // SQL command; it is passed to the database verbatim as `(<command_text>) AS "alias"` and must
