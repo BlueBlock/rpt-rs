@@ -247,6 +247,7 @@ impl MetafileSink for PageSink {
             bounds: self.rect_from(bounds, map),
             image_id,
             fit: ImageFit::Fill,
+            crop: None,
             source: self.source.clone(),
         }));
     }

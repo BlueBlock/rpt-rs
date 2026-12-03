@@ -612,6 +612,47 @@ fn picture_drawn_into_its_object_box() {
         Twips(360),
         "placed at the box top (300 header + 60)"
     );
+    assert_eq!(img.crop, None, "zero crop must remain None");
+}
+
+#[test]
+fn picture_crop_carried_on_image_op_when_nonzero() {
+    let mut o = ReportObject::default();
+    o.name = "CroppedLogo".into();
+    o.bounds = Rect {
+        left: Twips(120),
+        top: Twips(60),
+        width: Twips(2000),
+        height: Twips(1000),
+    };
+    let mut p = rpt_model::PictureObject::default();
+    p.data = vec![0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    p.crop_top = Twips(100);
+    p.crop_bottom = Twips(150);
+    p.crop_left = Twips(200);
+    p.crop_right = Twips(250);
+    o.kind = ReportObjectKind::Picture(p);
+
+    let mut report = tiny_report(15840);
+    report.report_definition.areas[1].sections[0].objects = vec![o];
+    let doc = rendered(&report, &numeric_rows(1));
+    let img = doc.pages[0]
+        .ops
+        .iter()
+        .find_map(|op| match op {
+            DrawOp::Image(i) => Some(i),
+            _ => None,
+        })
+        .expect("the cropped picture image op");
+    assert_eq!(
+        img.crop,
+        Some(rpt_pages::ImageCrop {
+            top: Twips(100),
+            bottom: Twips(150),
+            left: Twips(200),
+            right: Twips(250),
+        })
+    );
 }
 
 #[test]

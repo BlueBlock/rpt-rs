@@ -94,6 +94,7 @@ fn picture(section: &str, name: &str) -> DrawOp {
         },
         image_id: "img".to_string(),
         fit: Default::default(),
+        crop: None,
         source: src(section, name, ObjectKind::Image, 1),
     })
 }

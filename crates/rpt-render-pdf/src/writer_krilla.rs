@@ -28,7 +28,7 @@ use krilla::image::Image;
 use krilla::metadata::{DateTime, Metadata};
 use krilla::outline::Outline;
 use krilla::page::PageSettings;
-use krilla::paint::Stroke;
+use krilla::paint::{FillRule, Stroke};
 use krilla::surface::Surface;
 use krilla::tagging::{
     Artifact, ArtifactType, ContentTag, Node, SpanTag, Tag, TagGroup, TagKind, TagTree,
@@ -765,9 +765,35 @@ fn draw_image(
         return;
     };
     let (x, y) = (pt(i.bounds.left.0) as f32, pt(i.bounds.top.0) as f32);
+    let clip_path = if let Some(crop) = i.crop.filter(|c| !c.is_zero()) {
+        let cl = pt(crop.left.0.max(0)) as f32;
+        let ct = pt(crop.top.0.max(0)) as f32;
+        let cr = pt(crop.right.0.max(0)) as f32;
+        let cb = pt(crop.bottom.0.max(0)) as f32;
+        let cw = bw - cl - cr;
+        let ch = bh - ct - cb;
+        if cw <= 0.0 || ch <= 0.0 {
+            return;
+        }
+        let mut pb = PathBuilder::new();
+        pb.move_to(x + cl, y + ct);
+        pb.line_to(x + cl + cw, y + ct);
+        pb.line_to(x + cl + cw, y + ct + ch);
+        pb.line_to(x + cl, y + ct + ch);
+        pb.close();
+        pb.finish()
+    } else {
+        None
+    };
+    if let Some(path) = &clip_path {
+        surface.push_clip_path(path, &FillRule::NonZero);
+    }
     surface.push_transform(&Transform::from_translate(x + ox, y + oy));
     surface.draw_image(image, size);
     surface.pop();
+    if clip_path.is_some() {
+        surface.pop();
+    }
 }
 
 /// Decode an image asset into a krilla [`Image`]. PNG/JPEG/GIF go through krilla's decoders; a BMP

@@ -1380,6 +1380,7 @@ fn a_figure_without_alternate_text_fails_the_level_and_names_the_object() {
         },
         image_id: "logo".to_string(),
         fit: Default::default(),
+        crop: None,
         source: Some(
             ObjectRef::new("DetailSection1", ObjectKind::Image)
                 .named("Picture1")
@@ -1464,4 +1465,82 @@ fn tagging_without_a_conformance_level_claims_nothing_and_needs_nothing() {
     assert!(text.contains("/StructTreeRoot"));
     assert!(!text.contains("pdfuaid"), "no accessibility claim");
     assert!(!text.contains("pdfaid"), "no archival claim");
+}
+
+#[test]
+fn cropped_image_emits_clip_path_and_fully_cropped_image_is_omitted() {
+    // Minimal valid 1x1 24-bit BMP (58 bytes).
+    let mut bmp = vec![0u8; 58];
+    bmp[0..2].copy_from_slice(b"BM");
+    bmp[2..6].copy_from_slice(&58u32.to_le_bytes());
+    bmp[10..14].copy_from_slice(&54u32.to_le_bytes());
+    bmp[14..18].copy_from_slice(&40u32.to_le_bytes());
+    bmp[18..22].copy_from_slice(&1i32.to_le_bytes());
+    bmp[22..26].copy_from_slice(&1i32.to_le_bytes());
+    bmp[26..28].copy_from_slice(&1u16.to_le_bytes());
+    bmp[28..30].copy_from_slice(&24u16.to_le_bytes());
+    bmp[54..57].copy_from_slice(&[0x00, 0x00, 0xff]);
+
+    let render_with_crop = |crop: Option<rpt_pages::ImageCrop>| {
+        let mut page = Page::new(
+            1,
+            PageSize {
+                width: Twips(12240),
+                height: Twips(15840),
+            },
+        );
+        page.push(DrawOp::Image(rpt_pages::ImageOp {
+            bounds: rpt_model::Rect {
+                left: Twips(720),
+                top: Twips(720),
+                width: Twips(1440),
+                height: Twips(1440),
+            },
+            image_id: "bmp".to_string(),
+            fit: rpt_pages::ImageFit::Fill,
+            crop,
+            source: None,
+        }));
+        let mut assets = BTreeMap::new();
+        assets.insert(
+            "bmp".to_string(),
+            rpt_pages::ImageAsset {
+                media_type: "image/bmp".to_string(),
+                bytes: bmp.clone(),
+            },
+        );
+        let pdf = try_render_pages_with_options(&[page], &assets, &PdfOptions::default())
+            .expect("render cropped image PDF");
+        assert!(pdf.starts_with(b"%PDF-"));
+        operator_listing(&pdf)
+    };
+
+    let uncropped = render_with_crop(None);
+    assert!(uncropped.contains("Do"), "uncropped image draws XObject");
+    assert!(
+        !uncropped.contains("W\nn"),
+        "uncropped image should not emit a clip path: {uncropped}"
+    );
+
+    let partial = render_with_crop(Some(rpt_pages::ImageCrop {
+        top: Twips(180),
+        bottom: Twips(180),
+        left: Twips(360),
+        right: Twips(360),
+    }));
+    assert!(
+        partial.contains("W\nn") && partial.contains("Do"),
+        "partially cropped image must clip and draw XObject: {partial}"
+    );
+
+    let fully_cropped = render_with_crop(Some(rpt_pages::ImageCrop {
+        top: Twips(720),
+        bottom: Twips(720),
+        left: Twips(0),
+        right: Twips(0),
+    }));
+    assert!(
+        !fully_cropped.contains("Do"),
+        "fully cropped image must be skipped: {fully_cropped}"
+    );
 }

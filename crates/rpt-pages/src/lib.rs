@@ -401,6 +401,27 @@ pub enum ImageFit {
     Contain,
 }
 
+/// Edge cropping applied to an [`ImageOp`]'s placed box, in twips (Crystal
+/// `PictureFormat.{Top,Bottom,Left,Right}Cropping`). Each edge trims inward from the box boundary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub struct ImageCrop {
+    /// Cropping inward from the top edge, in twips.
+    pub top: Twips,
+    /// Cropping inward from the bottom edge, in twips.
+    pub bottom: Twips,
+    /// Cropping inward from the left edge, in twips.
+    pub left: Twips,
+    /// Cropping inward from the right edge, in twips.
+    pub right: Twips,
+}
+
+impl ImageCrop {
+    /// Whether all four crop edges are zero (no cropping applied).
+    pub fn is_zero(self) -> bool {
+        self.top.0 == 0 && self.bottom.0 == 0 && self.left.0 == 0 && self.right.0 == 0
+    }
+}
+
 /// A placed image (picture object, chart raster, OLE object). `image_id` references bytes held
 /// out-of-band (the IR stays cheap to diff and serialize); the backend resolves it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -414,6 +435,10 @@ pub struct ImageOp {
     /// Page-IR dumps deserialize unchanged.
     #[serde(default)]
     pub fit: ImageFit,
+    /// Optional edge cropping in twips (Crystal `PictureFormat.*Cropping`). Omitted when uncropped
+    /// so existing Page-IR dumps serialize and deserialize unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crop: Option<ImageCrop>,
     /// The report object this image was formatted from, if known.
     pub source: Option<ObjectRef>,
 }

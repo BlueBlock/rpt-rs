@@ -487,6 +487,7 @@ fn a_jpeg_asset_is_passed_through_as_dctdecode() {
         },
         image_id: "jpeg".to_string(),
         fit: ImageFit::Fill,
+        crop: None,
         source: None,
     }));
     let doc = PagedDocument {
