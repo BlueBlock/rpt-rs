@@ -109,6 +109,7 @@ fn default_paper(locale: &Locale) -> (i32, i32) {
 /// the first-line indent on the paragraph's first wrapped line). For an un-indented paragraph
 /// `x_offset` is zero and `width` is the object's full width, so placement is byte-identical to the
 /// pre-indent behaviour.
+#[derive(Clone)]
 pub(crate) struct LayoutLine {
     pub(crate) text: String,
     /// Left offset from the object's left edge, in twips: `left_indent` plus `first_line_indent` on
@@ -167,6 +168,7 @@ impl SubreportRender {
 
 /// A resolved text/field object's display: its wrapped lines and rendering attributes, computed
 /// once per band so the grown height and the emitted runs stay consistent.
+#[derive(Clone)]
 pub(crate) struct TextPlan {
     pub(crate) lines: Vec<LayoutLine>,
     pub(crate) color: Color,

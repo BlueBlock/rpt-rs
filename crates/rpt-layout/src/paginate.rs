@@ -405,6 +405,8 @@ impl<'a> Formatter<'a> {
             &subs,
         ) {
             // The flow path emitted the band and advanced the cursor past the last slice.
+        } else if self.try_emit_flowing_memo_band(section, &plans, height, ctx.as_ref(), &subs) {
+            // The tall CanGrow memo band split cleanly across pages on line boundaries.
         } else {
             // PrintAtBottomOfPage: pin the band (a group/report footer) against the bottom of the body,
             // above the page footer — like the page-footer pin, but for a flow band. It never rises
@@ -440,6 +442,167 @@ impl<'a> Formatter<'a> {
         // ResetPageNumberAfter: restart the page-number counter at the next page top.
         if section.format.base.reset_page_number_after {
             self.pending_page_number_reset = true;
+        }
+        true
+    }
+
+    /// Split a band taller than a single page across page boundaries when neither the section nor
+    /// its multi-line `CanGrow` text/field objects set `keep_together`. Returns `false` (leaving
+    /// the caller to place the band atomically) whenever the band fits on one page, carries a
+    /// subreport, is pinned/underlaid, or has no splittable multi-line object.
+    fn try_emit_flowing_memo_band(
+        &mut self,
+        section: &Section,
+        plans: &[Option<TextPlan>],
+        height: i32,
+        ctx: Option<&DataContext>,
+        subs: &[Option<crate::SubreportRender>],
+    ) -> bool {
+        if section.format.base.keep_together
+            || section.format.base.print_at_bottom_of_page
+            || section.format.underlay_section
+            || subs.iter().any(Option::is_some)
+        {
+            return false;
+        }
+        let ph_h: i32 = self
+            .bands
+            .page_header
+            .iter()
+            .filter(|s| !s.format.base.suppress)
+            .map(|s| s.height.0)
+            .sum();
+        let full_body_h = (self.body_bottom - ph_h).max(1);
+        if height <= full_body_h {
+            return false;
+        }
+        let splittable: Vec<bool> = section
+            .objects
+            .iter()
+            .zip(plans)
+            .map(|(obj, plan)| {
+                obj.format.can_grow
+                    && !obj.format.keep_together
+                    && obj.format.text_rotation.degrees() % 180 == 0
+                    && plan.as_ref().is_some_and(|p| p.lines.len() > 1)
+            })
+            .collect();
+        if !splittable.iter().any(|&b| b) {
+            return false;
+        }
+
+        // Track the next unemitted line index for each splittable object.
+        let mut next_line: Vec<usize> = vec![0; section.objects.len()];
+        let mut first_slice = true;
+
+        loop {
+            let mut avail = self.body_bottom - self.cursor_y;
+            let min_needed: i32 = section
+                .objects
+                .iter()
+                .zip(plans)
+                .enumerate()
+                .filter(|&(i, _)| splittable[i])
+                .filter_map(|(i, (obj, plan))| {
+                    let line = plan.as_ref()?.lines.get(next_line[i])?;
+                    let top_pad = if first_slice { obj.bounds.top.0 } else { 0 };
+                    Some(top_pad + line.line_height.0)
+                })
+                .max()
+                .unwrap_or(0);
+            if avail < min_needed && self.cursor_y > ph_h {
+                self.finish_page();
+                self.begin_page();
+                avail = self.body_bottom - self.cursor_y;
+            }
+
+            let mut slice_plans: Vec<Option<TextPlan>> = Vec::with_capacity(plans.len());
+            let mut slice_height = if first_slice { section.height.0 } else { 0 };
+            let mut any_remaining = false;
+
+            for (i, (obj, plan)) in section.objects.iter().zip(plans).enumerate() {
+                if !splittable[i] {
+                    slice_plans.push(if first_slice { plan.clone() } else { None });
+                    continue;
+                }
+                let Some(p) = plan else {
+                    slice_plans.push(None);
+                    continue;
+                };
+                let start = next_line[i];
+                if start >= p.lines.len() {
+                    slice_plans.push(None);
+                    continue;
+                }
+                let top_pad = if first_slice { obj.bounds.top.0 } else { 0 };
+                let budget = (avail - top_pad).max(1);
+                let mut used = 0i32;
+                let mut end = start;
+                while end < p.lines.len() {
+                    let lh = p.lines[end].line_height.0.max(1);
+                    if end > start && used + lh > budget {
+                        break;
+                    }
+                    used += lh;
+                    end += 1;
+                }
+                next_line[i] = end;
+                if end < p.lines.len() {
+                    any_remaining = true;
+                }
+                slice_height = slice_height.max(top_pad + used);
+                slice_plans.push(Some(TextPlan {
+                    lines: p.lines[start..end].to_vec(),
+                    color: p.color,
+                    kind: p.kind,
+                    currency: if first_slice {
+                        p.currency.clone()
+                    } else {
+                        None
+                    },
+                }));
+            }
+
+            let origin_y = self.cursor_y;
+            if first_slice {
+                self.emit_band_plans(
+                    section,
+                    &slice_plans,
+                    origin_y,
+                    slice_height,
+                    ctx,
+                    &[],
+                    None,
+                );
+            } else {
+                // On continuation pages, emit only the remaining lines of splittable objects
+                // anchored at the top of the slice (`origin_y - obj.bounds.top.0`).
+                let mut cont_section = section.clone();
+                for (i, obj) in cont_section.objects.iter_mut().enumerate() {
+                    if splittable[i] && slice_plans[i].is_some() {
+                        obj.bounds.top = Twips(0);
+                    } else {
+                        obj.format.suppress.value = true;
+                    }
+                }
+                self.emit_band_plans(
+                    &cont_section,
+                    &slice_plans,
+                    origin_y,
+                    slice_height,
+                    ctx,
+                    &[],
+                    None,
+                );
+            }
+            self.cursor_y += slice_height;
+            first_slice = false;
+
+            if !any_remaining {
+                break;
+            }
+            self.finish_page();
+            self.begin_page();
         }
         true
     }
