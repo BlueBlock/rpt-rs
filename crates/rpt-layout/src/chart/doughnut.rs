@@ -5,16 +5,69 @@
 #[cfg(test)]
 use super::common::AxisTitles;
 use super::common::{
-    centered_disc, disc_label, slice_color, title_op, value_label, ChartCtx, SLICE_BORDER_W, WHITE,
+    centered_disc, disc_label, fmt_val, slice_color, title_op, value_label, ChartCtx, ChartText,
+    LABEL, SLICE_BORDER_W, WHITE,
 };
-#[cfg(test)]
-use rpt_model::Rect;
-use rpt_model::Twips;
-use rpt_pages::{DrawOp, Point, PolygonOp, Stroke};
+use rpt_model::{Color, Rect, Twips};
+use rpt_pages::{DrawOp, ObjectRef, Point, PolygonOp, Stroke, TextAlign, TextRun};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 /// Fraction of the outer radius at which the doughnut hole begins (the inner ring edge).
 const INNER_RATIO: f64 = 0.55;
+/// Inner-to-outer radius ratio for small-multiple doughnut rings with centered hole totals.
+const MULTI_INNER_RATIO: f64 = 0.65;
+
+/// Grid dimensions `(cols, rows)` for `n` small-multiple rings (up to 6 rings in a 2-column grid).
+fn grid_dims(n: usize) -> (usize, usize) {
+    let cols = if n <= 1 {
+        1
+    } else if n <= 6 {
+        2
+    } else {
+        (n as f64).sqrt().ceil() as usize
+    };
+    let rows = n.div_ceil(cols);
+    (cols, rows)
+}
+
+/// Push one closed annular ring segment between `inner` and `outer` radius from `angle` over
+/// `sweep`, filled with `color` and outlined in `WHITE`.
+#[allow(clippy::too_many_arguments)]
+fn push_ring_slice(
+    ops: &mut Vec<DrawOp>,
+    cx: i32,
+    cy: i32,
+    outer: f64,
+    inner: f64,
+    angle: f64,
+    sweep: f64,
+    color: Color,
+    source: Option<ObjectRef>,
+) {
+    let steps = ((sweep * outer / 30.0).ceil() as i32).clamp(2, 512);
+    let at = |r: f64, a: f64| Point {
+        x: Twips(cx + (r * a.cos()) as i32),
+        y: Twips(cy + (r * a.sin()) as i32),
+    };
+    let mut points = Vec::with_capacity(2 * (steps as usize + 1));
+    for s in 0..=steps {
+        points.push(at(outer, angle + sweep * (s as f64 / steps as f64)));
+    }
+    for s in (0..=steps).rev() {
+        points.push(at(inner, angle + sweep * (s as f64 / steps as f64)));
+    }
+    ops.push(DrawOp::Polygon(PolygonOp {
+        points,
+        closed: true,
+        fill: Some(color.into()),
+        stroke: Some(Stroke {
+            color: WHITE,
+            width: SLICE_BORDER_W,
+            style: rpt_pages::LineStyle::Single,
+        }),
+        source,
+    }));
+}
 
 /// Build the draw-ops for a doughnut chart of `series` (category label → value): like a pie, but each
 /// slice is a filled ring segment between the outer radius `R` and the inner radius `INNER_RATIO·R`,
@@ -60,33 +113,17 @@ pub(crate) fn doughnut_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<Dra
             continue;
         }
         let sweep = frac * TAU;
-        // Tessellate the arc: adaptive segments at ~30-twip flatness.
-        let steps = ((sweep * radius / 30.0).ceil() as i32).clamp(2, 512);
-        let at = |r: f64, a: f64| Point {
-            x: Twips(cx + (r * a.cos()) as i32),
-            y: Twips(cy + (r * a.sin()) as i32),
-        };
-        // Ring segment: walk the outer arc forward, then the inner arc back, and close — so the slice
-        // is an annulus wedge with a hole at the centre rather than a full pie wedge.
-        let mut points = Vec::with_capacity(2 * (steps as usize + 1));
-        for s in 0..=steps {
-            points.push(at(radius, angle + sweep * (s as f64 / steps as f64)));
-        }
-        for s in (0..=steps).rev() {
-            points.push(at(inner, angle + sweep * (s as f64 / steps as f64)));
-        }
-        ops.push(DrawOp::Polygon(PolygonOp {
-            points,
-            closed: true,
-            fill: Some(slice_color(i).into()),
-            // A thin white border separates adjacent slices.
-            stroke: Some(Stroke {
-                color: WHITE,
-                width: SLICE_BORDER_W,
-                style: rpt_pages::LineStyle::Single,
-            }),
-            source: src(),
-        }));
+        push_ring_slice(
+            &mut ops,
+            cx,
+            cy,
+            radius,
+            inner,
+            angle,
+            sweep,
+            slice_color(i),
+            src(),
+        );
         let mid = angle + sweep / 2.0;
         // Percentage data label at the mid-ring radius, in white for contrast on the fill, gated on
         // "show value". Skipped for thin slices where it would not fit.
@@ -107,6 +144,123 @@ pub(crate) fn doughnut_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<Dra
         let ly = cy + (lr * mid.sin()) as i32;
         ops.push(disc_label(style, lx, ly, label, &src));
         angle += sweep;
+    }
+
+    ops
+}
+
+/// Build the draw-ops for a small-multiple doughnut chart: one ring per category in `categories`
+/// arranged in a grid, sliced by `series` (colored with [`slice_color`]) with the bold category
+/// total centered inside each ring hole. When `proportional` is true, each ring's outer radius
+/// scales as `sqrt(cat_total / max_total)` (clamped to `[0.35, 1.0]`).
+pub(crate) fn doughnut_chart_multi(
+    cx: &ChartCtx,
+    categories: &[String],
+    series: &[(String, Vec<f64>)],
+    proportional: bool,
+) -> Vec<DrawOp> {
+    if categories.is_empty() || series.is_empty() {
+        return Vec::new();
+    }
+    let totals: Vec<f64> = (0..categories.len())
+        .map(|ci| {
+            series
+                .iter()
+                .map(|(_, vals)| vals.get(ci).copied().unwrap_or(0.0).max(0.0))
+                .sum()
+        })
+        .collect();
+    let max_total = totals.iter().copied().fold(0.0_f64, f64::max);
+    if max_total <= 0.0 {
+        return Vec::new();
+    }
+
+    let &ChartCtx {
+        style, rect, title, ..
+    } = cx;
+    let src = || cx.src();
+    let mut ops: Vec<DrawOp> = Vec::new();
+    let (rl, rt, rw, rh) = (rect.left.0, rect.top.0, rect.width.0, rect.height.0);
+    let pad = 60;
+
+    let title_h = if title.is_empty() {
+        0
+    } else {
+        (rh / 8).clamp(180, 360)
+    };
+    if !title.is_empty() {
+        ops.push(title_op(style, rl, rt + pad / 2, rw, title_h, title, &src));
+    }
+
+    let plot_top = rt + title_h + pad;
+    let plot_w = (rw - pad * 2).max(120);
+    let plot_h = (rh - title_h - pad * 2).max(120);
+    let (cols, rows) = grid_dims(categories.len());
+    let cell_w = (plot_w / cols as i32).max(1);
+    let cell_h = (plot_h / rows as i32).max(1);
+    let base_r = (cell_w.min(cell_h) as f64 * 0.41).max(40.0);
+
+    for (ci, &cat_total) in totals.iter().enumerate() {
+        if cat_total <= 0.0 {
+            continue;
+        }
+        let col = (ci % cols) as i32;
+        let row = (ci / cols) as i32;
+        let ccx = rl + pad + col * cell_w + cell_w / 2;
+        let ccy = plot_top + row * cell_h + cell_h / 2;
+        let r = if proportional {
+            base_r * (cat_total / max_total).sqrt().clamp(0.35, 1.0)
+        } else {
+            base_r
+        };
+        let inner = r * MULTI_INNER_RATIO;
+
+        let mut angle = -FRAC_PI_2;
+        for (si, (_, vals)) in series.iter().enumerate() {
+            let val = vals.get(ci).copied().unwrap_or(0.0).max(0.0);
+            if val <= 0.0 {
+                continue;
+            }
+            let sweep = (val / cat_total) * TAU;
+            push_ring_slice(
+                &mut ops,
+                ccx,
+                ccy,
+                r,
+                inner,
+                angle,
+                sweep,
+                slice_color(si),
+                src(),
+            );
+            angle += sweep;
+        }
+
+        let mut hole_font = style.font(ChartText::DataLabel);
+        let hole_pt = hole_font
+            .size_pt
+            .min((inner * 0.45 / 20.0) as f32)
+            .clamp(4.5, 9.0);
+        hole_font.size_pt = hole_pt;
+        hole_font.bold = true;
+        let box_w = ((inner * 1.9) as i32).max(200);
+        let box_h = ((hole_pt * 24.0) as i32).max(110);
+        ops.push(DrawOp::Text(TextRun {
+            bounds: Rect {
+                left: Twips(ccx - box_w / 2),
+                top: Twips(ccy - box_h / 2),
+                width: Twips(box_w),
+                height: Twips(box_h),
+            },
+            text: fmt_val(cat_total),
+            font: hole_font,
+            color: LABEL,
+            align: TextAlign::Center,
+            rotation: 0.0,
+            metrics: None,
+            character_spacing: Twips(0),
+            source: src(),
+        }));
     }
 
     ops
@@ -238,5 +392,68 @@ mod tests {
             !texts.iter().any(|t| t.ends_with('%')),
             "no percentage labels: {texts:?}"
         );
+    }
+
+    #[test]
+    fn doughnut_chart_multi_draws_grid_with_proportional_radii_and_totals() {
+        let r = Rect {
+            left: Twips(0),
+            top: Twips(0),
+            width: Twips(6000),
+            height: Twips(6000),
+        };
+        let cats = vec!["1/2024".into(), "2/2024".into(), "3/2024".into()];
+        let series = vec![
+            ("S1".into(), vec![5.0, 20.0, 60.0]),
+            ("S2".into(), vec![10.0, 20.0, 80.0]),
+        ];
+        let cx = ChartCtx::test(r, "Multi", AxisTitles::default(), false);
+        let eq_ops = doughnut_chart_multi(&cx, &cats, &series, false);
+        let eq_texts: Vec<String> = eq_ops
+            .iter()
+            .filter_map(|o| match o {
+                DrawOp::Text(t) => Some(t.text.clone()),
+                _ => None,
+            })
+            .collect();
+        for total in ["15", "40", "140"] {
+            assert!(
+                eq_texts.contains(&total.to_string()),
+                "total {total} in {eq_texts:?}"
+            );
+        }
+
+        let prop_ops = doughnut_chart_multi(&cx, &cats, &series, true);
+        let poly_spans: Vec<i32> = prop_ops
+            .iter()
+            .filter_map(|o| match o {
+                DrawOp::Polygon(p) => {
+                    let min_x = p.points.iter().map(|pt| pt.x.0).min().unwrap_or(0);
+                    let max_x = p.points.iter().map(|pt| pt.x.0).max().unwrap_or(0);
+                    Some(max_x - min_x)
+                }
+                _ => None,
+            })
+            .collect();
+        // First ring (total 15) has smaller span than last ring (total 140).
+        let first_ring_span = poly_spans[0].max(poly_spans[1]);
+        let last_ring_span = poly_spans[4].max(poly_spans[5]);
+        assert!(
+            first_ring_span < last_ring_span,
+            "proportional smaller total ({first_ring_span}) < largest total ({last_ring_span})"
+        );
+
+        let eq_spans: Vec<i32> = eq_ops
+            .iter()
+            .filter_map(|o| match o {
+                DrawOp::Polygon(p) => {
+                    let min_x = p.points.iter().map(|pt| pt.x.0).min().unwrap_or(0);
+                    let max_x = p.points.iter().map(|pt| pt.x.0).max().unwrap_or(0);
+                    Some(max_x - min_x)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(eq_spans.len(), 6, "two slices per ring");
     }
 }

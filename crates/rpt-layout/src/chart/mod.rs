@@ -41,7 +41,7 @@ pub(crate) use common::{
     chart_text_op, legend, series_legend, AxisTitles, ChartCtx, ChartStyle, ChartText,
     LegendPosition,
 };
-pub(crate) use doughnut::doughnut_chart;
+pub(crate) use doughnut::{doughnut_chart, doughnut_chart_multi};
 pub(crate) use funnel::funnel_chart;
 pub(crate) use gantt::{gantt_chart, GanttBar};
 pub(crate) use gauge::gauge_chart;

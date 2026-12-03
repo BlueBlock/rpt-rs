@@ -52,6 +52,14 @@ impl Formatter<'_> {
             self.emit_chart_multi(chart, rect, section_name, obj);
             return;
         }
+        if matches!(
+            chart.definition.graph_type,
+            rpt_model::ChartGraphType::Doughnut
+        ) && (chart.category_refs.len() >= 2 || chart.data_refs.len() > 1)
+        {
+            self.emit_chart_doughnut_multi(chart, rect, section_name, obj);
+            return;
+        }
         // Scatter/bubble/stock/histogram bind their data differently from the (category → value)
         // series the other 2-D families share (XY point pairs / XY + a size value / per-category
         // hi-lo ranges / a binned value distribution), so each has its own builder + renderer rather
@@ -425,6 +433,60 @@ impl Formatter<'_> {
             &values,
             chart.definition.arrangement(),
         );
+        ops.extend(legend_ops);
+        self.cur.extend(caption_ops);
+        self.cur.extend(ops);
+    }
+
+    /// Render a small-multiple doughnut chart (equal-sized or proportional ring grid, one ring
+    /// per primary category, slices colored per secondary series with category totals inside holes).
+    fn emit_chart_doughnut_multi(
+        &mut self,
+        chart: &rpt_model::ChartObject,
+        rect: Rect,
+        section_name: &str,
+        obj: &ReportObject,
+    ) {
+        let style = chart::ChartStyle {
+            def: &chart.definition,
+            height: rect.height,
+        };
+        let (categories, series) = aggregate::chart_series_multi(self.dataset, &self.locale, chart);
+        if categories.is_empty() || series.is_empty() {
+            self.chart_empty(
+                rect,
+                section_name,
+                obj,
+                "chart has no group series to plot; rendered as an empty placeholder",
+            );
+            return;
+        }
+        let title = chart.definition.title.clone();
+        let src = || Some(ObjectRef::new(section_name, ObjectKind::Chart).named(&obj.name));
+        let (caption_ops, rect, title) = reserve_captions(style, rect, &title, &src);
+        let legend_series: Vec<(String, f64)> =
+            series.iter().map(|(n, _)| (n.clone(), 0.0)).collect();
+        let (legend_ops, body) = resolve_legend(
+            style,
+            rect,
+            LegendKind::Categories,
+            &legend_series,
+            true,
+            section_name,
+            &obj.name,
+        );
+        let show_labels = chart.definition.data_labels_show_value;
+        let proportional = chart.definition.graph_subtype == 42;
+        let cx = chart::ChartCtx {
+            style,
+            rect: body,
+            title,
+            axis_titles: chart::AxisTitles::default(),
+            section_name,
+            obj_name: &obj.name,
+            show_labels,
+        };
+        let mut ops = chart::doughnut_chart_multi(&cx, &categories, &series, proportional);
         ops.extend(legend_ops);
         self.cur.extend(caption_ops);
         self.cur.extend(ops);

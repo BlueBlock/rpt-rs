@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `rpt-layout`: Small-multiple doughnut charts (`ChartGraphType::Doughnut` with two category dimensions or multiple
+  series) now render as a ring grid (`doughnut_chart_multi`) with equal (`graph_subtype == 41`) or square-root
+  proportional (`graph_subtype == 42`) outer radii, bold category totals centered in each ring hole, and secondary
+  series swatches in the legend.
 - PostgreSQL connections now support TLS (rustls, verifying the server certificate and host name against the OS trust
   store). The connection URL's `sslmode` selects the behaviour: `disable`, `prefer` (default; TLS when the server
   offers it) or `require` (fail unless encrypted). Previously every connection was plaintext.
