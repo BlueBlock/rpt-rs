@@ -52,6 +52,19 @@ impl Formatter<'_> {
             self.emit_chart_multi(chart, rect, section_name, obj);
             return;
         }
+        let effective_data_len = if !chart.data_refs.is_empty() {
+            chart.data_refs.len()
+        } else {
+            chart.definition.data_refs.len()
+        };
+        if matches!(
+            chart.definition.graph_type,
+            rpt_model::ChartGraphType::Gauge
+        ) && effective_data_len > 1
+        {
+            self.emit_chart_gauge_multi(chart, rect, section_name, obj);
+            return;
+        }
         // Scatter/bubble/stock/histogram bind their data differently from the (category → value)
         // series the other 2-D families share (XY point pairs / XY + a size value / per-category
         // hi-lo ranges / a binned value distribution), so each has its own builder + renderer rather
@@ -425,6 +438,70 @@ impl Formatter<'_> {
             &values,
             chart.definition.arrangement(),
         );
+        ops.extend(legend_ops);
+        self.cur.extend(caption_ops);
+        self.cur.extend(ops);
+    }
+
+    /// Render a multi-series gauge chart: one 180° dial per category with one colored needle per
+    /// data binding, and a legend naming each needle's series.
+    fn emit_chart_gauge_multi(
+        &mut self,
+        chart: &rpt_model::ChartObject,
+        rect: Rect,
+        section_name: &str,
+        obj: &ReportObject,
+    ) {
+        let style = chart::ChartStyle {
+            def: &chart.definition,
+            height: rect.height,
+        };
+        let (categories, series) = aggregate::chart_series_multi(self.dataset, &self.locale, chart);
+        if categories.is_empty() || series.is_empty() {
+            self.chart_empty(
+                rect,
+                section_name,
+                obj,
+                "chart has no group series to plot; rendered as an empty placeholder",
+            );
+            return;
+        }
+        let title = chart.definition.title.clone();
+        let src = || Some(ObjectRef::new(section_name, ObjectKind::Chart).named(&obj.name));
+        let (caption_ops, rect, title) = reserve_captions(style, rect, &title, &src);
+        let legend_series: Vec<(String, f64)> = series
+            .iter()
+            .enumerate()
+            .map(|(i, (field, _))| {
+                let label = chart
+                    .definition
+                    .data_refs
+                    .get(i)
+                    .and_then(|binding| series_name_from_binding(binding))
+                    .unwrap_or_else(|| field.clone());
+                (label, 0.0)
+            })
+            .collect();
+        let (legend_ops, body) = resolve_legend(
+            style,
+            rect,
+            LegendKind::Categories,
+            &legend_series,
+            false,
+            section_name,
+            &obj.name,
+        );
+        let show_labels = chart.definition.data_labels_show_value;
+        let cx = chart::ChartCtx {
+            style,
+            rect: body,
+            title,
+            axis_titles: chart::AxisTitles::default(),
+            section_name,
+            obj_name: &obj.name,
+            show_labels,
+        };
+        let mut ops = chart::gauge_chart_multi(&cx, &categories, &series);
         ops.extend(legend_ops);
         self.cur.extend(caption_ops);
         self.cur.extend(ops);
@@ -886,7 +963,12 @@ fn legend_kind(chart: &rpt_model::ChartObject) -> LegendKind {
 /// [`ChartDefinition::data_axis_title`](rpt_model::ChartDefinition::data_axis_title), which a stock
 /// chart leaves empty while the engine still legends its series.
 fn series_name(chart: &rpt_model::ChartObject) -> Option<String> {
-    let binding = chart.definition.data_refs.first()?.trim();
+    series_name_from_binding(chart.definition.data_refs.first()?)
+}
+
+/// Format `"Op ({t.f}, ...)"` as `"OpLabel of f"`.
+fn series_name_from_binding(binding: &str) -> Option<String> {
+    let binding = binding.trim();
     let op = binding
         .split(['(', ' '])
         .find(|t| !t.is_empty())

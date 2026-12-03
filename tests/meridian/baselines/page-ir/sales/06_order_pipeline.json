@@ -1051,392 +1051,200 @@
       "op": "Polygon",
       "points": [
         {
-          "x": 6458,
-          "y": 2471
+          "x": 5843,
+          "y": 1013
         },
         {
-          "x": 6423,
-          "y": 2433
+          "x": 5844,
+          "y": 984
         },
         {
-          "x": 6389,
-          "y": 2394
+          "x": 5846,
+          "y": 954
         },
         {
-          "x": 6358,
-          "y": 2354
+          "x": 5851,
+          "y": 925
         },
         {
-          "x": 6328,
-          "y": 2312
+          "x": 5858,
+          "y": 896
         },
         {
-          "x": 6301,
-          "y": 2268
+          "x": 5867,
+          "y": 868
         },
         {
-          "x": 6275,
-          "y": 2224
+          "x": 5877,
+          "y": 840
         },
         {
-          "x": 6252,
-          "y": 2178
+          "x": 5889,
+          "y": 813
         },
         {
-          "x": 6231,
-          "y": 2131
+          "x": 5903,
+          "y": 787
         },
         {
-          "x": 6213,
-          "y": 2083
+          "x": 5919,
+          "y": 761
         },
         {
-          "x": 6197,
-          "y": 2034
+          "x": 5936,
+          "y": 737
         },
         {
-          "x": 6183,
-          "y": 1984
+          "x": 5955,
+          "y": 714
         },
         {
-          "x": 6172,
-          "y": 1934
+          "x": 5976,
+          "y": 693
         },
         {
-          "x": 6163,
-          "y": 1883
+          "x": 5997,
+          "y": 672
         },
         {
-          "x": 6157,
-          "y": 1832
+          "x": 6020,
+          "y": 653
         },
         {
-          "x": 6153,
-          "y": 1781
+          "x": 6044,
+          "y": 636
+        },
+        {
+          "x": 6070,
+          "y": 620
+        },
+        {
+          "x": 6096,
+          "y": 606
+        },
+        {
+          "x": 6123,
+          "y": 594
         },
         {
           "x": 6151,
-          "y": 1730
+          "y": 584
         },
         {
-          "x": 6153,
-          "y": 1679
+          "x": 6179,
+          "y": 575
         },
         {
-          "x": 6157,
-          "y": 1628
+          "x": 6208,
+          "y": 568
         },
         {
-          "x": 6163,
-          "y": 1577
+          "x": 6237,
+          "y": 563
         },
         {
-          "x": 6172,
-          "y": 1526
+          "x": 6267,
+          "y": 561
         },
         {
-          "x": 6183,
-          "y": 1476
+          "x": 6296,
+          "y": 560
         },
         {
-          "x": 6197,
-          "y": 1426
+          "x": 6325,
+          "y": 561
         },
         {
-          "x": 6213,
-          "y": 1377
+          "x": 6355,
+          "y": 563
         },
         {
-          "x": 6231,
-          "y": 1329
+          "x": 6384,
+          "y": 568
         },
         {
-          "x": 6252,
-          "y": 1282
+          "x": 6413,
+          "y": 575
         },
         {
-          "x": 6275,
-          "y": 1236
+          "x": 6441,
+          "y": 584
         },
         {
-          "x": 6301,
-          "y": 1192
-        },
-        {
-          "x": 6328,
-          "y": 1148
-        },
-        {
-          "x": 6358,
-          "y": 1106
-        },
-        {
-          "x": 6389,
-          "y": 1066
-        },
-        {
-          "x": 6423,
-          "y": 1027
-        },
-        {
-          "x": 6458,
-          "y": 989
+          "x": 6469,
+          "y": 594
         },
         {
           "x": 6496,
-          "y": 954
+          "y": 606
         },
         {
-          "x": 6535,
-          "y": 920
+          "x": 6522,
+          "y": 620
         },
         {
-          "x": 6575,
-          "y": 889
+          "x": 6548,
+          "y": 636
         },
         {
-          "x": 6617,
-          "y": 859
+          "x": 6572,
+          "y": 653
         },
         {
-          "x": 6661,
-          "y": 832
+          "x": 6595,
+          "y": 672
         },
         {
-          "x": 6705,
-          "y": 806
+          "x": 6616,
+          "y": 693
         },
         {
-          "x": 6751,
-          "y": 783
-        },
-        {
-          "x": 6798,
-          "y": 762
-        },
-        {
-          "x": 6846,
-          "y": 744
-        },
-        {
-          "x": 6895,
-          "y": 728
-        },
-        {
-          "x": 6945,
+          "x": 6637,
           "y": 714
         },
         {
-          "x": 6995,
-          "y": 703
+          "x": 6656,
+          "y": 737
         },
         {
-          "x": 7046,
-          "y": 694
+          "x": 6673,
+          "y": 761
         },
         {
-          "x": 7097,
-          "y": 688
+          "x": 6689,
+          "y": 787
         },
         {
-          "x": 7148,
-          "y": 684
+          "x": 6703,
+          "y": 813
         },
         {
-          "x": 7199,
-          "y": 682
+          "x": 6715,
+          "y": 840
         },
         {
-          "x": 7250,
-          "y": 684
+          "x": 6725,
+          "y": 868
         },
         {
-          "x": 7301,
-          "y": 688
+          "x": 6734,
+          "y": 896
         },
         {
-          "x": 7352,
-          "y": 694
+          "x": 6741,
+          "y": 925
         },
         {
-          "x": 7403,
-          "y": 703
-        },
-        {
-          "x": 7453,
-          "y": 714
-        },
-        {
-          "x": 7503,
-          "y": 728
-        },
-        {
-          "x": 7552,
-          "y": 744
-        },
-        {
-          "x": 7600,
-          "y": 762
-        },
-        {
-          "x": 7647,
-          "y": 783
-        },
-        {
-          "x": 7693,
-          "y": 806
-        },
-        {
-          "x": 7737,
-          "y": 832
-        },
-        {
-          "x": 7781,
-          "y": 859
-        },
-        {
-          "x": 7823,
-          "y": 889
-        },
-        {
-          "x": 7863,
-          "y": 920
-        },
-        {
-          "x": 7902,
+          "x": 6746,
           "y": 954
         },
         {
-          "x": 7940,
-          "y": 989
+          "x": 6748,
+          "y": 984
         },
         {
-          "x": 7975,
-          "y": 1027
-        },
-        {
-          "x": 8009,
-          "y": 1066
-        },
-        {
-          "x": 8040,
-          "y": 1106
-        },
-        {
-          "x": 8070,
-          "y": 1148
-        },
-        {
-          "x": 8097,
-          "y": 1192
-        },
-        {
-          "x": 8123,
-          "y": 1236
-        },
-        {
-          "x": 8146,
-          "y": 1282
-        },
-        {
-          "x": 8167,
-          "y": 1329
-        },
-        {
-          "x": 8185,
-          "y": 1377
-        },
-        {
-          "x": 8201,
-          "y": 1426
-        },
-        {
-          "x": 8215,
-          "y": 1476
-        },
-        {
-          "x": 8226,
-          "y": 1526
-        },
-        {
-          "x": 8235,
-          "y": 1577
-        },
-        {
-          "x": 8241,
-          "y": 1628
-        },
-        {
-          "x": 8245,
-          "y": 1679
-        },
-        {
-          "x": 8247,
-          "y": 1730
-        },
-        {
-          "x": 8245,
-          "y": 1781
-        },
-        {
-          "x": 8241,
-          "y": 1832
-        },
-        {
-          "x": 8235,
-          "y": 1883
-        },
-        {
-          "x": 8226,
-          "y": 1934
-        },
-        {
-          "x": 8215,
-          "y": 1984
-        },
-        {
-          "x": 8201,
-          "y": 2034
-        },
-        {
-          "x": 8185,
-          "y": 2083
-        },
-        {
-          "x": 8167,
-          "y": 2131
-        },
-        {
-          "x": 8146,
-          "y": 2178
-        },
-        {
-          "x": 8123,
-          "y": 2224
-        },
-        {
-          "x": 8097,
-          "y": 2268
-        },
-        {
-          "x": 8070,
-          "y": 2312
-        },
-        {
-          "x": 8040,
-          "y": 2354
-        },
-        {
-          "x": 8009,
-          "y": 2394
-        },
-        {
-          "x": 7975,
-          "y": 2433
-        },
-        {
-          "x": 7940,
-          "y": 2471
+          "x": 6749,
+          "y": 1013
         }
       ],
       "closed": false,
@@ -1447,6 +1255,453 @@
           "r": 85,
           "g": 85,
           "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 5843,
+        "y": 1013
+      },
+      "to": {
+        "x": 5897,
+        "y": 1013
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5581,
+        "top": 953,
+        "width": 360,
+        "height": 120
+      },
+      "text": "0",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 5903,
+        "y": 787
+      },
+      "to": {
+        "x": 5951,
+        "y": 814
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5653,
+        "top": 686,
+        "width": 360,
+        "height": 120
+      },
+      "text": "100",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6070,
+        "y": 620
+      },
+      "to": {
+        "x": 6097,
+        "y": 668
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5849,
+        "top": 490,
+        "width": 360,
+        "height": 120
+      },
+      "text": "200",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6296,
+        "y": 560
+      },
+      "to": {
+        "x": 6296,
+        "y": 614
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6116,
+        "top": 418,
+        "width": 360,
+        "height": 120
+      },
+      "text": "300",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6522,
+        "y": 620
+      },
+      "to": {
+        "x": 6495,
+        "y": 668
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6383,
+        "top": 490,
+        "width": 360,
+        "height": 120
+      },
+      "text": "400",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6689,
+        "y": 787
+      },
+      "to": {
+        "x": 6641,
+        "y": 814
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6579,
+        "top": 686,
+        "width": 360,
+        "height": 120
+      },
+      "text": "500",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6749,
+        "y": 1013
+      },
+      "to": {
+        "x": 6695,
+        "y": 1013
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6651,
+        "top": 953,
+        "width": 360,
+        "height": 120
+      },
+      "text": "600",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6296,
+        "y": 1013
+      },
+      "to": {
+        "x": 5964,
+        "y": 846
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
         },
         "width": 20,
         "style": "Single"
@@ -1461,561 +1716,21 @@
     {
       "op": "Line",
       "from": {
-        "x": 6458,
-        "y": 2471
+        "x": 6296,
+        "y": 1013
       },
       "to": {
-        "x": 6533,
-        "y": 2396
+        "x": 5942,
+        "y": 898
       },
       "stroke": {
         "color": {
           "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
+          "r": 239,
+          "g": 162,
+          "b": 82
         },
-        "width": 15,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 5870,
-        "top": 2459,
-        "width": 1000,
-        "height": 200
-      },
-      "text": "0",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 6172,
-        "y": 1934
-      },
-      "to": {
-        "x": 6274,
-        "y": 1914
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 15,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 5548,
-        "top": 1858,
-        "width": 1000,
-        "height": 200
-      },
-      "text": "200",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 6231,
-        "y": 1329
-      },
-      "to": {
-        "x": 6328,
-        "y": 1370
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 15,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 5615,
-        "top": 1181,
-        "width": 1000,
-        "height": 200
-      },
-      "text": "400",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 6617,
-        "y": 859
-      },
-      "to": {
-        "x": 6675,
-        "y": 946
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 15,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 6047,
-        "top": 655,
-        "width": 1000,
-        "height": 200
-      },
-      "text": "600",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 7199,
-        "y": 682
-      },
-      "to": {
-        "x": 7199,
-        "y": 787
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 15,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 6699,
-        "top": 457,
-        "width": 1000,
-        "height": 200
-      },
-      "text": "800",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 7781,
-        "y": 859
-      },
-      "to": {
-        "x": 7723,
-        "y": 946
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 15,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 7351,
-        "top": 655,
-        "width": 1000,
-        "height": 200
-      },
-      "text": "1000",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 8167,
-        "y": 1329
-      },
-      "to": {
-        "x": 8070,
-        "y": 1370
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 15,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 7783,
-        "top": 1181,
-        "width": 1000,
-        "height": 200
-      },
-      "text": "1200",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 8226,
-        "y": 1934
-      },
-      "to": {
-        "x": 8124,
-        "y": 1914
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 15,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 7850,
-        "top": 1858,
-        "width": 1000,
-        "height": 200
-      },
-      "text": "1400",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 7940,
-        "y": 2471
-      },
-      "to": {
-        "x": 7865,
-        "y": 2396
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 85,
-          "g": 85,
-          "b": 85
-        },
-        "width": 15,
-        "style": "Single"
-      },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 7528,
-        "top": 2459,
-        "width": 1000,
-        "height": 200
-      },
-      "text": "1600",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Center",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Line",
-      "from": {
-        "x": 7199,
-        "y": 1730
-      },
-      "to": {
-        "x": 7938,
-        "y": 2125
-      },
-      "stroke": {
-        "color": {
-          "a": 255,
-          "r": 221,
-          "g": 88,
-          "b": 31
-        },
-        "width": 40,
+        "width": 20,
         "style": "Single"
       },
       "source": {
@@ -2028,10 +1743,10 @@
     {
       "op": "Ellipse",
       "bounds": {
-        "left": 7109,
-        "top": 1640,
-        "width": 180,
-        "height": 180
+        "left": 6260,
+        "top": 977,
+        "width": 72,
+        "height": 72
       },
       "fill": {
         "Solid": {
@@ -2050,10 +1765,3793 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 5393,
+        "top": 1053,
+        "width": 1806,
+        "height": 120
+      },
+      "text": "Cancelled",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 7649,
+          "y": 1013
+        },
+        {
+          "x": 7650,
+          "y": 984
+        },
+        {
+          "x": 7652,
+          "y": 954
+        },
+        {
+          "x": 7657,
+          "y": 925
+        },
+        {
+          "x": 7664,
+          "y": 896
+        },
+        {
+          "x": 7673,
+          "y": 868
+        },
+        {
+          "x": 7683,
+          "y": 840
+        },
+        {
+          "x": 7695,
+          "y": 813
+        },
+        {
+          "x": 7709,
+          "y": 787
+        },
+        {
+          "x": 7725,
+          "y": 761
+        },
+        {
+          "x": 7742,
+          "y": 737
+        },
+        {
+          "x": 7761,
+          "y": 714
+        },
+        {
+          "x": 7782,
+          "y": 693
+        },
+        {
+          "x": 7803,
+          "y": 672
+        },
+        {
+          "x": 7826,
+          "y": 653
+        },
+        {
+          "x": 7850,
+          "y": 636
+        },
+        {
+          "x": 7876,
+          "y": 620
+        },
+        {
+          "x": 7902,
+          "y": 606
+        },
+        {
+          "x": 7929,
+          "y": 594
+        },
+        {
+          "x": 7957,
+          "y": 584
+        },
+        {
+          "x": 7985,
+          "y": 575
+        },
+        {
+          "x": 8014,
+          "y": 568
+        },
+        {
+          "x": 8043,
+          "y": 563
+        },
+        {
+          "x": 8073,
+          "y": 561
+        },
+        {
+          "x": 8102,
+          "y": 560
+        },
+        {
+          "x": 8131,
+          "y": 561
+        },
+        {
+          "x": 8161,
+          "y": 563
+        },
+        {
+          "x": 8190,
+          "y": 568
+        },
+        {
+          "x": 8219,
+          "y": 575
+        },
+        {
+          "x": 8247,
+          "y": 584
+        },
+        {
+          "x": 8275,
+          "y": 594
+        },
+        {
+          "x": 8302,
+          "y": 606
+        },
+        {
+          "x": 8328,
+          "y": 620
+        },
+        {
+          "x": 8354,
+          "y": 636
+        },
+        {
+          "x": 8378,
+          "y": 653
+        },
+        {
+          "x": 8401,
+          "y": 672
+        },
+        {
+          "x": 8422,
+          "y": 693
+        },
+        {
+          "x": 8443,
+          "y": 714
+        },
+        {
+          "x": 8462,
+          "y": 737
+        },
+        {
+          "x": 8479,
+          "y": 761
+        },
+        {
+          "x": 8495,
+          "y": 787
+        },
+        {
+          "x": 8509,
+          "y": 813
+        },
+        {
+          "x": 8521,
+          "y": 840
+        },
+        {
+          "x": 8531,
+          "y": 868
+        },
+        {
+          "x": 8540,
+          "y": 896
+        },
+        {
+          "x": 8547,
+          "y": 925
+        },
+        {
+          "x": 8552,
+          "y": 954
+        },
+        {
+          "x": 8554,
+          "y": 984
+        },
+        {
+          "x": 8555,
+          "y": 1013
+        }
+      ],
+      "closed": false,
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7649,
+        "y": 1013
+      },
+      "to": {
+        "x": 7703,
+        "y": 1013
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7387,
+        "top": 953,
+        "width": 360,
+        "height": 120
+      },
+      "text": "0",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7709,
+        "y": 787
+      },
+      "to": {
+        "x": 7757,
+        "y": 814
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7459,
+        "top": 686,
+        "width": 360,
+        "height": 120
+      },
+      "text": "100",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7876,
+        "y": 620
+      },
+      "to": {
+        "x": 7903,
+        "y": 668
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7655,
+        "top": 490,
+        "width": 360,
+        "height": 120
+      },
+      "text": "200",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8102,
+        "y": 560
+      },
+      "to": {
+        "x": 8102,
+        "y": 614
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7922,
+        "top": 418,
+        "width": 360,
+        "height": 120
+      },
+      "text": "300",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8328,
+        "y": 620
+      },
+      "to": {
+        "x": 8301,
+        "y": 668
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8189,
+        "top": 490,
+        "width": 360,
+        "height": 120
+      },
+      "text": "400",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8495,
+        "y": 787
+      },
+      "to": {
+        "x": 8447,
+        "y": 814
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8385,
+        "top": 686,
+        "width": 360,
+        "height": 120
+      },
+      "text": "500",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8555,
+        "y": 1013
+      },
+      "to": {
+        "x": 8501,
+        "y": 1013
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8457,
+        "top": 953,
+        "width": 360,
+        "height": 120
+      },
+      "text": "600",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8102,
+        "y": 1013
+      },
+      "to": {
+        "x": 8382,
+        "y": 769
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8102,
+        "y": 1013
+      },
+      "to": {
+        "x": 8253,
+        "y": 673
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Ellipse",
+      "bounds": {
+        "left": 8066,
+        "top": 977,
+        "width": 72,
+        "height": 72
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7199,
+        "top": 1053,
+        "width": 1806,
+        "height": 120
+      },
+      "text": "Closed",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 5843,
+          "y": 1886
+        },
+        {
+          "x": 5844,
+          "y": 1857
+        },
+        {
+          "x": 5846,
+          "y": 1827
+        },
+        {
+          "x": 5851,
+          "y": 1798
+        },
+        {
+          "x": 5858,
+          "y": 1769
+        },
+        {
+          "x": 5867,
+          "y": 1741
+        },
+        {
+          "x": 5877,
+          "y": 1713
+        },
+        {
+          "x": 5889,
+          "y": 1686
+        },
+        {
+          "x": 5903,
+          "y": 1660
+        },
+        {
+          "x": 5919,
+          "y": 1634
+        },
+        {
+          "x": 5936,
+          "y": 1610
+        },
+        {
+          "x": 5955,
+          "y": 1587
+        },
+        {
+          "x": 5976,
+          "y": 1566
+        },
+        {
+          "x": 5997,
+          "y": 1545
+        },
+        {
+          "x": 6020,
+          "y": 1526
+        },
+        {
+          "x": 6044,
+          "y": 1509
+        },
+        {
+          "x": 6070,
+          "y": 1493
+        },
+        {
+          "x": 6096,
+          "y": 1479
+        },
+        {
+          "x": 6123,
+          "y": 1467
+        },
+        {
+          "x": 6151,
+          "y": 1457
+        },
+        {
+          "x": 6179,
+          "y": 1448
+        },
+        {
+          "x": 6208,
+          "y": 1441
+        },
+        {
+          "x": 6237,
+          "y": 1436
+        },
+        {
+          "x": 6267,
+          "y": 1434
+        },
+        {
+          "x": 6296,
+          "y": 1433
+        },
+        {
+          "x": 6325,
+          "y": 1434
+        },
+        {
+          "x": 6355,
+          "y": 1436
+        },
+        {
+          "x": 6384,
+          "y": 1441
+        },
+        {
+          "x": 6413,
+          "y": 1448
+        },
+        {
+          "x": 6441,
+          "y": 1457
+        },
+        {
+          "x": 6469,
+          "y": 1467
+        },
+        {
+          "x": 6496,
+          "y": 1479
+        },
+        {
+          "x": 6522,
+          "y": 1493
+        },
+        {
+          "x": 6548,
+          "y": 1509
+        },
+        {
+          "x": 6572,
+          "y": 1526
+        },
+        {
+          "x": 6595,
+          "y": 1545
+        },
+        {
+          "x": 6616,
+          "y": 1566
+        },
+        {
+          "x": 6637,
+          "y": 1587
+        },
+        {
+          "x": 6656,
+          "y": 1610
+        },
+        {
+          "x": 6673,
+          "y": 1634
+        },
+        {
+          "x": 6689,
+          "y": 1660
+        },
+        {
+          "x": 6703,
+          "y": 1686
+        },
+        {
+          "x": 6715,
+          "y": 1713
+        },
+        {
+          "x": 6725,
+          "y": 1741
+        },
+        {
+          "x": 6734,
+          "y": 1769
+        },
+        {
+          "x": 6741,
+          "y": 1798
+        },
+        {
+          "x": 6746,
+          "y": 1827
+        },
+        {
+          "x": 6748,
+          "y": 1857
+        },
+        {
+          "x": 6749,
+          "y": 1886
+        }
+      ],
+      "closed": false,
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 5843,
+        "y": 1886
+      },
+      "to": {
+        "x": 5897,
+        "y": 1886
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5581,
+        "top": 1826,
+        "width": 360,
+        "height": 120
+      },
+      "text": "0",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 5903,
+        "y": 1660
+      },
+      "to": {
+        "x": 5951,
+        "y": 1687
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5653,
+        "top": 1559,
+        "width": 360,
+        "height": 120
+      },
+      "text": "100",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6070,
+        "y": 1493
+      },
+      "to": {
+        "x": 6097,
+        "y": 1541
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5849,
+        "top": 1363,
+        "width": 360,
+        "height": 120
+      },
+      "text": "200",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6296,
+        "y": 1433
+      },
+      "to": {
+        "x": 6296,
+        "y": 1487
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6116,
+        "top": 1291,
+        "width": 360,
+        "height": 120
+      },
+      "text": "300",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6522,
+        "y": 1493
+      },
+      "to": {
+        "x": 6495,
+        "y": 1541
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6383,
+        "top": 1363,
+        "width": 360,
+        "height": 120
+      },
+      "text": "400",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6689,
+        "y": 1660
+      },
+      "to": {
+        "x": 6641,
+        "y": 1687
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6579,
+        "top": 1559,
+        "width": 360,
+        "height": 120
+      },
+      "text": "500",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6749,
+        "y": 1886
+      },
+      "to": {
+        "x": 6695,
+        "y": 1886
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6651,
+        "top": 1826,
+        "width": 360,
+        "height": 120
+      },
+      "text": "600",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6296,
+        "y": 1886
+      },
+      "to": {
+        "x": 6261,
+        "y": 1516
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6296,
+        "y": 1886
+      },
+      "to": {
+        "x": 6597,
+        "y": 1668
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Ellipse",
+      "bounds": {
+        "left": 6260,
+        "top": 1850,
+        "width": 72,
+        "height": 72
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5393,
+        "top": 1926,
+        "width": 1806,
+        "height": 120
+      },
+      "text": "Confirmed",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 7649,
+          "y": 1886
+        },
+        {
+          "x": 7650,
+          "y": 1857
+        },
+        {
+          "x": 7652,
+          "y": 1827
+        },
+        {
+          "x": 7657,
+          "y": 1798
+        },
+        {
+          "x": 7664,
+          "y": 1769
+        },
+        {
+          "x": 7673,
+          "y": 1741
+        },
+        {
+          "x": 7683,
+          "y": 1713
+        },
+        {
+          "x": 7695,
+          "y": 1686
+        },
+        {
+          "x": 7709,
+          "y": 1660
+        },
+        {
+          "x": 7725,
+          "y": 1634
+        },
+        {
+          "x": 7742,
+          "y": 1610
+        },
+        {
+          "x": 7761,
+          "y": 1587
+        },
+        {
+          "x": 7782,
+          "y": 1566
+        },
+        {
+          "x": 7803,
+          "y": 1545
+        },
+        {
+          "x": 7826,
+          "y": 1526
+        },
+        {
+          "x": 7850,
+          "y": 1509
+        },
+        {
+          "x": 7876,
+          "y": 1493
+        },
+        {
+          "x": 7902,
+          "y": 1479
+        },
+        {
+          "x": 7929,
+          "y": 1467
+        },
+        {
+          "x": 7957,
+          "y": 1457
+        },
+        {
+          "x": 7985,
+          "y": 1448
+        },
+        {
+          "x": 8014,
+          "y": 1441
+        },
+        {
+          "x": 8043,
+          "y": 1436
+        },
+        {
+          "x": 8073,
+          "y": 1434
+        },
+        {
+          "x": 8102,
+          "y": 1433
+        },
+        {
+          "x": 8131,
+          "y": 1434
+        },
+        {
+          "x": 8161,
+          "y": 1436
+        },
+        {
+          "x": 8190,
+          "y": 1441
+        },
+        {
+          "x": 8219,
+          "y": 1448
+        },
+        {
+          "x": 8247,
+          "y": 1457
+        },
+        {
+          "x": 8275,
+          "y": 1467
+        },
+        {
+          "x": 8302,
+          "y": 1479
+        },
+        {
+          "x": 8328,
+          "y": 1493
+        },
+        {
+          "x": 8354,
+          "y": 1509
+        },
+        {
+          "x": 8378,
+          "y": 1526
+        },
+        {
+          "x": 8401,
+          "y": 1545
+        },
+        {
+          "x": 8422,
+          "y": 1566
+        },
+        {
+          "x": 8443,
+          "y": 1587
+        },
+        {
+          "x": 8462,
+          "y": 1610
+        },
+        {
+          "x": 8479,
+          "y": 1634
+        },
+        {
+          "x": 8495,
+          "y": 1660
+        },
+        {
+          "x": 8509,
+          "y": 1686
+        },
+        {
+          "x": 8521,
+          "y": 1713
+        },
+        {
+          "x": 8531,
+          "y": 1741
+        },
+        {
+          "x": 8540,
+          "y": 1769
+        },
+        {
+          "x": 8547,
+          "y": 1798
+        },
+        {
+          "x": 8552,
+          "y": 1827
+        },
+        {
+          "x": 8554,
+          "y": 1857
+        },
+        {
+          "x": 8555,
+          "y": 1886
+        }
+      ],
+      "closed": false,
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7649,
+        "y": 1886
+      },
+      "to": {
+        "x": 7703,
+        "y": 1886
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7387,
+        "top": 1826,
+        "width": 360,
+        "height": 120
+      },
+      "text": "0",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7709,
+        "y": 1660
+      },
+      "to": {
+        "x": 7757,
+        "y": 1687
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7459,
+        "top": 1559,
+        "width": 360,
+        "height": 120
+      },
+      "text": "100",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7876,
+        "y": 1493
+      },
+      "to": {
+        "x": 7903,
+        "y": 1541
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7655,
+        "top": 1363,
+        "width": 360,
+        "height": 120
+      },
+      "text": "200",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8102,
+        "y": 1433
+      },
+      "to": {
+        "x": 8102,
+        "y": 1487
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7922,
+        "top": 1291,
+        "width": 360,
+        "height": 120
+      },
+      "text": "300",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8328,
+        "y": 1493
+      },
+      "to": {
+        "x": 8301,
+        "y": 1541
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8189,
+        "top": 1363,
+        "width": 360,
+        "height": 120
+      },
+      "text": "400",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8495,
+        "y": 1660
+      },
+      "to": {
+        "x": 8447,
+        "y": 1687
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8385,
+        "top": 1559,
+        "width": 360,
+        "height": 120
+      },
+      "text": "500",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8555,
+        "y": 1886
+      },
+      "to": {
+        "x": 8501,
+        "y": 1886
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8457,
+        "top": 1826,
+        "width": 360,
+        "height": 120
+      },
+      "text": "600",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8102,
+        "y": 1886
+      },
+      "to": {
+        "x": 7953,
+        "y": 1546
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8102,
+        "y": 1886
+      },
+      "to": {
+        "x": 8336,
+        "y": 1597
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Ellipse",
+      "bounds": {
+        "left": 8066,
+        "top": 1850,
+        "width": 72,
+        "height": 72
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7199,
+        "top": 1926,
+        "width": 1806,
+        "height": 120
+      },
+      "text": "Picking",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 5843,
+          "y": 2759
+        },
+        {
+          "x": 5844,
+          "y": 2730
+        },
+        {
+          "x": 5846,
+          "y": 2700
+        },
+        {
+          "x": 5851,
+          "y": 2671
+        },
+        {
+          "x": 5858,
+          "y": 2642
+        },
+        {
+          "x": 5867,
+          "y": 2614
+        },
+        {
+          "x": 5877,
+          "y": 2586
+        },
+        {
+          "x": 5889,
+          "y": 2559
+        },
+        {
+          "x": 5903,
+          "y": 2533
+        },
+        {
+          "x": 5919,
+          "y": 2507
+        },
+        {
+          "x": 5936,
+          "y": 2483
+        },
+        {
+          "x": 5955,
+          "y": 2460
+        },
+        {
+          "x": 5976,
+          "y": 2439
+        },
+        {
+          "x": 5997,
+          "y": 2418
+        },
+        {
+          "x": 6020,
+          "y": 2399
+        },
+        {
+          "x": 6044,
+          "y": 2382
+        },
+        {
+          "x": 6070,
+          "y": 2366
+        },
+        {
+          "x": 6096,
+          "y": 2352
+        },
+        {
+          "x": 6123,
+          "y": 2340
+        },
+        {
+          "x": 6151,
+          "y": 2330
+        },
+        {
+          "x": 6179,
+          "y": 2321
+        },
+        {
+          "x": 6208,
+          "y": 2314
+        },
+        {
+          "x": 6237,
+          "y": 2309
+        },
+        {
+          "x": 6267,
+          "y": 2307
+        },
+        {
+          "x": 6296,
+          "y": 2306
+        },
+        {
+          "x": 6325,
+          "y": 2307
+        },
+        {
+          "x": 6355,
+          "y": 2309
+        },
+        {
+          "x": 6384,
+          "y": 2314
+        },
+        {
+          "x": 6413,
+          "y": 2321
+        },
+        {
+          "x": 6441,
+          "y": 2330
+        },
+        {
+          "x": 6469,
+          "y": 2340
+        },
+        {
+          "x": 6496,
+          "y": 2352
+        },
+        {
+          "x": 6522,
+          "y": 2366
+        },
+        {
+          "x": 6548,
+          "y": 2382
+        },
+        {
+          "x": 6572,
+          "y": 2399
+        },
+        {
+          "x": 6595,
+          "y": 2418
+        },
+        {
+          "x": 6616,
+          "y": 2439
+        },
+        {
+          "x": 6637,
+          "y": 2460
+        },
+        {
+          "x": 6656,
+          "y": 2483
+        },
+        {
+          "x": 6673,
+          "y": 2507
+        },
+        {
+          "x": 6689,
+          "y": 2533
+        },
+        {
+          "x": 6703,
+          "y": 2559
+        },
+        {
+          "x": 6715,
+          "y": 2586
+        },
+        {
+          "x": 6725,
+          "y": 2614
+        },
+        {
+          "x": 6734,
+          "y": 2642
+        },
+        {
+          "x": 6741,
+          "y": 2671
+        },
+        {
+          "x": 6746,
+          "y": 2700
+        },
+        {
+          "x": 6748,
+          "y": 2730
+        },
+        {
+          "x": 6749,
+          "y": 2759
+        }
+      ],
+      "closed": false,
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 5843,
+        "y": 2759
+      },
+      "to": {
+        "x": 5897,
+        "y": 2759
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5581,
+        "top": 2699,
+        "width": 360,
+        "height": 120
+      },
+      "text": "0",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 5903,
+        "y": 2533
+      },
+      "to": {
+        "x": 5951,
+        "y": 2560
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5653,
+        "top": 2432,
+        "width": 360,
+        "height": 120
+      },
+      "text": "100",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6070,
+        "y": 2366
+      },
+      "to": {
+        "x": 6097,
+        "y": 2414
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5849,
+        "top": 2236,
+        "width": 360,
+        "height": 120
+      },
+      "text": "200",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6296,
+        "y": 2306
+      },
+      "to": {
+        "x": 6296,
+        "y": 2360
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6116,
+        "top": 2164,
+        "width": 360,
+        "height": 120
+      },
+      "text": "300",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6522,
+        "y": 2366
+      },
+      "to": {
+        "x": 6495,
+        "y": 2414
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6383,
+        "top": 2236,
+        "width": 360,
+        "height": 120
+      },
+      "text": "400",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6689,
+        "y": 2533
+      },
+      "to": {
+        "x": 6641,
+        "y": 2560
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6579,
+        "top": 2432,
+        "width": 360,
+        "height": 120
+      },
+      "text": "500",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6749,
+        "y": 2759
+      },
+      "to": {
+        "x": 6695,
+        "y": 2759
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 6651,
+        "top": 2699,
+        "width": 360,
+        "height": 120
+      },
+      "text": "600",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6296,
+        "y": 2759
+      },
+      "to": {
+        "x": 5995,
+        "y": 2541
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 6296,
+        "y": 2759
+      },
+      "to": {
+        "x": 6655,
+        "y": 2663
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Ellipse",
+      "bounds": {
+        "left": 6260,
+        "top": 2723,
+        "width": 72,
+        "height": 72
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 5393,
+        "top": 2799,
+        "width": 1806,
+        "height": 120
+      },
+      "text": "Quotation",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Polygon",
+      "points": [
+        {
+          "x": 7649,
+          "y": 2759
+        },
+        {
+          "x": 7650,
+          "y": 2730
+        },
+        {
+          "x": 7652,
+          "y": 2700
+        },
+        {
+          "x": 7657,
+          "y": 2671
+        },
+        {
+          "x": 7664,
+          "y": 2642
+        },
+        {
+          "x": 7673,
+          "y": 2614
+        },
+        {
+          "x": 7683,
+          "y": 2586
+        },
+        {
+          "x": 7695,
+          "y": 2559
+        },
+        {
+          "x": 7709,
+          "y": 2533
+        },
+        {
+          "x": 7725,
+          "y": 2507
+        },
+        {
+          "x": 7742,
+          "y": 2483
+        },
+        {
+          "x": 7761,
+          "y": 2460
+        },
+        {
+          "x": 7782,
+          "y": 2439
+        },
+        {
+          "x": 7803,
+          "y": 2418
+        },
+        {
+          "x": 7826,
+          "y": 2399
+        },
+        {
+          "x": 7850,
+          "y": 2382
+        },
+        {
+          "x": 7876,
+          "y": 2366
+        },
+        {
+          "x": 7902,
+          "y": 2352
+        },
+        {
+          "x": 7929,
+          "y": 2340
+        },
+        {
+          "x": 7957,
+          "y": 2330
+        },
+        {
+          "x": 7985,
+          "y": 2321
+        },
+        {
+          "x": 8014,
+          "y": 2314
+        },
+        {
+          "x": 8043,
+          "y": 2309
+        },
+        {
+          "x": 8073,
+          "y": 2307
+        },
+        {
+          "x": 8102,
+          "y": 2306
+        },
+        {
+          "x": 8131,
+          "y": 2307
+        },
+        {
+          "x": 8161,
+          "y": 2309
+        },
+        {
+          "x": 8190,
+          "y": 2314
+        },
+        {
+          "x": 8219,
+          "y": 2321
+        },
+        {
+          "x": 8247,
+          "y": 2330
+        },
+        {
+          "x": 8275,
+          "y": 2340
+        },
+        {
+          "x": 8302,
+          "y": 2352
+        },
+        {
+          "x": 8328,
+          "y": 2366
+        },
+        {
+          "x": 8354,
+          "y": 2382
+        },
+        {
+          "x": 8378,
+          "y": 2399
+        },
+        {
+          "x": 8401,
+          "y": 2418
+        },
+        {
+          "x": 8422,
+          "y": 2439
+        },
+        {
+          "x": 8443,
+          "y": 2460
+        },
+        {
+          "x": 8462,
+          "y": 2483
+        },
+        {
+          "x": 8479,
+          "y": 2507
+        },
+        {
+          "x": 8495,
+          "y": 2533
+        },
+        {
+          "x": 8509,
+          "y": 2559
+        },
+        {
+          "x": 8521,
+          "y": 2586
+        },
+        {
+          "x": 8531,
+          "y": 2614
+        },
+        {
+          "x": 8540,
+          "y": 2642
+        },
+        {
+          "x": 8547,
+          "y": 2671
+        },
+        {
+          "x": 8552,
+          "y": 2700
+        },
+        {
+          "x": 8554,
+          "y": 2730
+        },
+        {
+          "x": 8555,
+          "y": 2759
+        }
+      ],
+      "closed": false,
+      "fill": null,
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7649,
+        "y": 2759
+      },
+      "to": {
+        "x": 7703,
+        "y": 2759
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7387,
+        "top": 2699,
+        "width": 360,
+        "height": 120
+      },
+      "text": "0",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7709,
+        "y": 2533
+      },
+      "to": {
+        "x": 7757,
+        "y": 2560
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7459,
+        "top": 2432,
+        "width": 360,
+        "height": 120
+      },
+      "text": "100",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 7876,
+        "y": 2366
+      },
+      "to": {
+        "x": 7903,
+        "y": 2414
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7655,
+        "top": 2236,
+        "width": 360,
+        "height": 120
+      },
+      "text": "200",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8102,
+        "y": 2306
+      },
+      "to": {
+        "x": 8102,
+        "y": 2360
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7922,
+        "top": 2164,
+        "width": 360,
+        "height": 120
+      },
+      "text": "300",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8328,
+        "y": 2366
+      },
+      "to": {
+        "x": 8301,
+        "y": 2414
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8189,
+        "top": 2236,
+        "width": 360,
+        "height": 120
+      },
+      "text": "400",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8495,
+        "y": 2533
+      },
+      "to": {
+        "x": 8447,
+        "y": 2560
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8385,
+        "top": 2432,
+        "width": 360,
+        "height": 120
+      },
+      "text": "500",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8555,
+        "y": 2759
+      },
+      "to": {
+        "x": 8501,
+        "y": 2759
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        },
+        "width": 12,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 8457,
+        "top": 2699,
+        "width": 360,
+        "height": 120
+      },
+      "text": "600",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8102,
+        "y": 2759
+      },
+      "to": {
+        "x": 8150,
+        "y": 2390
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 58,
+          "g": 101,
+          "b": 152
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Line",
+      "from": {
+        "x": 8102,
+        "y": 2759
+      },
+      "to": {
+        "x": 8288,
+        "y": 2437
+      },
+      "stroke": {
+        "color": {
+          "a": 255,
+          "r": 239,
+          "g": 162,
+          "b": 82
+        },
+        "width": 20,
+        "style": "Single"
+      },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Ellipse",
+      "bounds": {
+        "left": 8066,
+        "top": 2723,
+        "width": 72,
+        "height": 72
+      },
+      "fill": {
+        "Solid": {
+          "a": 255,
+          "r": 85,
+          "g": 85,
+          "b": 85
+        }
+      },
+      "stroke": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 7199,
+        "top": 2799,
+        "width": 1806,
+        "height": 120
+      },
+      "text": "Shipped",
+      "font": {
+        "family": "Arial",
+        "size_pt": 4.0,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Center",
+      "rotation": 0.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "GaugeChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
         "left": 9156,
-        "top": 950,
+        "top": 1370,
         "width": 150,
         "height": 150
       },
@@ -2078,11 +5576,11 @@
       "op": "Text",
       "bounds": {
         "left": 9366,
-        "top": 950,
+        "top": 1370,
         "width": 1010,
         "height": 140
       },
-      "text": "Cancelled",
+      "text": "Count of order_id",
       "font": {
         "family": "Arial",
         "size_pt": 4.5,
@@ -2111,7 +5609,7 @@
       "op": "Rect",
       "bounds": {
         "left": 9156,
-        "top": 1160,
+        "top": 1580,
         "width": 150,
         "height": 150
       },
@@ -2136,243 +5634,11 @@
       "op": "Text",
       "bounds": {
         "left": 9366,
-        "top": 1160,
-        "width": 1010,
-        "height": 140
-      },
-      "text": "Closed",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 9156,
-        "top": 1370,
-        "width": 150,
-        "height": 150
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 0,
-          "g": 148,
-          "b": 112
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 9366,
-        "top": 1370,
-        "width": 1010,
-        "height": 140
-      },
-      "text": "Confirmed",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 9156,
-        "top": 1580,
-        "width": 150,
-        "height": 150
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 221,
-          "g": 88,
-          "b": 31
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 9366,
         "top": 1580,
         "width": 1010,
         "height": 140
       },
-      "text": "Picking",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 9156,
-        "top": 1790,
-        "width": 150,
-        "height": 150
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 162,
-          "g": 45,
-          "b": 98
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 9366,
-        "top": 1790,
-        "width": 1010,
-        "height": 140
-      },
-      "text": "Quotation",
-      "font": {
-        "family": "Arial",
-        "size_pt": 4.5,
-        "bold": false,
-        "italic": false,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Left",
-      "rotation": 0.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Rect",
-      "bounds": {
-        "left": 9156,
-        "top": 2000,
-        "width": 150,
-        "height": 150
-      },
-      "fill": {
-        "Solid": {
-          "a": 255,
-          "r": 254,
-          "g": 206,
-          "b": 96
-        }
-      },
-      "stroke": null,
-      "corner_radius": 0,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "GaugeChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 9366,
-        "top": 2000,
-        "width": 1010,
-        "height": 140
-      },
-      "text": "Shipped",
+      "text": "Avg of @ConversionTarget",
       "font": {
         "family": "Arial",
         "size_pt": 4.5,

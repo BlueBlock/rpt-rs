@@ -7,7 +7,7 @@ use crate::crosstab;
 use rpt_data::{compare_values, value_key, Dataset, FormulaRegistry, GroupInstance, Row};
 use rpt_format_value::Locale;
 use rpt_formula::eval::Value;
-use rpt_formula::token::{last_segment, strip_braces};
+use rpt_formula::token::{brace_groups, last_segment, strip_braces};
 use rpt_model::SummaryOperation;
 
 use crate::resolve::{eval_field_ref, eval_field_ref_reported};
@@ -218,6 +218,38 @@ pub(crate) fn chart_series_multi(
     }
     let chart_op = chart_summary_op(&chart.definition.data_axis_title)
         .or_else(|| chart_summary_op(&chart.definition.data_label));
+    let from_def = chart.data_refs.is_empty();
+    let effective_data = if !from_def {
+        &chart.data_refs
+    } else {
+        &chart.definition.data_refs
+    };
+    let effective_cats = if !chart.category_refs.is_empty() {
+        &chart.category_refs
+    } else {
+        &chart.definition.category_refs
+    };
+    // Definition fallback bindings use RAS function syntax (`Count ({t.f}, {g})`), whereas runtime
+    // `chart.data_refs` use `"Sum of …"` — keep populated bindings byte-identical and only decode
+    // RAS call syntax when falling back to `chart.definition.data_refs`.
+    let parse_binding = |r: &str| -> (String, Option<SummaryOperation>) {
+        if from_def {
+            let trimmed = r.trim();
+            let field = brace_groups(trimmed)
+                .next()
+                .map(|g| strip_braces(g).to_string())
+                .unwrap_or_else(|| inner_field(trimmed));
+            let op = chart_summary_op(trimmed).or_else(|| {
+                let (op, _) = trimmed.split_once('(')?;
+                (!op.trim().starts_with('{'))
+                    .then(|| chart_summary_op(&format!("{} of ", op.trim())))
+                    .flatten()
+            });
+            (field, op.or(chart_op))
+        } else {
+            (inner_field(r), chart_summary_op(r).or(chart_op))
+        }
+    };
     // Fast path: the report groups mirror the chart category. Kept byte-identical when populated.
     if !dataset.groups.is_empty() {
         let categories: Vec<String> = dataset
@@ -225,12 +257,10 @@ pub(crate) fn chart_series_multi(
             .iter()
             .map(|g| group_category_label(g, locale))
             .collect();
-        let series: Vec<(String, Vec<f64>)> = chart
-            .data_refs
+        let series: Vec<(String, Vec<f64>)> = effective_data
             .iter()
             .map(|r| {
-                let field = inner_field(r);
-                let op = chart_summary_op(r).or(chart_op);
+                let (field, op) = parse_binding(r);
                 let vals = dataset
                     .groups
                     .iter()
@@ -243,19 +273,16 @@ pub(crate) fn chart_series_multi(
     }
     // Fallback: build the chart's own category buckets from the detail rows, one value per data
     // binding (matching the single-series [`chart_series_ungrouped`] path).
-    let Some(category_ref) = chart.category_refs.first() else {
+    let Some(category_ref) = effective_cats.first() else {
         return (Vec::new(), Vec::new());
     };
     let buckets = chart_category_buckets(dataset, locale, category_ref, chart_label_period(chart));
     let categories: Vec<String> = buckets.iter().map(|(label, _)| label.clone()).collect();
-    let series: Vec<(String, Vec<f64>)> = chart
-        .data_refs
+    let series: Vec<(String, Vec<f64>)> = effective_data
         .iter()
         .map(|r| {
-            let field = inner_field(r);
-            let op = chart_summary_op(r)
-                .or(chart_op)
-                .unwrap_or(SummaryOperation::Sum);
+            let (field, op) = parse_binding(r);
+            let op = op.unwrap_or(SummaryOperation::Sum);
             let vals = buckets
                 .iter()
                 .map(|(_, rows)| {

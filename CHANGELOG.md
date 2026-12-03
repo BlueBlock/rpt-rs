@@ -30,6 +30,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- Gauge charts (`ChartGraphType::Gauge`) now render Crystal's 180° semicircular small-multiple dial grid (one dial per
+  category sharing a global `0..nice_max` arc scale with per-category captions below each dial), and multi-series gauge
+  charts (including definition-only bindings such as `06_order_pipeline`) draw one colored needle per series with a
+  series legend.
 - The last unrecognized record type in the corpus, `0x32` in the `ReportParametersStream`, is now named
   `GroupValueRecord`. It describes one group instance: its condition field and value, first record and record count.
   Reports carrying one (`Top5USA_piechart.rpt`, `USAvsFrance.rpt`) no longer warn "1 record(s) were not
