@@ -1465,3 +1465,37 @@ fn tagging_without_a_conformance_level_claims_nothing_and_needs_nothing() {
     assert!(!text.contains("pdfuaid"), "no accessibility claim");
     assert!(!text.contains("pdfaid"), "no archival claim");
 }
+
+#[test]
+fn document_outline_emits_pdf_bookmarks() {
+    let doc = rpt_pages::PagedDocument {
+        pages: vec![sample(), sample()],
+        outline: vec![
+            rpt_pages::OutlineEntry {
+                title: "North America".into(),
+                page_index: 0,
+                y: Twips(720),
+                children: vec![rpt_pages::OutlineEntry {
+                    title: "Canada".into(),
+                    page_index: 0,
+                    y: Twips(1200),
+                    children: Vec::new(),
+                }],
+            },
+            rpt_pages::OutlineEntry {
+                title: "Europe".into(),
+                page_index: 1,
+                y: Twips(720),
+                children: Vec::new(),
+            },
+        ],
+        ..Default::default()
+    };
+    let pdf = crate::try_render_document(&doc, &PdfOptions::default())
+        .expect("document with outline renders");
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.contains("/Outlines"), "PDF must include /Outlines");
+    assert!(text.contains("North America"));
+    assert!(text.contains("Canada"));
+    assert!(text.contains("Europe"));
+}

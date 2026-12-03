@@ -457,6 +457,10 @@ pub(crate) struct Formatter<'a> {
     /// page top (so the following page prints as page 1). `PageNumber`/`PageNofM` honour the reset;
     /// `TotalPageCount` stays the whole-document count (a per-reset-section total needs a second pass).
     pending_page_number_reset: bool,
+    /// Top-level PDF outline bookmarks collected from the report's group hierarchy.
+    pub(crate) outline: Vec<rpt_pages::OutlineEntry>,
+    /// Open ancestor group bookmarks while walking nested groups (empty for nested subreports).
+    pub(crate) outline_stack: Vec<rpt_pages::OutlineEntry>,
     /// Set while the Report Header is being emitted. The page header belongs *below* the report
     /// header, so no page a report header occupies carries one — including the continuation pages a
     /// tall subreport inside it flows onto (native behavior: the page header first prints on the
@@ -643,6 +647,8 @@ impl<'a> Formatter<'a> {
             sections: RefCell::new(crate::sections::SectionMap::from_report(report)),
             pending_page_break: false,
             pending_page_number_reset: false,
+            outline: Vec::new(),
+            outline_stack: Vec::new(),
             in_report_header: false,
             next_instance_id: 0,
             pending_spans: Vec::new(),
@@ -747,6 +753,7 @@ impl<'a> Formatter<'a> {
             diagnostics: self.diagnostics.into_inner(),
             assets: self.assets.into_inner(),
             sections: self.sections.into_inner().finish(),
+            outline: self.outline,
         };
         (doc, deferred)
     }

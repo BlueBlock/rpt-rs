@@ -14,19 +14,20 @@ use crate::tagging::{self, ArtifactKind, UnitKind};
 use crate::{ArtifactRole, Conformance, PdfError, PdfOptions, Timestamp};
 use rpt_model::{Color, Rect, Twips};
 use rpt_pages::{
-    DrawOp, EllipseOp, FontSpec, ImageAsset, ImageFit, ImageOp, LineOp, Page, PageSize, PolygonOp,
-    RectOp, SectionInfo, TextAlign, TextRun,
+    DrawOp, EllipseOp, FontSpec, ImageAsset, ImageFit, ImageOp, LineOp, OutlineEntry, Page,
+    PageSize, PolygonOp, RectOp, SectionInfo, TextAlign, TextRun,
 };
 use rpt_text::{FontDb, FontSource};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
 use krilla::configure::{Accessibility, Archival, ConfigurationBuilder, ValidationError};
+use krilla::destination::XyzDestination;
 use krilla::error::KrillaError;
 use krilla::geom::{PathBuilder, Point, Size, Transform};
 use krilla::image::Image;
 use krilla::metadata::{DateTime, Metadata};
-use krilla::outline::Outline;
+use krilla::outline::{Outline, OutlineNode};
 use krilla::page::PageSettings;
 use krilla::paint::Stroke;
 use krilla::surface::Surface;
@@ -55,7 +56,26 @@ pub fn render(
     sections: &BTreeMap<String, SectionInfo>,
     opts: &PdfOptions,
 ) -> Result<Vec<u8>, PdfError> {
-    render_with_fonts(pages, assets, sections, FontCache::new(opts.fonts), opts)
+    render_with_outline(pages, assets, sections, &[], opts)
+}
+
+/// Like [`render`], also emitting a hierarchical PDF outline (bookmarks) when `outline` is
+/// non-empty.
+pub fn render_with_outline(
+    pages: &[Page],
+    assets: &BTreeMap<String, ImageAsset>,
+    sections: &BTreeMap<String, SectionInfo>,
+    outline: &[OutlineEntry],
+    opts: &PdfOptions,
+) -> Result<Vec<u8>, PdfError> {
+    render_with_fonts(
+        pages,
+        assets,
+        sections,
+        outline,
+        FontCache::new(opts.fonts),
+        opts,
+    )
 }
 
 /// A one-page PDF whose only content is `err`, so an infallible caller returns a document that states
@@ -68,6 +88,7 @@ pub fn render_failure_page(err: &PdfError) -> Vec<u8> {
         std::slice::from_ref(&page),
         &BTreeMap::new(),
         &BTreeMap::new(),
+        &[],
         FontCache::new(FontSource::Bundled),
         &PdfOptions::default(),
     )
@@ -346,12 +367,31 @@ fn krilla_date(t: Timestamp) -> DateTime {
         .utc_offset_minute(0)
 }
 
+/// Recursively convert a Page-IR [`OutlineEntry`] into a krilla [`OutlineNode`], clamping out-of-range
+/// page indices to the last page so malformed inputs never panic.
+fn build_outline_node(entry: &OutlineEntry, pages: &[Page]) -> OutlineNode {
+    let page_idx = entry.page_index.min(pages.len().saturating_sub(1));
+    let page = &pages[page_idx];
+    let x = pt(page.origin.x.0) as f32;
+    let y = pt(page.origin.y.0 + entry.y.0) as f32;
+    let mut node = OutlineNode::new(
+        entry.title.clone(),
+        XyzDestination::new(page_idx, Point::from_xy(x, y)),
+    )
+    .with_open(true);
+    for child in &entry.children {
+        node.push_child(build_outline_node(child, pages));
+    }
+    node
+}
+
 /// The shared render body, taking the resolved font source: the caller's choice for a report, the
 /// bundled face alone for the failure page.
 fn render_with_fonts(
     pages: &[Page],
     assets: &BTreeMap<String, ImageAsset>,
     sections: &BTreeMap<String, SectionInfo>,
+    outline: &[OutlineEntry],
     mut fonts: FontCache,
     opts: &PdfOptions,
 ) -> Result<Vec<u8>, PdfError> {
@@ -369,10 +409,14 @@ fn render_with_fonts(
     if let Some(metadata) = metadata(opts) {
         document.set_metadata(metadata);
     }
-    if opts.conformance == Conformance::PdfUa1 {
-        // PDF/UA-1 requires the outline entry to exist. A report's own navigation is its group
-        // hierarchy, which the Page IR does not carry (the same gap as the band kinds), so what is
-        // written is the empty outline krilla accepts for a validator that demands the entry.
+    if !outline.is_empty() && !pages.is_empty() {
+        let mut pdf_outline = Outline::new();
+        for entry in outline {
+            pdf_outline.push_child(build_outline_node(entry, pages));
+        }
+        document.set_outline(pdf_outline);
+    } else if opts.conformance == Conformance::PdfUa1 {
+        // PDF/UA-1 requires the outline entry to exist even when a report has no groups.
         document.set_outline(Outline::new());
     }
 

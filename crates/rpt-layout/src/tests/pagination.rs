@@ -978,6 +978,16 @@ fn reset_page_number_after_restarts_the_page_counter() {
     );
     let page_numbers: Vec<u32> = doc.checkpoints.iter().map(|c| c.page_number).collect();
     assert_eq!(page_numbers, vec![1, 1], "page counter reset after group A");
+    let titles: Vec<(&str, usize)> = doc
+        .outline
+        .iter()
+        .map(|e| (e.title.as_str(), e.page_index))
+        .collect();
+    assert_eq!(
+        titles,
+        vec![("A", 0), ("B", 1)],
+        "each group emits an outline bookmark pointing to its landing page"
+    );
 }
 
 #[test]

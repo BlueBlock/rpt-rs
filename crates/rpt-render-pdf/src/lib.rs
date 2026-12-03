@@ -175,7 +175,7 @@ pub fn try_render_pages_with_options(
 /// [`PdfError`], on the same resources as [`try_render_pages_with_assets`], plus
 /// [`PdfError::Conformance`] if `opts` requests a level this document does not meet.
 pub fn try_render_document(doc: &PagedDocument, opts: &PdfOptions) -> Result<Vec<u8>, PdfError> {
-    writer_krilla::render(&doc.pages, &doc.assets, &doc.sections, opts)
+    writer_krilla::render_with_outline(&doc.pages, &doc.assets, &doc.sections, &doc.outline, opts)
 }
 
 /// Render one page to a single-page PDF.

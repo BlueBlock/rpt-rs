@@ -737,6 +737,25 @@ impl<'a> Formatter<'a> {
         }
         // Enter this group: its scope is now in effect for band/summary resolution and running-total
         // reset detection.
+        if !self.nested {
+            let label = crate::format::render_value_default(&g.key, &self.locale);
+            let title = if label.is_empty() {
+                "(blank)".to_string()
+            } else {
+                label
+            };
+            let (page_index, y) = if self.pending_page_break {
+                (self.pages.len() + 1, Twips(0))
+            } else {
+                (self.pages.len(), Twips(self.cursor_y))
+            };
+            self.outline_stack.push(rpt_pages::OutlineEntry {
+                title,
+                page_index,
+                y,
+                children: Vec::new(),
+            });
+        }
         self.group_stack.push(GroupScope {
             key: g.key.clone(),
             condition_field: g.condition_field.clone(),
@@ -784,6 +803,15 @@ impl<'a> Formatter<'a> {
         }
         self.group_stack.pop();
         self.refresh_group_summaries();
+        if !self.nested {
+            if let Some(entry) = self.outline_stack.pop() {
+                if let Some(parent) = self.outline_stack.last_mut() {
+                    parent.children.push(entry);
+                } else {
+                    self.outline.push(entry);
+                }
+            }
+        }
     }
 
     /// Emit the group-band skeleton once for a report that defines groups but produced none (an empty
