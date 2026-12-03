@@ -420,9 +420,9 @@ pub(crate) struct Formatter<'a> {
     /// context so `BeforeReading`/`WhileReading` formulas return their recorded value (single-fire).
     scheduled: &'a ScheduledValues,
     /// The enclosing group instances (outermost first) as the print walk descends, used to reset
-    /// `OnChangeOfGroup` running totals (the key path) and to resolve group-scoped 2-argument
-    /// summaries.
-    group_stack: Vec<GroupScope>,
+    /// `OnChangeOfGroup` running totals (the key path), resolve group-scoped 2-argument
+    /// summaries, and repeat active group headers on continuation pages.
+    group_stack: Vec<GroupScope<'a>>,
     /// The `(condition field, summaries)` projection of [`Self::group_stack`], rebuilt once per
     /// group-stack change (see [`Self::refresh_group_summaries`]) and handed to each per-record
     /// [`ResolveState`] as a cheap `Rc` clone rather than deep-cloned on every band emit.
@@ -462,6 +462,9 @@ pub(crate) struct Formatter<'a> {
     /// tall subreport inside it flows onto (native behavior: the page header first prints on the
     /// report's first body page).
     in_report_header: bool,
+    /// Guard preventing recursive re-entry while [`Self::emit_repeated_group_headers`] emits
+    /// enclosing group headers at the top of a continuation page.
+    repeating_group_headers: bool,
     /// The next per-placement instance id to hand out (see [`rpt_pages::ObjectRef::instance`]). One id
     /// per [`Formatter::emit_object`] call, shared by that object's text runs and its border/fill box;
     /// monotonic across the report, with subreport ids remapped into this space on merge.
@@ -548,12 +551,16 @@ enum PageCountFixupKind {
     Embedded(String),
 }
 
-/// One enclosing group's render-time state: its key, its condition field, and its computed summaries
-/// (for group-scoped 2-argument summary resolution and `OnChangeOfGroup` running-total resets).
-pub(crate) struct GroupScope {
+/// One enclosing group's render-time state: its key, condition field, computed summaries,
+/// opening record (for repeating its group header across continuation pages), and whether its initial
+/// group header has finished emitting.
+pub(crate) struct GroupScope<'a> {
+    pub(crate) level: usize,
     pub(crate) key: Value,
     pub(crate) condition_field: String,
     pub(crate) summaries: Vec<Summary>,
+    pub(crate) first_row: Option<&'a Row>,
+    pub(crate) header_emitted: bool,
 }
 
 impl<'a> Formatter<'a> {
@@ -644,6 +651,7 @@ impl<'a> Formatter<'a> {
             pending_page_break: false,
             pending_page_number_reset: false,
             in_report_header: false,
+            repeating_group_headers: false,
             next_instance_id: 0,
             pending_spans: Vec::new(),
             carried_spans: Vec::new(),

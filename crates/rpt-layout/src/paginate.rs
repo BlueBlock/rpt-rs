@@ -735,12 +735,16 @@ impl<'a> Formatter<'a> {
         if let Some(count) = self.groups_on_page.get_mut(g.level) {
             *count += 1;
         }
+        let first = g.details.first().or_else(|| first_row(g));
         // Enter this group: its scope is now in effect for band/summary resolution and running-total
         // reset detection.
         self.group_stack.push(GroupScope {
+            level: g.level,
             key: g.key.clone(),
             condition_field: g.condition_field.clone(),
             summaries: g.summaries.clone(),
+            first_row: first,
+            header_emitted: false,
         });
         self.refresh_group_summaries();
         let key = Some(g.key.clone());
@@ -748,10 +752,12 @@ impl<'a> Formatter<'a> {
         state.summaries = Rc::new(g.summaries.clone());
         // Group header for this level.
         if let Some(hdr) = self.bands.group_headers.get(g.level).cloned() {
-            let first = g.details.first().or_else(|| first_row(g));
             for s in hdr {
                 self.emit_band(s, first, &state, Some(UnderlayEnd::GroupFooter(g.level)));
             }
+        }
+        if let Some(top) = self.group_stack.last_mut() {
+            top.header_emitted = true;
         }
         // Children: subgroups or detail rows.
         if g.subgroups.is_empty() {
@@ -1026,8 +1032,62 @@ impl<'a> Formatter<'a> {
         for s in ph {
             let state = self.state(None);
             // Page Header is a fixed repeating band — can-grow is inert.
-            self.emit_band_no_paginate(s, page_row, &state, false);
+            self.emit_band_no_paginate(s, page_row, &state, false, None);
         }
+    }
+
+    /// Repeat enclosing open group headers (outermost to innermost) after the page header on a
+    /// continuation page when [`GroupAreaFormat::repeat_group_header`] is enabled. Skips any
+    /// group whose opening header is still mid-emit (`!header_emitted`).
+    fn emit_repeated_group_headers(&mut self) {
+        if self.repeating_group_headers || self.group_stack.is_empty() {
+            return;
+        }
+        let active: Vec<(
+            usize,
+            rpt_formula::eval::Value,
+            Vec<rpt_data::Summary>,
+            Option<&'a Row>,
+        )> = self
+            .group_stack
+            .iter()
+            .filter(|scope| {
+                scope.header_emitted
+                    && self
+                        .bands
+                        .group_formats
+                        .get(scope.level)
+                        .is_some_and(|f| f.repeat_group_header)
+            })
+            .map(|scope| {
+                (
+                    scope.level,
+                    scope.key.clone(),
+                    scope.summaries.clone(),
+                    scope.first_row,
+                )
+            })
+            .collect();
+        if active.is_empty() {
+            return;
+        }
+        self.repeating_group_headers = true;
+        for (level, key, summaries, first_row) in active {
+            let mut state = self.state(Some(key));
+            state.summaries = Rc::new(summaries);
+            if let Some(hdr) = self.bands.group_headers.get(level).cloned() {
+                for s in hdr {
+                    self.emit_band_no_paginate(
+                        s,
+                        first_row,
+                        &state,
+                        true,
+                        Some(UnderlayEnd::GroupFooter(level)),
+                    );
+                }
+            }
+        }
+        self.repeating_group_headers = false;
     }
 
     /// Open a continuation page and emit its repeating page header. Every page turn *after* the first
@@ -1041,6 +1101,7 @@ impl<'a> Formatter<'a> {
         self.resume_spans();
         if !self.in_report_header {
             self.emit_page_header();
+            self.emit_repeated_group_headers();
         }
     }
 
@@ -1096,7 +1157,7 @@ impl<'a> Formatter<'a> {
             let state = self.state(None);
             // Page Footer is a fixed repeating band — can-grow is inert (it must fit the space
             // reserved at the page bottom).
-            self.emit_band_no_paginate(s, page_row, &state, false);
+            self.emit_band_no_paginate(s, page_row, &state, false, None);
         }
         // Spans still open end here: the page body is their bottom.
         self.end_spans_at_page_break();
@@ -1105,16 +1166,17 @@ impl<'a> Formatter<'a> {
     }
 
     /// Emit an already-positioned band without the overflow check. `allow_grow` selects the band
-    /// family: a Report Header (a flow section) grows with can-grow content, so it advances the
-    /// cursor by the grown height; a Page Header / Page Footer is a fixed repeating band where
-    /// can-grow is inert, so it stays at its designed height (native behavior — see the SDK note in
-    /// [`Formatter::text_plan`]).
+    /// family: a flow band (Report Header or repeated Group Header) grows with can-grow content, so
+    /// it advances the cursor by the grown height; a Page Header / Page Footer is a fixed repeating
+    /// band where can-grow is inert, so it stays at its designed height (native behavior — see the
+    /// SDK note in [`Formatter::text_plan`]).
     fn emit_band_no_paginate(
         &mut self,
         section: &Section,
         row: Option<&Row>,
         state: &ResolveState,
         allow_grow: bool,
+        underlay_end: Option<UnderlayEnd>,
     ) {
         if section.format.base.suppress {
             return;
@@ -1126,9 +1188,9 @@ impl<'a> Formatter<'a> {
         self.emit_band_plans(section, &plans, origin_y, height, ctx.as_ref(), &[], None);
         // A page header/footer has no underlay companion that can close the span: the page footer is
         // pinned to the body bottom, so an underlaid page header backs the whole page (see
-        // [`Self::open_underlay`]).
+        // [`Self::open_underlay`]). A repeated group header closes at its group footer.
         if section.format.underlay_section {
-            self.open_underlay(origin_y + height, None);
+            self.open_underlay(origin_y + height, underlay_end);
         } else {
             self.cursor_y += height;
         }

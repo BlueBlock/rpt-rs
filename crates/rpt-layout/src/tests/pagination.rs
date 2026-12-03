@@ -1696,3 +1696,197 @@ fn a_group_carried_over_a_page_break_counts_against_the_next_page_cap() {
         "group B's remaining rows and the whole of group C"
     );
 }
+
+#[test]
+fn repeat_group_header_prints_at_top_of_continuation_pages() {
+    use rpt_model::{Group, GroupAreaFormat, SortDirection};
+
+    fn run(repeat: bool) -> rpt_pages::PagedDocument {
+        let mut report = Report::default();
+        report.print_options.content_width = Twips(12240);
+        // Page height 1200 fits 4 × 300-twip bands: Page 1 holds PH + GH + 2 rows; Page 2 holds PH
+        // (+ repeated GH when enabled) + remaining 2 rows.
+        report.print_options.content_height = Twips(1200);
+        let mut g = Group::default();
+        g.condition_field = "t.region".into();
+        g.sort.direction = SortDirection::AscendingOrder;
+        report.data_definition.groups = vec![g];
+
+        let mut gaf = GroupAreaFormat::default();
+        gaf.repeat_group_header = repeat;
+        let mut gh = area(
+            AreaSectionKind::GroupHeader,
+            vec![section(
+                AreaSectionKind::GroupHeader,
+                "GH",
+                300,
+                vec![db_field_object("GhKey", "t.region", 0)],
+            )],
+        );
+        gh.format.group = Some(gaf);
+
+        report.report_definition.areas = vec![
+            area(
+                AreaSectionKind::PageHeader,
+                vec![section(
+                    AreaSectionKind::PageHeader,
+                    "PH",
+                    300,
+                    vec![text_object("Ph", "PH", 0)],
+                )],
+            ),
+            gh,
+            area(
+                AreaSectionKind::Detail,
+                vec![section(
+                    AreaSectionKind::Detail,
+                    "Details",
+                    300,
+                    vec![text_object("Row", "line", 0)],
+                )],
+            ),
+        ];
+
+        let saved = SavedData {
+            record_count: 4,
+            columns: vec![
+                SavedColumn {
+                    name: "t.region".into(),
+                    value_type: FieldValueType::String,
+                },
+                SavedColumn {
+                    name: "t.x".into(),
+                    value_type: FieldValueType::Number,
+                },
+            ],
+            rows: (0..4)
+                .map(|i| vec![Some("North".into()), Some(i.to_string())])
+                .collect(),
+        };
+        rendered(&report, &saved)
+    }
+
+    let repeated = run(true);
+    assert_eq!(repeated.pages.len(), 2, "4 rows spill cleanly to page 2");
+    assert_eq!(page_text_tops(&repeated.pages[0], "North"), vec![300]);
+    assert_eq!(
+        page_text_tops(&repeated.pages[1], "North"),
+        vec![300],
+        "repeated group header prints right below the 300-twip PageHeader on page 2"
+    );
+    assert_eq!(
+        page_text_tops(&repeated.pages[1], "line"),
+        vec![600, 900],
+        "remaining detail rows follow below repeated group header"
+    );
+
+    let plain = run(false);
+    assert_eq!(plain.pages.len(), 2);
+    assert_eq!(page_text_tops(&plain.pages[0], "North"), vec![300]);
+    assert!(
+        page_text_tops(&plain.pages[1], "North").is_empty(),
+        "without repeat_group_header, page 2 does not repeat the group header"
+    );
+    assert_eq!(page_text_tops(&plain.pages[1], "line"), vec![300, 600]);
+}
+
+#[test]
+fn repeat_group_header_nested_groups_repeat_outermost_to_innermost() {
+    use rpt_model::{Group, GroupAreaFormat, SortDirection};
+
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    // 1800 twips fits 6 × 300-twip bands:
+    // Page 1: PH (0) + GH0 "A" (300) + GH1 "X" (600) + 3 rows of A/X (900, 1200, 1500).
+    // Page 2 starts mid-group A/X (1 remaining row), then opens A/Y cleanly:
+    //   PH (0) + repeated GH0 "A" (300) + repeated GH1 "X" (600) + 1 row of A/X (900)
+    //   + GH1 "Y" (1200) + row of A/Y (1500).
+    report.print_options.content_height = Twips(1800);
+
+    let mut g0 = Group::default();
+    g0.condition_field = "t.outer".into();
+    g0.sort.direction = SortDirection::AscendingOrder;
+    let mut g1 = Group::default();
+    g1.condition_field = "t.inner".into();
+    g1.sort.direction = SortDirection::AscendingOrder;
+    report.data_definition.groups = vec![g0, g1];
+
+    let mut gaf0 = GroupAreaFormat::default();
+    gaf0.repeat_group_header = true;
+    let mut gh0 = area(
+        AreaSectionKind::GroupHeader,
+        vec![section(
+            AreaSectionKind::GroupHeader,
+            "GH0",
+            300,
+            vec![db_field_object("Gh0Key", "t.outer", 0)],
+        )],
+    );
+    gh0.format.group = Some(gaf0);
+
+    let mut gaf1 = GroupAreaFormat::default();
+    gaf1.repeat_group_header = true;
+    let mut gh1 = area(
+        AreaSectionKind::GroupHeader,
+        vec![section(
+            AreaSectionKind::GroupHeader,
+            "GH1",
+            300,
+            vec![db_field_object("Gh1Key", "t.inner", 0)],
+        )],
+    );
+    gh1.format.group = Some(gaf1);
+
+    report.report_definition.areas = vec![
+        area(
+            AreaSectionKind::PageHeader,
+            vec![section(
+                AreaSectionKind::PageHeader,
+                "PH",
+                300,
+                vec![text_object("Ph", "PH", 0)],
+            )],
+        ),
+        gh0,
+        gh1,
+        area(
+            AreaSectionKind::Detail,
+            vec![section(
+                AreaSectionKind::Detail,
+                "Details",
+                300,
+                vec![text_object("Row", "line", 0)],
+            )],
+        ),
+    ];
+
+    let saved = SavedData {
+        record_count: 5,
+        columns: vec![
+            SavedColumn {
+                name: "t.outer".into(),
+                value_type: FieldValueType::String,
+            },
+            SavedColumn {
+                name: "t.inner".into(),
+                value_type: FieldValueType::String,
+            },
+        ],
+        rows: vec![
+            vec![Some("A".into()), Some("X".into())],
+            vec![Some("A".into()), Some("X".into())],
+            vec![Some("A".into()), Some("X".into())],
+            vec![Some("A".into()), Some("X".into())],
+            vec![Some("A".into()), Some("Y".into())],
+        ],
+    };
+    let doc = rendered(&report, &saved);
+    assert_eq!(doc.pages.len(), 2);
+    // On page 2: PageHeader at 0, outer GH0 ("A") at 300, inner GH1 ("X") at 600, then row (900),
+    // then new inner group GH1 ("Y") at 1200 (not duplicated) + row (1500).
+    assert_eq!(page_text_tops(&doc.pages[1], "PH"), vec![0]);
+    assert_eq!(page_text_tops(&doc.pages[1], "A"), vec![300]);
+    assert_eq!(page_text_tops(&doc.pages[1], "X"), vec![600]);
+    assert_eq!(page_text_tops(&doc.pages[1], "Y"), vec![1200]);
+    assert_eq!(page_text_tops(&doc.pages[1], "line"), vec![900, 1500]);
+}
