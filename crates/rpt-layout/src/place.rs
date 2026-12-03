@@ -248,6 +248,33 @@ impl Formatter<'_> {
         if suppressed {
             return;
         }
+        // `Suppress If Duplicated` omits consecutive identical formatted values for the same field
+        // object within a page/group; `open_page` and `emit_group` clear `last_field_values`.
+        if let ReportObjectKind::Field(f) = &obj.kind {
+            if f.format
+                .as_ref()
+                .is_some_and(|ff| ff.common.suppress_if_duplicated)
+            {
+                let rendered: String = plan
+                    .map(|p| {
+                        p.lines
+                            .iter()
+                            .map(|l| l.text.as_str())
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    })
+                    .unwrap_or_default();
+                let key = (section_name.to_string(), obj.name.clone());
+                if self
+                    .last_field_values
+                    .get(&key)
+                    .is_some_and(|prev| prev == &rendered)
+                {
+                    return;
+                }
+                self.last_field_values.insert(key, rendered);
+            }
+        }
         // One instance id per placed object: its text runs and its border/fill box share it, so a
         // consumer groups a wrapped value and links its adornment by id, not by geometry.
         let instance = self.next_instance_id;

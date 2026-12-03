@@ -462,6 +462,10 @@ pub(crate) struct Formatter<'a> {
     /// tall subreport inside it flows onto (native behavior: the page header first prints on the
     /// report's first body page).
     in_report_header: bool,
+    /// Last rendered value per `(section_name, object_name)` for fields carrying
+    /// [`rpt_model::CommonFieldFormat::suppress_if_duplicated`]. Cleared on page breaks and when
+    /// entering a group so the first row of every page and group always prints.
+    last_field_values: std::collections::HashMap<(String, String), String>,
     /// The next per-placement instance id to hand out (see [`rpt_pages::ObjectRef::instance`]). One id
     /// per [`Formatter::emit_object`] call, shared by that object's text runs and its border/fill box;
     /// monotonic across the report, with subreport ids remapped into this space on merge.
@@ -652,6 +656,7 @@ impl<'a> Formatter<'a> {
             pending_page_break: false,
             pending_page_number_reset: false,
             in_report_header: false,
+            last_field_values: std::collections::HashMap::new(),
             next_instance_id: 0,
             pending_spans: Vec::new(),
             carried_spans: Vec::new(),

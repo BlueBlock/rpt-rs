@@ -696,3 +696,141 @@ fn group_footers_fall_back_to_reverse_when_names_do_not_pair() {
     assert_eq!(ordered[0][0].name, "yFooter");
     assert_eq!(ordered[1][0].name, "xFooter");
 }
+
+#[test]
+fn suppress_if_duplicated_hides_consecutive_repeats_and_reprints_on_change() {
+    fn run(suppress_dup: bool) -> Vec<String> {
+        let mut region = db_field_object("Region", "t.region", 0);
+        if let ReportObjectKind::Field(f) = &mut region.kind {
+            f.format
+                .get_or_insert_with(Default::default)
+                .common
+                .suppress_if_duplicated = suppress_dup;
+        }
+        let mut report = Report::default();
+        report.print_options.content_width = Twips(12240);
+        report.print_options.content_height = Twips(15840);
+        report.report_definition.areas = vec![area(
+            AreaSectionKind::Detail,
+            vec![section(
+                AreaSectionKind::Detail,
+                "Details",
+                300,
+                vec![region],
+            )],
+        )];
+        let saved = saved_data(
+            &[("t.region", FieldValueType::String)],
+            &[&["North"], &["North"], &["South"], &["South"], &["North"]],
+        );
+        let ds = build_dataset(&SavedDataSource::new(&saved), &report.data_definition);
+        let formulas = rpt_data::compile_formulas(&report.data_definition);
+        let doc = layout(&report, &ds, &formulas);
+        doc.pages[0]
+            .ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Text(t) => Some(t.text.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    assert_eq!(
+        run(true),
+        vec!["North", "South", "North"],
+        "consecutive duplicates suppressed; value changes reprint"
+    );
+    assert_eq!(
+        run(false),
+        vec!["North", "North", "South", "South", "North"],
+        "without flag every row prints"
+    );
+}
+
+#[test]
+fn suppress_if_duplicated_resets_at_page_break_and_group_change() {
+    use rpt_model::{Group, SortDirection};
+
+    // 1. Page-break reset: 4 identical rows on a 600-twip page (2 rows per page) must reprint on
+    // page 2 even though the value matches the last row of page 1.
+    let mut region = db_field_object("Region", "t.region", 0);
+    if let ReportObjectKind::Field(f) = &mut region.kind {
+        f.format
+            .get_or_insert_with(Default::default)
+            .common
+            .suppress_if_duplicated = true;
+    }
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(600);
+    report.report_definition.areas = vec![area(
+        AreaSectionKind::Detail,
+        vec![section(
+            AreaSectionKind::Detail,
+            "Details",
+            300,
+            vec![region.clone()],
+        )],
+    )];
+    let saved = saved_data(
+        &[("t.region", FieldValueType::String)],
+        &[&["North"], &["North"], &["North"], &["North"]],
+    );
+    let ds = build_dataset(&SavedDataSource::new(&saved), &report.data_definition);
+    let formulas = rpt_data::compile_formulas(&report.data_definition);
+    let doc = layout(&report, &ds, &formulas);
+    assert_eq!(doc.pages.len(), 2);
+    assert_eq!(page_text_tops(&doc.pages[0], "North"), vec![0]);
+    assert_eq!(
+        page_text_tops(&doc.pages[1], "North"),
+        vec![0],
+        "page break resets duplicate suppression so page 2 prints the first row"
+    );
+
+    // 2. Group-change reset: two groups on one tall page whose detail rows share the same
+    // suppressed field value ("North") both print on their first detail row.
+    let mut grouped = Report::default();
+    grouped.print_options.content_width = Twips(12240);
+    grouped.print_options.content_height = Twips(15840);
+    let mut g = Group::default();
+    g.condition_field = "t.grp".into();
+    g.sort.direction = SortDirection::AscendingOrder;
+    grouped.data_definition.groups = vec![g];
+    grouped.report_definition.areas = vec![
+        area(
+            AreaSectionKind::GroupHeader,
+            vec![section(AreaSectionKind::GroupHeader, "GH", 300, vec![])],
+        ),
+        area(
+            AreaSectionKind::Detail,
+            vec![section(
+                AreaSectionKind::Detail,
+                "Details",
+                300,
+                vec![region],
+            )],
+        ),
+    ];
+    let saved_g = saved_data(
+        &[
+            ("t.grp", FieldValueType::String),
+            ("t.region", FieldValueType::String),
+        ],
+        &[
+            &["A", "North"],
+            &["A", "North"],
+            &["B", "North"],
+            &["B", "North"],
+        ],
+    );
+    let ds_g = build_dataset(&SavedDataSource::new(&saved_g), &grouped.data_definition);
+    let formulas_g = rpt_data::compile_formulas(&grouped.data_definition);
+    let doc_g = layout(&grouped, &ds_g, &formulas_g);
+    assert_eq!(doc_g.pages.len(), 1);
+    assert_eq!(
+        page_text_tops(&doc_g.pages[0], "North"),
+        vec![300, 1200],
+        "first detail row of each group prints; second row within each group is suppressed"
+    );
+}

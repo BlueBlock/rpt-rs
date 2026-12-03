@@ -822,7 +822,8 @@ impl<'a> Formatter<'a> {
             *count += 1;
         }
         // Enter this group: its scope is now in effect for band/summary resolution and running-total
-        // reset detection.
+        // reset detection. Clear duplicate-suppression history so each group's first row prints.
+        self.last_field_values.clear();
         self.group_stack.push(GroupScope {
             key: g.key.clone(),
             condition_field: g.condition_field.clone(),
@@ -1086,6 +1087,9 @@ impl<'a> Formatter<'a> {
         // An underlay section is drawn once, on the page it lands on; a span left open by a page
         // turn has nothing left to back, so the new page starts with none.
         self.underlay_spans.clear();
+        // A continuation page always prints the first row's value even when Suppress If Duplicated
+        // is set on a field.
+        self.last_field_values.clear();
         // Both paging caps are per-page. The record count starts over; the group counts start at 1 for
         // every level the page opens *inside*, because a group carried over by a break still occupies
         // one of the new page's group slots.
