@@ -981,6 +981,60 @@ fn reset_page_number_after_restarts_the_page_counter() {
 }
 
 #[test]
+fn reset_page_number_after_scopes_page_n_of_m_total_to_each_epoch() {
+    // Group A spans 2 pages and Group B spans 1 page, separated by ResetPageNumberAfter +
+    // NewPageAfter on the group footer. PageNofM must resolve to "Page 1 of 2", "Page 2 of 2",
+    // then "Page 1 of 1" rather than using the whole-document total of 3.
+    let (mut report, mut saved) = keep_together_report(1500, false);
+    // Duplicate group A's first row so group A overflows onto a second page while group B stays
+    // on a single page.
+    let first_a = saved.rows[0].clone();
+    saved.rows.insert(0, first_a.clone());
+    saved.rows.insert(0, first_a);
+    let mut gf = section(AreaSectionKind::GroupFooter, "GF", 300, vec![]);
+    gf.format.base.new_page_after = true;
+    gf.format.base.reset_page_number_after = true;
+    let mut page_n_of_m = ReportObject::default();
+    page_n_of_m.name = "PageNofM".into();
+    page_n_of_m.bounds = Rect {
+        left: Twips(0),
+        top: Twips(0),
+        width: Twips(3000),
+        height: Twips(300),
+    };
+    page_n_of_m.kind = ReportObjectKind::Field(Box::new(FieldObject {
+        data_source: "PageNofM".into(),
+        ref_kind: FieldRefKind::Special,
+        ..Default::default()
+    }));
+    let pf = section(AreaSectionKind::PageFooter, "PF", 300, vec![page_n_of_m]);
+    report
+        .report_definition
+        .areas
+        .push(area(AreaSectionKind::GroupFooter, vec![gf]));
+    report
+        .report_definition
+        .areas
+        .push(area(AreaSectionKind::PageFooter, vec![pf]));
+
+    let doc = rendered(&report, &saved);
+    let footers: Vec<String> = doc
+        .pages
+        .iter()
+        .map(|p| {
+            p.ops
+                .iter()
+                .find_map(|op| match op {
+                    DrawOp::Text(t) if t.text.starts_with("Page ") => Some(t.text.clone()),
+                    _ => None,
+                })
+                .expect("PageNofM footer text")
+        })
+        .collect();
+    assert_eq!(footers, vec!["Page 1 of 2", "Page 2 of 2", "Page 1 of 1"]);
+}
+
+#[test]
 fn multi_column_new_page_after_breaks_after_each_record() {
     use rpt_model::MultiColumn;
     // NewPageAfter on a multi-column detail band breaks after each record (the deferral path, so no

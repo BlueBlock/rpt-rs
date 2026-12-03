@@ -788,15 +788,21 @@ impl<'a> Formatter<'a> {
 
     /// Rewrite every recorded `TotalPageCount`/`PageNofM` run with the true final page count. Each
     /// run's displayed page number is preserved (it honoured any page-number reset already); only the
-    /// stale total changes. The run's stored advance is recomputed so a right/centre-aligned footer
+    /// stale total changes, scoped to each `ResetPageNumberAfter` epoch (whole document when no
+    /// reset occurred). The run's stored advance is recomputed so a right/centre-aligned footer
     /// re-anchors to the new width.
     fn resolve_page_totals(&mut self) {
         if self.page_count_fixups.is_empty() {
             return;
         }
-        let total = self.pages.len() as i64;
+        let epoch_totals = page_epoch_totals(&self.pages);
+        let fallback_total = self.pages.len() as i64;
         let diag: DiagSink = RefCell::new(Vec::new());
         for fx in std::mem::take(&mut self.page_count_fixups) {
+            let total = epoch_totals
+                .get(fx.page_index)
+                .copied()
+                .unwrap_or(fallback_total);
             let at = |total_pages| ResolveState {
                 page_number: fx.page_number,
                 total_pages,
@@ -1029,6 +1035,26 @@ pub(crate) fn resolved_align(
         return TextAlign::Right;
     }
     TextAlign::Left
+}
+
+/// Compute the page-total for each page's reset epoch. A new epoch starts at page 0 and at every
+/// subsequent page whose `page_number == 1` (set by `ResetPageNumberAfter`). When no reset occurs,
+/// every page gets `pages.len()`.
+fn page_epoch_totals(pages: &[Page]) -> Vec<i64> {
+    let mut totals = vec![0i64; pages.len()];
+    let mut start = 0usize;
+    while start < pages.len() {
+        let mut end = start + 1;
+        while end < pages.len() && pages[end].number != 1 {
+            end += 1;
+        }
+        let len = (end - start) as i64;
+        for t in &mut totals[start..end] {
+            *t = len;
+        }
+        start = end;
+    }
+    totals
 }
 
 #[cfg(test)]
