@@ -1696,3 +1696,56 @@ fn a_group_carried_over_a_page_break_counts_against_the_next_page_cap() {
         "group B's remaining rows and the whole of group C"
     );
 }
+
+#[test]
+fn clamp_page_footer_pulls_footer_up_under_content_on_short_pages() {
+    fn run(clamp: bool, rows: usize) -> rpt_pages::PagedDocument {
+        let mut report = Report::default();
+        report.print_options.content_width = Twips(12240);
+        // Page height 1600 less 400-twip page footer => body_bottom = 1200 (fits 4 × 300-twip rows).
+        report.print_options.content_height = Twips(1600);
+        let mut pf_area = area(
+            AreaSectionKind::PageFooter,
+            vec![section(
+                AreaSectionKind::PageFooter,
+                "PF",
+                400,
+                vec![text_object("Pf", "FOOTER", 0)],
+            )],
+        );
+        pf_area.format.clamp_page_footer = clamp;
+        report.report_definition.areas = vec![
+            area(
+                AreaSectionKind::Detail,
+                vec![section(
+                    AreaSectionKind::Detail,
+                    "Details",
+                    300,
+                    vec![text_object("Row", "line", 0)],
+                )],
+            ),
+            pf_area,
+        ];
+        rendered(&report, &numeric_rows(rows))
+    }
+
+    // 5 rows: page 1 is full (4 rows -> cursor_y = 1200 == body_bottom), page 2 has 1 row (300).
+    let clamped = run(true, 5);
+    assert_eq!(clamped.pages.len(), 2);
+    assert_eq!(
+        page_text_tops(&clamped.pages[0], "FOOTER"),
+        vec![1200],
+        "full page 1 places footer at body_bottom"
+    );
+    assert_eq!(
+        page_text_tops(&clamped.pages[1], "FOOTER"),
+        vec![300],
+        "partial page 2 clamps footer directly below the single 300-twip row"
+    );
+
+    // Without clamp_page_footer, partial page 2 still pins the footer to body_bottom (1200).
+    let pinned = run(false, 5);
+    assert_eq!(pinned.pages.len(), 2);
+    assert_eq!(page_text_tops(&pinned.pages[0], "FOOTER"), vec![1200]);
+    assert_eq!(page_text_tops(&pinned.pages[1], "FOOTER"), vec![1200]);
+}

@@ -273,6 +273,10 @@ struct Bands<'a> {
     /// The same area-level "Print at Bottom of Page" for the report footer.
     report_footer_pinned: bool,
     page_footer: Vec<&'a Section>,
+    /// Whether the PageFooter area sets "Clamp Page Footer" (`AreaFormat::clamp_page_footer`):
+    /// on partial pages, pull the page footer directly up below the last body band instead of
+    /// pinning it at `body_bottom`.
+    page_footer_clamped: bool,
     /// The `GroupAreaFormat` for each group level (parallel to `group_headers`), carrying
     /// `keep_group_together` and `visible_groups_per_page` — the group-header area's format, since
     /// the section vectors drop it.
@@ -327,6 +331,7 @@ impl<'a> Bands<'a> {
             report_footer: Vec::new(),
             report_footer_pinned: false,
             page_footer: Vec::new(),
+            page_footer_clamped: false,
             group_formats: Vec::new(),
             records_per_page: 0,
         };
@@ -365,7 +370,10 @@ impl<'a> Bands<'a> {
                     b.report_footer.extend(sections);
                     b.report_footer_pinned |= area.format.base.print_at_bottom_of_page;
                 }
-                AreaSectionKind::PageFooter => b.page_footer.extend(sections),
+                AreaSectionKind::PageFooter => {
+                    b.page_footer.extend(sections);
+                    b.page_footer_clamped |= area.format.clamp_page_footer;
+                }
                 _ => {}
             }
         }
