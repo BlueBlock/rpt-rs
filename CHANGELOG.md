@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- Funnel charts now render Crystal's top-down tapered silhouette with a bottom spout and vertical band heights proportional to `value / total` rather than scaling band widths by value.
 - The last unrecognized record type in the corpus, `0x32` in the `ReportParametersStream`, is now named
   `GroupValueRecord`. It describes one group instance: its condition field and value, first record and record count.
   Reports carrying one (`Top5USA_piechart.rpt`, `USAvsFrance.rpt`) no longer warn "1 record(s) were not
