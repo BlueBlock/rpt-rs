@@ -115,11 +115,12 @@ When a report has no saved data (or you pass `--db`), rows come from a live data
 taken **only from the environment**, never a command-line flag, so the password never appears in `ps` output or shell
 history. The URL **scheme** selects the backend:
 
-| Scheme                                                     | Status                          |
-|------------------------------------------------------------|---------------------------------|
-| `postgres://` (or `postgresql://`)                         | implemented                     |
-| `sqlite:///path/to/file.db` (or `sqlite::memory:`)         | implemented                     |
-| `mysql://` · `mariadb://` · `mssql://` (or `sqlserver://`) | recognized, not yet implemented |
+| Scheme                                                     | Status                                  |
+|------------------------------------------------------------|-----------------------------------------|
+| `postgres://` (or `postgresql://`)                         | implemented                             |
+| `sqlite:///path/to/file.db` (or `sqlite::memory:`)         | implemented                             |
+| `mssql://` (or `sqlserver://`)                             | implemented (opt-in `db-mssql` feature) |
+| `mysql://` · `mariadb://`                                  | recognized, not yet implemented         |
 
 PostgreSQL connections use TLS according to the URL's `sslmode` query parameter: `disable` (never), `prefer` (the
 default: TLS when the server offers it, otherwise plaintext) or `require` (fail unless encrypted). Use `require` for any
@@ -131,6 +132,10 @@ a private CA needs that CA installed there. A server that offers TLS with a cert
 ```sh
 RPT_DB_URL='postgres://user:pass@db.example.com:5432/dbname?sslmode=require'
 ```
+
+SQL Server connections (`mssql://user:password@host[:port]/database` or `sqlserver://`, default port `1433`, SQL Server
+logins only, compiled in with `--features db-mssql`) support `?encrypt=required|on|off|none` (`required` by default,
+validating certificates against system roots), `?trust_cert=true` (for self-signed servers), and `?app_name=…`.
 
 For a single-server report, set `RPT_DB_URL` (or the 12-factor `DATABASE_URL` fallback; `RPT_DB_URL` takes precedence).
 A report plus its subreports can read from more than one server; each distinct server gets its own

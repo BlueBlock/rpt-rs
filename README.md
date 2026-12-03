@@ -97,7 +97,7 @@ More recipes — a live database, your own rows, WASM — are in the [render exa
 
 **Reading is the mature half.** The decode pipeline — container, decryption, decompression, record tree, subreports — is
 lossless on every file in the test corpus, and on top of it sit the report model and its JSON/KDL exports, the formula
-engine, and the render pipeline: layout and pagination, charts, cross-tabs, live PostgreSQL/SQLite sources, and tagged
+engine, and the render pipeline: layout and pagination, charts, cross-tabs, live PostgreSQL (with rustls TLS), SQLite, and opt-in SQL Server sources, and tagged
 PDF with checked PDF/A and PDF/UA conformance.
 
 **Writing is byte-level only.** Records round-trip and a decoded record's field bytes can be patched, but there is no

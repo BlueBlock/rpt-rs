@@ -280,17 +280,18 @@ fn main() {
 
 ## The live-database path
 
-When a report has no saved data, its rows come from a live database. The built-in drivers `rpt-db-postgres` and
-`rpt-db-sqlite` implement `RowSource` over a real database, executing the joined `SELECT` that `rpt-query` builds from
-the report's table/link graph. They are **native-only** and isolated behind the trait, so the portable render core never
-links them (a WASM build simply omits them — see [below](#building-for-webassembly)).
+When a report has no saved data, its rows come from a live database. The built-in drivers `rpt-db-postgres`,
+`rpt-db-sqlite`, and (behind the opt-in `db-mssql` feature) `rpt-db-mssql` implement `RowSource` over a real database,
+executing the joined `SELECT` that `rpt-query` builds from the report's table/link graph. They are **native-only** and
+isolated behind the trait, so the portable render core never links them (a WASM build simply omits them — see
+[below](#building-for-webassembly)).
 
 ### CLI: `rpt-render --db`
 
 The CLI wires the drivers up from the **environment** rather than a flag, so a connection URL (and any embedded
 password) never lands in `argv`. Connections are keyed by **server**: set `RPT_DB_URL_<SERVER>` per distinct server,
 or — for a single-server report — the generic `RPT_DB_URL` / `DATABASE_URL`. The URL's scheme selects the backend
-(`postgres://…`, `sqlite://…`).
+(`postgres://…`, `sqlite://…`, `mssql://…`).
 
 ```sh
 # Discover exactly which variables this report needs.
@@ -317,7 +318,7 @@ To use a built-in driver directly, construct its `RowSource` (each `rpt-db-*` cr
 The whole decode → data → layout → Page IR → backend chain is portable and compiles to `wasm32-unknown-unknown`. What is
 *not* WASM-safe lives behind a seam:
 
-- The native database drivers (`rpt-db-postgres` / `rpt-db-sqlite`) — a WASM build omits them and supplies its own
+- The native database drivers (`rpt-db-postgres` / `rpt-db-sqlite` / `rpt-db-mssql`) — a WASM build omits them and supplies its own
   `RowSource` (fetch rows in JS, wrap them; see [above](#library-your-own-rowsource-over-a-live-connection)).
 - `rpt-text`'s system-font scan — cosmic-text can shape on WASM, but scanning OS fonts uses `std::fs`. Nothing scans by
   default (the bundled faces are the default source on both halves of the stack), so this only bites a caller that asks
@@ -327,7 +328,7 @@ The whole decode → data → layout → Page IR → backend chain is portable a
 
 `rpt-render` has no features. The font-accurate cosmic-text layout is always compiled, including for WASM — the bundled
 faces are `include_bytes!`d, so shaping needs no filesystem. (The `db-postgres` /
-`db-sqlite` features belong to the **`rpt-render-cli`** binary, not the library — the facade never links a driver, so
+`db-sqlite` / `db-mssql` features belong to the **`rpt-render-cli`** binary, not the library — the facade never links a driver, so
 there is nothing to turn off here.)
 
 ```text

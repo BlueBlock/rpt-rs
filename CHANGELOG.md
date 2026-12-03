@@ -22,87 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   explicit calls to host-provided functions in both the VM and reference evaluator. Built-in names
   stay reserved; existing contexts retain their behavior through the default implementation.
   The host handles argument validation and nulls, and its errors retain the calling expression's span.
-
-### Added
-
 - `nb-NO` (Norwegian Bokmål) built-in locale: decimal comma, no-break-space thousands separator, `dd.MM.yyyy` dates,
   24-hour clock, Norwegian month and weekday names. `no` and `nn` resolve to it. Values follow Windows nb-NO.
-
-### Fixed
-
-- The last unrecognized record type in the corpus, `0x32` in the `ReportParametersStream`, is now named
-  `GroupValueRecord`. It describes one group instance: its condition field and value, first record and record count.
-  Reports carrying one (`Top5USA_piechart.rpt`, `USAvsFrance.rpt`) no longer warn "1 record(s) were not
-  recognized". The record is named for recognition only; nothing new reaches the model.
-- A suppressed page footer no longer reserves room at the bottom of the page body. Its design height was held back
-  whether or not it printed, so content pinned to the bottom of the page (a footer with "Print at Bottom of Page") sat
-  that much too high.
-
-### Fixed
-
-- "Print at Bottom of Page" stored on a group-footer or report-footer **area** (rather than on one of its sections) is
-  now honoured: the area's sections print as one block pinned against the bottom of the page body, above the page
-  footer, each following the previous from there. Only the section-level flag was read before, so a footer block that
-  Crystal places at the bottom of the page printed directly under the last detail row. The block's height is the sum of
-  the sections' design heights, a block never splits across pages, and never rises above the cursor.
-
-### Added
-
 - `rpt-render --paper <size>` prints on an explicit paper size (`a3`, `a4`, `a5`, `b4`, `b5`, `letter`, `legal`, `tabloid`,
   `ledger`, `executive`, `statement`, `folio`) instead of the one the report stores.
-
-### Changed
-
-- A report that stores no paper size (the printer's default) is now laid out on the locale's default paper: US Letter
-  under a North American locale (`en-US`, `en-CA`, `es-MX`), A4 under any other. It was always Letter before. A report
-  that stores its paper, and any render under `en-US`, is unchanged.
-
-### Fixed
-
-- A box that starts in one section and ends in a later one now follows the real layout. It was sized from the design
-  heights of the sections in between, so a frame around growing content (a long memo, one row per record) stopped short.
-  It is now closed where its end section prints, at its stored bottom edge within that section. When a page break comes
-  first it runs to the bottom of the page body and continues at the top of the next page, unless the box is set to close
-  at page breaks.
-  A box whose end section is suppressed ends where that section would have printed instead of reserving its design
-  height (the `Top5USA_piechart` PDF baseline changes accordingly).
-
-### Fixed
-
-- A field embedded in a text object (`{@Caption}{Order.No}`) is now formatted with its own stored format instead of the
-  locale's system default. `TextRun` gains an optional `format`, decoded from the `FieldFormat` block streamed after
-  each embedded-field record (`0xc4`); an integer field with a 0-decimal number slot no longer prints as `63,161.00`.
-
-### Fixed
-
-- A bare numeric `ToText`/`CStr` (one that names no separators) now prints with the render locale's decimal and
-  thousands separators instead of always using the en-US pair, so a formula-built string such as `CStr({Line.Price})`
-  matches the formatted fields (`1 323,00` under `nb-NO`). `EvalContext` gains `number_separators()`; the render path
-  supplies the locale's through the formula registry.
-
-### Fixed
-
-- `rpt-query`: a table that is the target of several links (a lookup keyed from two tables) now gets all of them in
-  its join's `ON`, not only the one that placed it. The report stores both links, but only the first was used, so
-  `LEFT JOIN Prices ON Invoice.FirmID = Prices.FirmID` also matched every other customer's price row for the firm and
-  duplicated the detail lines. Only forward links into the table, from tables placed before it, are added; a link in
-  the other direction, or between two already-placed tables, stays out of the `ON` as before.
-
-### Added
-
 - `rpt-render --selection <formula>` narrows the records a report shows with a Crystal-syntax record-selection formula,
   ANDed with the report's own. Against a live database the translatable part is pushed into the `WHERE`. An invalid
   formula is refused before anything is fetched.
-
-### Fixed
-
-- A `Boolean` field whose value arrives as a number is now read as a boolean. Only the word `true` was true, so the
-  `1` that SQLite stores and SQL Server's `bit` casts to — and Access/ODBC's `-1` — read as false, and a formula such as
-  `if {Invoice.HideTimeCode} then …` never saw a set flag. `true`/`t`/`yes`/`y` (any case) and any non-zero number are
-  true; everything else is false, as before.
-
-### Added
-
 - `rpt-query`: `Dialect::MsSql` generates T-SQL for SQL Server — `[…]` quoting, one typed text conversion per
   declared column type (so a `float`, `money`, date, time or `bit` arrives in the text form `rpt-data` parses, which
   SQL Server's default conversions do not give), joins as in the other dialects, and the record-selection push-down
@@ -115,6 +41,50 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   `db-mssql` feature of `rpt-render-cli`, because it adds an async client and a TLS stack to the build; the default
   build is unchanged. The crate drives `tiberius` from a private single-threaded `tokio` runtime, so its API is
   synchronous like the PostgreSQL and SQLite drivers. Its live tests run only when `RPT_MSSQL_TEST_URL` is set.
+
+### Changed
+
+- A report that stores no paper size (the printer's default) is now laid out on the locale's default paper: US Letter
+  under a North American locale (`en-US`, `en-CA`, `es-MX`), A4 under any other. It was always Letter before. A report
+  that stores its paper, and any render under `en-US`, is unchanged.
+
+### Fixed
+
+- The last unrecognized record type in the corpus, `0x32` in the `ReportParametersStream`, is now named
+  `GroupValueRecord`. It describes one group instance: its condition field and value, first record and record count.
+  Reports carrying one (`Top5USA_piechart.rpt`, `USAvsFrance.rpt`) no longer warn "1 record(s) were not
+  recognized". The record is named for recognition only; nothing new reaches the model.
+- A suppressed page footer no longer reserves room at the bottom of the page body. Its design height was held back
+  whether or not it printed, so content pinned to the bottom of the page (a footer with "Print at Bottom of Page") sat
+  that much too high.
+- "Print at Bottom of Page" stored on a group-footer or report-footer **area** (rather than on one of its sections) is
+  now honoured: the area's sections print as one block pinned against the bottom of the page body, above the page
+  footer, each following the previous from there. Only the section-level flag was read before, so a footer block that
+  Crystal places at the bottom of the page printed directly under the last detail row. The block's height is the sum of
+  the sections' design heights, a block never splits across pages, and never rises above the cursor.
+- A box that starts in one section and ends in a later one now follows the real layout. It was sized from the design
+  heights of the sections in between, so a frame around growing content (a long memo, one row per record) stopped short.
+  It is now closed where its end section prints, at its stored bottom edge within that section. When a page break comes
+  first it runs to the bottom of the page body and continues at the top of the next page, unless the box is set to close
+  at page breaks.
+  A box whose end section is suppressed ends where that section would have printed instead of reserving its design
+  height (the `Top5USA_piechart` PDF baseline changes accordingly).
+- A field embedded in a text object (`{@Caption}{Order.No}`) is now formatted with its own stored format instead of the
+  locale's system default. `TextRun` gains an optional `format`, decoded from the `FieldFormat` block streamed after
+  each embedded-field record (`0xc4`); an integer field with a 0-decimal number slot no longer prints as `63,161.00`.
+- A bare numeric `ToText`/`CStr` (one that names no separators) now prints with the render locale's decimal and
+  thousands separators instead of always using the en-US pair, so a formula-built string such as `CStr({Line.Price})`
+  matches the formatted fields (`1 323,00` under `nb-NO`). `EvalContext` gains `number_separators()`; the render path
+  supplies the locale's through the formula registry.
+- `rpt-query`: a table that is the target of several links (a lookup keyed from two tables) now gets all of them in
+  its join's `ON`, not only the one that placed it. The report stores both links, but only the first was used, so
+  `LEFT JOIN Prices ON Invoice.FirmID = Prices.FirmID` also matched every other customer's price row for the firm and
+  duplicated the detail lines. Only forward links into the table, from tables placed before it, are added; a link in
+  the other direction, or between two already-placed tables, stays out of the `ON` as before.
+- A `Boolean` field whose value arrives as a number is now read as a boolean. Only the word `true` was true, so the
+  `1` that SQLite stores and SQL Server's `bit` casts to — and Access/ODBC's `-1` — read as false, and a formula such as
+  `if {Invoice.HideTimeCode} then …` never saw a set flag. `true`/`t`/`yes`/`y` (any case) and any non-zero number are
+  true; everything else is false, as before.
 
 ## [0.4.0]
 
