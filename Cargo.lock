@@ -1316,6 +1316,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "rpt-db-json"
+version = "0.4.0"
+dependencies = [
+ "rpt-data",
+ "rpt-formula",
+ "rpt-model",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "rpt-db-mssql"
 version = "0.4.0"
 dependencies = [
