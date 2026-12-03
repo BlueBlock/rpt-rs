@@ -1476,6 +1476,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rpt-render-csv"
+version = "0.4.0"
+dependencies = [
+ "rpt-model",
+ "rpt-pages",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "rpt-render-pdf"
 version = "0.4.0"
 dependencies = [

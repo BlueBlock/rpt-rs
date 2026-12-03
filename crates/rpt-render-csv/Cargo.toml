@@ -1,0 +1,23 @@
+[package]
+name = "rpt-render-csv"
+description = "Pure-Rust, WASM-portable CSV, TSV, and JSON data-export backends for the rpt-pages Page IR"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rpt-pages = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+rpt-model = { workspace = true }
+
+[lints]
+workspace = true
