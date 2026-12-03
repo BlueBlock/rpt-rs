@@ -304,6 +304,8 @@ const TABLE: &[(&str, Kind)] = &[
     func("ddb", Builtin::Financial(FinancialFn::Ddb)),
     ("drilldowngrouplevel", Kind::Special),
     func("exp", Builtin::Math(MathFn::Exp)),
+    ("filename", Kind::Special),
+    ("filepathandname", Kind::Special),
     func("filter", Builtin::String(StringFn::Filter)),
     func("fix", Builtin::Math(MathFn::Fix)),
     func("floor", Builtin::Math(MathFn::Floor)),
@@ -312,6 +314,7 @@ const TABLE: &[(&str, Kind)] = &[
     ("groupnumber", Kind::Special),
     ("groupselection", Kind::Special),
     func("hasvalue", Builtin::Misc(MiscFn::HasValue)),
+    ("horizontalpagenumber", Kind::Special),
     func("hour", Builtin::DateTime(DateTimeFn::Hour)),
     func("instr", Builtin::String(StringFn::InStr)),
     func("instrrev", Builtin::String(StringFn::InStrRev)),
@@ -419,6 +422,7 @@ const TABLE: &[(&str, Kind)] = &[
     // `EvalContext::special`, resolved before the print pass.
     ("today", Kind::Special),
     func("tonumber", Builtin::Conversion(ConversionFn::ToNumber)),
+    ("totalhorizontalpages", Kind::Special),
     ("totalpagecount", Kind::Special),
     func("totext", Builtin::Conversion(ConversionFn::ToText)),
     func("towords", Builtin::Numeral(NumeralFn::ToWords)),
@@ -467,6 +471,8 @@ const PRINT_STATE_SPECIALS: &[&str] = &[
     "onlastrecord",
     "rowcounter",
     "drilldowngrouplevel",
+    "horizontalpagenumber",
+    "totalhorizontalpages",
 ];
 
 /// Whether `name` is a print-pass special — the `Kind::Special` subset that reads positional print
@@ -709,6 +715,8 @@ mod tests {
             "OnLastRecord",
             "rowcounter",
             "drilldowngrouplevel",
+            "HorizontalPageNumber",
+            "TotalHorizontalPages",
         ] {
             assert!(
                 is_print_state_special(name),

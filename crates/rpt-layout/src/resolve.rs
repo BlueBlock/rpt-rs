@@ -163,6 +163,9 @@ pub fn context<'a>(
         .with_special("recordnumber", Value::Number(state.record_number as f64))
         .with_special("pagenumber", Value::Number(state.page_number as f64))
         .with_special("totalpagecount", Value::Number(state.total_pages as f64))
+        .with_special("drilldowngrouplevel", Value::Number(0.0))
+        .with_special("horizontalpagenumber", Value::Number(1.0))
+        .with_special("totalhorizontalpages", Value::Number(1.0))
 }
 
 /// Resolve a field object to a [`Value`] in the given context, recording any runtime formula error
@@ -868,6 +871,15 @@ fn special_value(
     match key.as_str() {
         "pagenumber" => Value::Number(state.page_number as f64),
         "totalpagecount" => Value::Number(state.total_pages as f64),
+        "horizontalpagenumber" => Value::Number(1.0),
+        "totalhorizontalpages" => Value::Number(1.0),
+        "drilldowngrouplevel" => Value::Number(0.0),
+        "filename" | "filepathandname" => ctx
+            .and_then(|c| {
+                c.special("filepathandname")
+                    .or_else(|| c.special("filename"))
+            })
+            .unwrap_or_else(|| text(&report.summary_info.title)),
         "recordnumber" => Value::Number(state.record_number as f64),
         "pagenofm" => Value::Str(format!(
             "Page {} of {}",
