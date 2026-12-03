@@ -150978,39 +150978,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": -24,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "3/27/2021",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 330,
@@ -154408,6 +154375,39 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 62,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "5/9/2021",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
         "left": 416,
@@ -157718,39 +157718,6 @@
         "width": 15,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 146,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "6/20/2021",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -164474,39 +164441,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 316,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "9/13/2021",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 670,
@@ -164578,6 +164512,39 @@
         "width": 15,
         "style": "Single"
       },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 318,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "9/14/2021",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -171222,39 +171189,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 486,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "12/7/2021",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 840,
@@ -174731,6 +174665,39 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 574,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "1/20/2022",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
         "left": 928,
@@ -177962,39 +177929,6 @@
         "width": 15,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 656,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "3/2/2022",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -184718,39 +184652,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 826,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "5/26/2022",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 1180,
@@ -184901,6 +184802,39 @@
         "width": 15,
         "style": "Single"
       },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 830,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "5/28/2022",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -191466,39 +191400,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 996,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "8/19/2022",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 1350,
@@ -195054,6 +194955,39 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 1086,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "10/3/2022",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
         "left": 1440,
@@ -198206,39 +198140,6 @@
         "width": 15,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 1166,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "11/12/2022",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -204962,39 +204863,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 1336,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "2/5/2023",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 1690,
@@ -205224,6 +205092,39 @@
         "width": 15,
         "style": "Single"
       },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 1342,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "2/8/2023",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -211710,39 +211611,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 1506,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "5/1/2023",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 1860,
@@ -215377,6 +215245,39 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 1598,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "6/16/2023",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
         "left": 1952,
@@ -218450,39 +218351,6 @@
         "width": 15,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 1676,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "7/25/2023",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -225206,39 +225074,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 1846,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "10/18/2023",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 2200,
@@ -225547,6 +225382,39 @@
         "width": 15,
         "style": "Single"
       },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 1854,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "10/22/2023",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -231954,39 +231822,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 2016,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "1/11/2024",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 2370,
@@ -235700,6 +235535,39 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 2110,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "2/27/2024",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
         "left": 2464,
@@ -238694,39 +238562,6 @@
         "width": 15,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 2186,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "4/5/2024",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -245450,39 +245285,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 2356,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "6/29/2024",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 2710,
@@ -245870,6 +245672,39 @@
         "width": 15,
         "style": "Single"
       },
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
+      "op": "Text",
+      "bounds": {
+        "left": 2366,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "7/4/2024",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",
@@ -252198,39 +252033,6 @@
       }
     },
     {
-      "op": "Text",
-      "bounds": {
-        "left": 2526,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "9/22/2024",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
       "op": "Rect",
       "bounds": {
         "left": 2880,
@@ -256023,6 +255825,39 @@
       }
     },
     {
+      "op": "Text",
+      "bounds": {
+        "left": 2622,
+        "top": 11102,
+        "width": 520,
+        "height": 120
+      },
+      "text": "11/9/2024",
+      "font": {
+        "family": "MS Shell Dlg",
+        "size_pt": 5.25,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strikethrough": false
+      },
+      "color": {
+        "a": 255,
+        "r": 34,
+        "g": 34,
+        "b": 34
+      },
+      "align": "Right",
+      "rotation": 45.0,
+      "metrics": null,
+      "source": {
+        "section": "ReportHeaderSection1",
+        "object_name": "FuelStockChart",
+        "kind": "Chart",
+        "instance": null
+      }
+    },
+    {
       "op": "Rect",
       "bounds": {
         "left": 2976,
@@ -258938,39 +258773,6 @@
         "width": 15,
         "style": "Single"
       },
-      "source": {
-        "section": "ReportHeaderSection1",
-        "object_name": "FuelStockChart",
-        "kind": "Chart",
-        "instance": null
-      }
-    },
-    {
-      "op": "Text",
-      "bounds": {
-        "left": 2696,
-        "top": 11102,
-        "width": 520,
-        "height": 120
-      },
-      "text": "12/16/2024",
-      "font": {
-        "family": "MS Shell Dlg",
-        "size_pt": 5.25,
-        "bold": true,
-        "italic": true,
-        "underline": false,
-        "strikethrough": false
-      },
-      "color": {
-        "a": 255,
-        "r": 34,
-        "g": 34,
-        "b": 34
-      },
-      "align": "Right",
-      "rotation": 45.0,
-      "metrics": null,
       "source": {
         "section": "ReportHeaderSection1",
         "object_name": "FuelStockChart",

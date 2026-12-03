@@ -1117,8 +1117,9 @@ pub(super) fn category_axis(style: ChartStyle, slot: i32, widest_chars: usize) -
         };
     }
     // Rotated 45°, adjacent labels sit `stride · slot · sin 45°` apart measured across their
-    // baselines; that clearance must cover one line of text.
-    let pitch = (f64::from(line_h) / DIAG).ceil() as i32;
+    // baselines; require 1.5× line height clearance so diagonal glyph boxes clear neighboring runs.
+    const ROTATED_LINE_GAP: f64 = 1.5;
+    let pitch = (f64::from(line_h) * ROTATED_LINE_GAP / DIAG).ceil() as i32;
     CategoryAxis {
         stride: (pitch.max(1) as usize).div_ceil(slot as usize).max(1),
         rotated: true,
@@ -1533,13 +1534,14 @@ mod tests {
         assert_eq!(upright.stride, 1, "a fitting label is drawn at every slot");
         assert!(!upright.rotated);
 
-        // Ten characters need 700 twips, so a 300-twip slot rotates. Rotated labels sit
-        // `stride · slot · sin 45°` apart, which must clear one 161-twip line: 228 twips.
-        let rotated = category_axis(style, 300, 10);
+        // Ten characters need 700 twips, so a 400-twip slot rotates. Rotated labels sit
+        // `stride · slot · sin 45°` apart, which must clear 1.5× a 161-twip line: 342 twips.
+        let rotated = category_axis(style, 400, 10);
         assert!(rotated.rotated, "an overflowing label rotates");
-        assert_eq!(rotated.stride, 1, "300 twips already clears a line");
-        assert_eq!(category_axis(style, 150, 10).stride, 2);
-        assert_eq!(category_axis(style, 40, 10).stride, 6);
+        assert_eq!(rotated.stride, 1, "400 twips clears 1.5 lines");
+        assert_eq!(category_axis(style, 300, 10).stride, 2);
+        assert_eq!(category_axis(style, 150, 10).stride, 3);
+        assert_eq!(category_axis(style, 40, 10).stride, 9);
 
         // A degenerate (zero-width) slot still yields a usable stride rather than dividing by zero.
         assert!(category_axis(style, 0, 10).stride >= 1);

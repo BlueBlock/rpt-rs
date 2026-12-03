@@ -30,6 +30,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
+- Rotated 45° chart category axes (`category_axis` in `rpt-layout`) now require `1.5×` line-height perpendicular
+  clearance between adjacent diagonal labels, matching Crystal SP40's alternating tick density on dense monthly/weekly
+  charts (such as `14_fuel_surcharge_revenue`) and eliminating adjacent rotated label overlaps.
 - The last unrecognized record type in the corpus, `0x32` in the `ReportParametersStream`, is now named
   `GroupValueRecord`. It describes one group instance: its condition field and value, first record and record count.
   Reports carrying one (`Top5USA_piechart.rpt`, `USAvsFrance.rpt`) no longer warn "1 record(s) were not
