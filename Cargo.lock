@@ -1499,6 +1499,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rpt-render-xlsx"
+version = "0.4.0"
+dependencies = [
+ "miniz_oxide 0.9.1",
+ "rpt-model",
+ "rpt-pages",
+]
+
+[[package]]
 name = "rpt-test-support"
 version = "0.4.0"
 dependencies = [

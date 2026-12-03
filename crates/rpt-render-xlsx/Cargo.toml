@@ -1,0 +1,22 @@
+[package]
+name = "rpt-render-xlsx"
+description = "Pure-Rust, zero-new-dependency, WASM-portable Excel (.xlsx / OOXML) backend for the rpt-pages Page IR"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+miniz_oxide = { workspace = true }
+rpt-pages = { workspace = true }
+
+[dev-dependencies]
+rpt-model = { workspace = true }
+
+[lints]
+workspace = true
