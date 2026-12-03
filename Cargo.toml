@@ -20,6 +20,7 @@ members = [
     "crates/rpt-db-postgres",
     "crates/rpt-db-sqlite",
     "crates/rpt-db-mssql",
+    "crates/rpt-db-xml",
     "crates/rpt-render-util",
     "crates/rpt-test-support",
     "apps/meridian-seed",
