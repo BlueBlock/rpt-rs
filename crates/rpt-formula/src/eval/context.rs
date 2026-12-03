@@ -175,6 +175,13 @@ pub trait EvalContext {
         None
     }
 
+    /// Resolve `GridRowColumnValue("field")` inside a cross-tab cell conditional formula.
+    /// Returns `None` outside a cross-tab cell context (reporting [`EvalError::Unsupported`]).
+    fn grid_row_column_value(&self, field: &str) -> Option<Value> {
+        let _ = field;
+        None
+    }
+
     /// The type-default value substituted for a **null** `{...}` field when the running formula uses
     /// [`NullTreatment::DefaultValue`] — `0` / `""` / `False` / the zero date, chosen from the field's
     /// declared type. Returns `None` when this context cannot supply a typed default (the field then

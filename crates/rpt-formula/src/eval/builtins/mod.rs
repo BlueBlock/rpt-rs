@@ -89,6 +89,9 @@ enum Kind {
     /// A relative-date-range constant (`YearToDate`, `Last7Days`, `LastFullMonth`, …): evaluates to a
     /// [`Value::Range`] of dates computed from the context's reference "today" date.
     DateRange(DateRange),
+    /// Cross-tab row/column dimension lookup (`GridRowColumnValue("field")`), resolved via
+    /// [`EvalContext::grid_row_column_value`].
+    GridValue,
 }
 
 /// [`TABLE`] entry for an eager function. The [`Builtin`] variant names the owning family module, so
@@ -308,6 +311,7 @@ const TABLE: &[(&str, Kind)] = &[
     func("fix", Builtin::Math(MathFn::Fix)),
     func("floor", Builtin::Math(MathFn::Floor)),
     func("fv", Builtin::Financial(FinancialFn::FV)),
+    ("gridrowcolumnvalue", Kind::GridValue),
     ("groupname", Kind::Special),
     ("groupnumber", Kind::Special),
     ("groupselection", Kind::Special),
@@ -548,6 +552,14 @@ pub(super) fn dispatch(
         Kind::Color(c) => Ok(Value::Number(c)),
         Kind::Const(n) | Kind::DateArg(n) => Ok(Value::Number(n)),
         Kind::DateRange(range) => daterange::eval(range, ctx),
+        Kind::GridValue => match args {
+            [Value::Str(field)] => ctx
+                .grid_row_column_value(field)
+                .ok_or_else(|| EvalError::Unsupported(format!("`{name}` needs cross-tab context"))),
+            _ => Err(EvalError::Unsupported(format!(
+                "`{name}` expects a field-name string"
+            ))),
+        },
         Kind::Func(builtin) => {
             // Table-driven arity gate: reject a structurally wrong argument count before the family
             // module, which would otherwise silently ignore extra args or read past the end.

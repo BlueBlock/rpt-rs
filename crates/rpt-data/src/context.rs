@@ -10,7 +10,7 @@ use crate::running_total::RunningTotals;
 use crate::source::Row;
 use rpt_formula::eval::vm::{self, Chunk};
 use rpt_formula::eval::{Date, EvalContext, NullTreatment, NumberSeparators, Time, Value};
-use rpt_formula::token::{split_reference, strip_braces};
+use rpt_formula::token::{last_segment, split_reference, strip_braces};
 use rpt_formula::{RefKind, VarScope};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -314,6 +314,9 @@ pub struct DataContext<'a> {
     /// to the named group's key; when absent, the reference is reported as unsupported (a bare
     /// evaluation with no report grouping).
     group_names: Option<&'a dyn GroupNameScope>,
+    /// Optional cross-tab row/column dimension values for `GridRowColumnValue("field")`, keyed
+    /// by lowercase normalized field name (both `table.field` and bare `field`).
+    grid_values: HashMap<String, Value>,
     /// Reusable lower-casing buffer for name-keyed lookups. A formula/parameter reference lower-cases
     /// its name into this buffer and probes the caches with a borrowed key, so a cache **hit** on the
     /// record-eval hot path allocates nothing; only a miss clones an owned key for the caches.
@@ -337,6 +340,7 @@ impl<'a> DataContext<'a> {
             sink: None,
             summaries: None,
             group_names: None,
+            grid_values: HashMap::new(),
             scratch: RefCell::new(String::new()),
         }
     }
@@ -365,6 +369,26 @@ impl<'a> DataContext<'a> {
     /// named group's key (chainable).
     pub fn with_group_names(mut self, group_names: &'a dyn GroupNameScope) -> Self {
         self.group_names = Some(group_names);
+        self
+    }
+
+    /// Attach a `CurrentFieldValue` special for conditional formatting formulas (e.g. cross-tab
+    /// cells or field display/color formulas).
+    pub fn with_current_field_value(mut self, value: Value) -> Self {
+        self.specials.insert("currentfieldvalue".to_string(), value);
+        self
+    }
+
+    /// Attach a cross-tab row/column dimension value for `GridRowColumnValue("field")`.
+    /// Registers both the full `table.field` name and the bare `field` short name (lowercased,
+    /// braces stripped) so either form resolves.
+    pub fn with_grid_value(mut self, field: &str, value: Value) -> Self {
+        let stripped = strip_braces(field).trim().to_lowercase();
+        let bare = last_segment(&stripped).to_string();
+        self.grid_values.insert(stripped, value.clone());
+        if !bare.is_empty() {
+            self.grid_values.insert(bare, value);
+        }
         self
     }
 
@@ -533,5 +557,50 @@ impl EvalContext for DataContext<'_> {
         // Same contract as `resolve_summary`: an attached scope always answers, and its absence is
         // what tells the evaluator the reference is unresolvable here.
         self.group_names.map(|g| g.group_name(field))
+    }
+
+    fn grid_row_column_value(&self, field: &str) -> Option<Value> {
+        if self.grid_values.is_empty() {
+            return None;
+        }
+        let key = strip_braces(field).trim().to_lowercase();
+        if let Some(v) = self.grid_values.get(&key) {
+            return Some(v.clone());
+        }
+        let bare = last_segment(&key);
+        Some(self.grid_values.get(bare).cloned().unwrap_or(Value::Null))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rpt_formula::{eval::eval, parse, Syntax};
+
+    #[test]
+    fn current_field_value_and_grid_row_column_value_resolve_in_formulas() {
+        let row = Row::default();
+        let reg = FormulaRegistry::default();
+        let ctx = DataContext::new(&row, &reg)
+            .with_current_field_value(Value::Number(1500.0))
+            .with_grid_value("{orders.region}", Value::Str("West".into()));
+
+        let (ast, diags) = parse(
+            r#"If CurrentFieldValue > 1000 And GridRowColumnValue("orders.region") = "West" Then 1 Else 0"#,
+            Syntax::Crystal,
+        );
+        assert!(diags.is_empty(), "{diags:?}");
+        assert_eq!(eval(&ast, &ctx).unwrap(), Value::Number(1.0));
+
+        // Bare short name also resolves.
+        let (ast2, _) = parse(r#"GridRowColumnValue("region")"#, Syntax::Crystal);
+        assert_eq!(eval(&ast2, &ctx).unwrap(), Value::Str("West".into()));
+
+        // Without attached grid values, GridRowColumnValue reports Unsupported cleanly.
+        let bare = DataContext::new(&row, &reg);
+        assert!(matches!(
+            eval(&ast2, &bare),
+            Err(rpt_formula::EvalError::Unsupported(_))
+        ));
     }
 }
