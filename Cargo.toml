@@ -17,6 +17,7 @@ members = [
     "crates/rpt-render",
     "apps/rpt-render-cli",
     "crates/rpt-render-pdf",
+    "crates/rpt-render-winprint",
     "crates/rpt-db-postgres",
     "crates/rpt-db-sqlite",
     "crates/rpt-db-mssql",
@@ -125,6 +126,8 @@ tiberius = { version = "0.13", default-features = false, features = ["rustls", "
 tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
 tokio-util = { version = "0.7", default-features = false, features = ["compat"] }
 sea-query = { version = "0.32", default-features = false }
+# Official Win32 / DirectWrite / GDI bindings for optional Windows-native crates (target-gated per crate).
+windows = { version = "0.61", default-features = false }
 similar = "3"
 
 [profile.release]
