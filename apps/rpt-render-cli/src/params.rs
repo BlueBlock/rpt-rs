@@ -93,8 +93,15 @@ pub fn build(
             .data_definition
             .parameter_fields()
             .find(|(fd, _)| normalize_param_name(&fd.name) == key);
-        let (kind, allow_multiple) = match &def {
-            Some((_, pf)) => (pf.value_kind, pf.allow_multiple_values),
+        let (kind, allow_multiple, has_range_default) = match &def {
+            Some((_, pf)) => (
+                pf.value_kind,
+                pf.allow_multiple_values,
+                pf.current_values
+                    .iter()
+                    .chain(&pf.default_values)
+                    .any(|pv| pv.range.is_some()),
+            ),
             None => {
                 // A parameter the report does not declare is almost always a typo — and unlike the
                 // pipeline's fail-open cases there is no correct behaviour to fall back to: the value
@@ -119,12 +126,12 @@ pub fn build(
                     _ => format!(" The report declares: {}.", declared.join(", ")),
                 });
                 log.error_at(Comp::Entry, msg);
-                (Vk::StringParameter, false)
+                (Vk::StringParameter, false, false)
             }
         };
         let coerced = values
             .iter()
-            .map(|v| coerce(kind, v))
+            .map(|v| coerce_cli(kind, v, has_range_default))
             .collect::<Result<Vec<Value>, String>>()
             .map_err(|e| RenderError::Params(format!("parameter {key:?}: {e}")))?;
         // A multi-value parameter is always an array (even with one value); a single-value parameter
@@ -230,6 +237,84 @@ fn kind_name(kind: Vk) -> &'static str {
         Vk::StringParameter => "String",
         _ => "String",
     }
+}
+
+/// Coerce one CLI `-p Name=Value` argument to a [`Value`], recognizing range expressions (`lo..hi`,
+/// `[lo..hi]`, `(lo..hi)`, `[lo..hi)`, `(lo..hi]`, `lo..`, `(lo..`, `..hi`, `..hi)`, `..`).
+///
+/// For string parameters without a stored range default, bare `..` (such as a relative path
+/// `../foo` or ellipsis `"wait..."`) stays a literal string; explicit interval brackets (`[A..M]`,
+/// `(A..M)`, `[A..)` / `(..M]`) still parse as ranges.
+fn coerce_cli(kind: Vk, s: &str, allow_bare_string_range: bool) -> Result<Value, String> {
+    if let Some(range) = try_parse_range(kind, s, allow_bare_string_range)? {
+        return Ok(range);
+    }
+    coerce(kind, s)
+}
+
+/// Parse a CLI range expression into [`Value::Range`], returning `Ok(None)` when `s` is a plain
+/// scalar value.
+fn try_parse_range(
+    kind: Vk,
+    s: &str,
+    allow_bare_string_range: bool,
+) -> Result<Option<Value>, String> {
+    let trimmed = s.trim();
+    if !trimmed.contains("..") {
+        return Ok(None);
+    }
+
+    let is_string_like = matches!(kind, Vk::StringParameter | Vk::Other(_));
+    let has_open_bracket = trimmed.starts_with('[') || trimmed.starts_with('(');
+    let has_close_bracket = trimmed.ends_with(']') || trimmed.ends_with(')');
+
+    let (inner, lo_incl_if_bounded, hi_incl_if_bounded) = if has_open_bracket && has_close_bracket {
+        let lo_incl = trimmed.starts_with('[');
+        let hi_incl = trimmed.ends_with(']');
+        (&trimmed[1..trimmed.len() - 1], lo_incl, hi_incl)
+    } else if !is_string_like || allow_bare_string_range {
+        let (rest, lo_incl) = if let Some(r) = trimmed.strip_prefix('(') {
+            (r, false)
+        } else if let Some(r) = trimmed.strip_prefix('[') {
+            (r, true)
+        } else {
+            (trimmed, true)
+        };
+        let (inner, hi_incl) = if let Some(r) = rest.strip_suffix(')') {
+            (r, false)
+        } else if let Some(r) = rest.strip_suffix(']') {
+            (r, true)
+        } else {
+            (rest, true)
+        };
+        (inner, lo_incl, hi_incl)
+    } else {
+        return Ok(None);
+    };
+
+    let Some((lo_raw, hi_raw)) = inner.split_once("..") else {
+        return Ok(None);
+    };
+    let lo_str = lo_raw.trim();
+    let hi_str = hi_raw.trim();
+
+    let (lo, lo_incl) = if lo_str.is_empty() {
+        (Value::Null, false)
+    } else {
+        (coerce(kind, lo_str)?, lo_incl_if_bounded)
+    };
+    let (hi, hi_incl) = if hi_str.is_empty() {
+        (Value::Null, false)
+    } else {
+        (coerce(kind, hi_str)?, hi_incl_if_bounded)
+    };
+
+    Ok(Some(Value::Range {
+        lo: Box::new(lo),
+        hi: Box::new(hi),
+        lo_incl,
+        hi_incl,
+    }))
 }
 
 /// Coerce one string value to a [`Value`] of the parameter's declared kind.
@@ -489,5 +574,205 @@ mod suggestion_tests {
     #[test]
     fn no_declared_parameters_yields_no_suggestion() {
         assert_eq!(nearest("anything", &[]), None);
+    }
+}
+
+#[cfg(test)]
+mod cli_range_tests {
+    use super::{build, coerce_cli, Vk};
+    use crate::applog::{Level, Log};
+    use rpt_formula::eval::{eval, Date, MapContext, Time, Value};
+    use rpt_formula::{parse, RefKind, Syntax};
+    use rpt_reader::model::{
+        FieldDef, FieldKindData, ParameterField, ParameterRange, ParameterValue, RangeBoundType,
+        Report,
+    };
+
+    fn bounds(v: &Value) -> (Value, Value, bool, bool) {
+        match v {
+            Value::Range {
+                lo,
+                hi,
+                lo_incl,
+                hi_incl,
+            } => ((**lo).clone(), (**hi).clone(), *lo_incl, *hi_incl),
+            other => panic!("expected a Range, got {other:?}"),
+        }
+    }
+
+    fn report_with_param(name: &str, pf: ParameterField) -> Report {
+        let mut r = Report::default();
+        r.data_definition.field_definitions.push(FieldDef {
+            name: name.to_string(),
+            kind: FieldKindData::Parameter(Box::new(pf)),
+            ..FieldDef::default()
+        });
+        r
+    }
+
+    #[test]
+    fn numeric_and_date_ranges_parse_inclusive_exclusive_and_open_bounds() {
+        assert_eq!(
+            bounds(&coerce_cli(Vk::NumberParameter, "5..150", false).unwrap()),
+            (Value::Number(5.0), Value::Number(150.0), true, true)
+        );
+        assert_eq!(
+            bounds(&coerce_cli(Vk::CurrencyParameter, "[5..150)", false).unwrap()),
+            (Value::Currency(5.0), Value::Currency(150.0), true, false)
+        );
+        assert_eq!(
+            bounds(&coerce_cli(Vk::NumberParameter, "(10..20]", false).unwrap()),
+            (Value::Number(10.0), Value::Number(20.0), false, true)
+        );
+        assert_eq!(
+            bounds(&coerce_cli(Vk::NumberParameter, "(10..20)", false).unwrap()),
+            (Value::Number(10.0), Value::Number(20.0), false, false)
+        );
+        // Half-open and fully open bounds.
+        assert_eq!(
+            bounds(&coerce_cli(Vk::NumberParameter, "(10000..", false).unwrap()),
+            (Value::Number(10_000.0), Value::Null, false, false)
+        );
+        assert_eq!(
+            bounds(&coerce_cli(Vk::NumberParameter, "10000..", false).unwrap()),
+            (Value::Number(10_000.0), Value::Null, true, false)
+        );
+        assert_eq!(
+            bounds(&coerce_cli(Vk::NumberParameter, "..100", false).unwrap()),
+            (Value::Null, Value::Number(100.0), false, true)
+        );
+        assert_eq!(
+            bounds(&coerce_cli(Vk::NumberParameter, "..100)", false).unwrap()),
+            (Value::Null, Value::Number(100.0), false, false)
+        );
+        assert_eq!(
+            bounds(&coerce_cli(Vk::NumberParameter, "..", false).unwrap()),
+            (Value::Null, Value::Null, false, false)
+        );
+        // Dates and datetimes.
+        assert_eq!(
+            bounds(&coerce_cli(Vk::DateParameter, "2023-01-01..2023-12-31", false).unwrap()),
+            (
+                Value::Date(Date::new(2023, 1, 1)),
+                Value::Date(Date::new(2023, 12, 31)),
+                true,
+                true
+            )
+        );
+        assert_eq!(
+            bounds(
+                &coerce_cli(
+                    Vk::DateTimeParameter,
+                    "2023-01-01T00:00:00..2023-12-31T23:59:59",
+                    false
+                )
+                .unwrap()
+            ),
+            (
+                Value::DateTime(Date::new(2023, 1, 1), Time::new(0, 0, 0)),
+                Value::DateTime(Date::new(2023, 12, 31), Time::new(23, 59, 59)),
+                true,
+                true
+            )
+        );
+    }
+
+    #[test]
+    fn string_parameters_preserve_bare_dots_unless_bracketed_or_range_declared() {
+        // Plain discrete string parameter keeps literal `..`.
+        assert_eq!(
+            coerce_cli(Vk::StringParameter, "../reports/out", false).unwrap(),
+            Value::Str("../reports/out".to_string())
+        );
+        assert_eq!(
+            coerce_cli(Vk::StringParameter, "wait...", false).unwrap(),
+            Value::Str("wait...".to_string())
+        );
+        // Explicit interval brackets always parse as a string range.
+        assert_eq!(
+            bounds(&coerce_cli(Vk::StringParameter, "[A..M]", false).unwrap()),
+            (
+                Value::Str("A".to_string()),
+                Value::Str("M".to_string()),
+                true,
+                true
+            )
+        );
+        assert_eq!(
+            bounds(&coerce_cli(Vk::StringParameter, "(A..M)", false).unwrap()),
+            (
+                Value::Str("A".to_string()),
+                Value::Str("M".to_string()),
+                false,
+                false
+            )
+        );
+        // When the report parameter declares a range default, bare `A..M` parses as a range.
+        assert_eq!(
+            bounds(&coerce_cli(Vk::StringParameter, "A..M", true).unwrap()),
+            (
+                Value::Str("A".to_string()),
+                Value::Str("M".to_string()),
+                true,
+                true
+            )
+        );
+    }
+
+    #[test]
+    fn invalid_range_endpoint_errors_cleanly() {
+        assert!(coerce_cli(Vk::NumberParameter, "abc..100", false).is_err());
+        assert!(coerce_cli(Vk::DateParameter, "2023-01-01..not-a-date", false).is_err());
+    }
+
+    #[test]
+    fn build_handles_cli_range_and_multi_value_ranges_end_to_end() {
+        let log = Log::new(Level::Quiet);
+        let report = report_with_param(
+            "Order_Amt_Range",
+            ParameterField {
+                value_kind: Vk::NumberParameter,
+                allow_multiple_values: true,
+                default_values: vec![ParameterValue {
+                    value: "0".to_string(),
+                    description: None,
+                    range: Some(ParameterRange {
+                        end_value: "100".to_string(),
+                        lower_bound: RangeBoundType::BoundInclusive,
+                        upper_bound: RangeBoundType::BoundInclusive,
+                    }),
+                }],
+                ..ParameterField::default()
+            },
+        );
+        let raw = vec![
+            ("Order_Amt_Range".to_string(), "5..150".to_string()),
+            ("Order_Amt_Range".to_string(), "(10000..".to_string()),
+        ];
+        let (params, resolved) = build(&report, &raw, &log).unwrap();
+        assert_eq!(resolved.len(), 1);
+        let param = params.get("order_amt_range").unwrap().clone();
+        let Value::Array(ranges) = &param else {
+            panic!("expected Array of ranges, got {param:?}");
+        };
+        assert_eq!(ranges.len(), 2);
+
+        // Verify formula evaluation with `{Field} in {?Param}` against the CLI-supplied ranges.
+        let selects = |amount: f64| {
+            let ctx = MapContext::default()
+                .with_field(RefKind::Field, "orders.order amount", Value::Number(amount))
+                .with_field(RefKind::Parameter, "order_amt_range", param.clone());
+            let (ast, diags) = parse(
+                "{orders.order amount} in {?order_amt_range}",
+                Syntax::Crystal,
+            );
+            assert!(diags.is_empty(), "parse diagnostics: {diags:?}");
+            eval(&ast, &ctx)
+        };
+        assert_eq!(selects(5.0), Ok(Value::Bool(true)));
+        assert_eq!(selects(150.0), Ok(Value::Bool(true)));
+        assert_eq!(selects(500.0), Ok(Value::Bool(false)));
+        assert_eq!(selects(10_000.0), Ok(Value::Bool(false)));
+        assert_eq!(selects(12_500.0), Ok(Value::Bool(true)));
     }
 }

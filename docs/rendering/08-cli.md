@@ -57,6 +57,18 @@ parameter's declared type. Repeat the same name to build a multi-value parameter
 rpt-render report.rpt -p AsOfDate=2026-01-31 -p Region=West -p Region=East -o out.pdf
 ```
 
+Range parameters accept `..` interval syntax — inclusive by default, with optional `(` / `)` for exclusive bounds and an
+empty end for open-ended ranges:
+
+```sh
+# Inclusive range, half-open exclusive lower bound, and open-ended upper bound
+rpt-render report.rpt -p OrderAmount=5..150 -p DateRange=2026-01-01..2026-03-31 -o out.pdf
+rpt-render report.rpt -p OrderAmount='(10000..' -p Score='[0..100)' -o out.pdf
+```
+
+For string parameters without a stored range default, bare `..` stays a literal string; wrap the range in brackets
+(`-p Code='[A..M]'`) to supply a string range.
+
 ## Selection
 
 `--selection <formula>` narrows the records a report shows with a Crystal-syntax record-selection formula — the
