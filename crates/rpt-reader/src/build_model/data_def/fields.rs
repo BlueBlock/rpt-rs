@@ -176,13 +176,27 @@ pub(super) struct Formulas {
     pub custom_functions: Vec<crate::model::CustomFunction>,
 }
 
-/// Whether a formula body is a Crystal *custom function* declaration (opens with the reserved
-/// `Function` keyword then `(`). The keyword can only begin a custom-function declaration — a report
-/// formula body never starts with it — so the body-shape check is exact.
-fn is_custom_function_body(body: &str) -> bool {
-    body.trim_start()
-        .strip_prefix("Function")
-        .is_some_and(|rest| rest.trim_start().starts_with('('))
+/// Whether a formula body is a Crystal/Basic *custom function* declaration (opens with the reserved
+/// `Function` keyword then `(`, ignoring leading whitespace and line comments). The keyword can only
+/// begin a custom-function declaration — a report formula body never starts with it — so the
+/// body-shape check is exact.
+fn is_custom_function_body(mut body: &str) -> bool {
+    loop {
+        body = body.trim_start();
+        if let Some(rest) = body.strip_prefix("//").or_else(|| body.strip_prefix('\'')) {
+            body = match rest.find('\n') {
+                Some(nl) => &rest[nl + 1..],
+                None => "",
+            };
+        } else {
+            break;
+        }
+    }
+    let bytes = body.as_bytes();
+    if bytes.len() < 8 || !body[..8].eq_ignore_ascii_case("function") {
+        return false;
+    }
+    body[8..].trim_start().starts_with('(')
 }
 
 /// Crystal's reserved section/object conditional-formula names — these are *not* user formula

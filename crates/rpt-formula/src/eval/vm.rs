@@ -610,6 +610,21 @@ pub fn run_with(
     run_with_loop_limit(chunk, ctx, nulls, LOOP_LIMIT)
 }
 
+/// [`run_with`] with pre-bound `Local` variables (lowercased keys) — used to invoke report custom
+/// functions (`Function (args) ...`) with their formal parameters bound before entering the body.
+///
+/// # Errors
+///
+/// As [`run`].
+pub fn run_with_locals(
+    chunk: &Chunk,
+    ctx: &dyn EvalContext,
+    nulls: super::NullTreatment,
+    locals: HashMap<String, Value>,
+) -> Result<Value, EvalError> {
+    run_loop(chunk, ctx, nulls, LOOP_LIMIT, locals).map_err(EvalError::from)
+}
+
 /// [`run`] that, on failure, reports the source [`Span`] of the failing op's originating node — for
 /// an LSP/playground that wants to underline the offending sub-expression. The value and underlying
 /// [`EvalError`] are identical to [`run`].
@@ -618,7 +633,13 @@ pub fn run_with(
 ///
 /// As [`run`], wrapped in a [`SpannedEvalError`] carrying the failing op's span.
 pub fn run_spanned(chunk: &Chunk, ctx: &dyn EvalContext) -> Result<Value, SpannedEvalError> {
-    run_loop(chunk, ctx, super::NullTreatment::Exception, LOOP_LIMIT)
+    run_loop(
+        chunk,
+        ctx,
+        super::NullTreatment::Exception,
+        LOOP_LIMIT,
+        HashMap::new(),
+    )
 }
 
 /// [`run`] with an explicit per-loop iteration cap (so tests can trip the guard cheaply) and
@@ -630,7 +651,7 @@ pub(crate) fn run_with_loop_limit(
     nulls: super::NullTreatment,
     loop_limit: usize,
 ) -> Result<Value, EvalError> {
-    run_loop(chunk, ctx, nulls, loop_limit).map_err(EvalError::from)
+    run_loop(chunk, ctx, nulls, loop_limit, HashMap::new()).map_err(EvalError::from)
 }
 
 /// The VM's mutable state for one [`Chunk`] run: the value stack, the null-guard stack, the live
@@ -649,12 +670,13 @@ fn run_loop(
     ctx: &dyn EvalContext,
     nulls: super::NullTreatment,
     loop_limit: usize,
+    vars: HashMap<String, Value>,
 ) -> Result<Value, SpannedEvalError> {
     let mut st = VmState {
         stack: Vec::new(),
         guards: Vec::new(),
         loops: Vec::new(),
-        vars: HashMap::new(),
+        vars,
     };
     let mut ip = 0;
     let span_at = |ip: usize| chunk.spans.get(ip).copied().unwrap_or_default();

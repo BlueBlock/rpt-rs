@@ -46,6 +46,7 @@
 //! ```
 
 pub mod ast;
+pub mod custom_fn;
 pub mod eval;
 pub mod lexer;
 pub mod parser;
@@ -55,6 +56,7 @@ pub mod types;
 pub mod validate;
 
 pub use ast::{Node, NodeKind, VarScope};
+pub use custom_fn::{parse_custom_function, CustomFunctionDef, CustomFunctionParam};
 #[cfg(any(test, feature = "differential"))]
 pub use eval::Evaluator;
 pub use eval::{

@@ -963,11 +963,13 @@ impl Formatter<'_> {
             Some(dt) => compile_formulas_at(&sub_report.data_definition, dt),
             None => compile_formulas(&sub_report.data_definition),
         };
-        // ... and the parent's number separators, so a subreport's `CStr({x})` prints like the parent's.
+        // ... and the parent's number separators and report-level custom functions, so a
+        // subreport's `CStr({x})` and custom-function calls match the parent's.
         let formulas = match self.formulas.separators() {
             Some(sep) => formulas.with_separators(sep),
             None => formulas,
-        };
+        }
+        .with_inherited_custom_functions(self.formulas);
         // A subreport gets its own Global variable store (its running totals / global counters reset
         // per subreport, matching the engine) but **shares the parent's `Shared` scope** — a `Shared`
         // variable set in the main report is visible in the subreport and vice-versa.

@@ -6,7 +6,10 @@ mod group;
 mod select;
 mod sort;
 
-use crate::context::{CompiledFormula, DataContext, DateTimeSpecials, FormulaRegistry, Parameters};
+use crate::context::{
+    CompiledCustomFunction, CompiledCustomParam, CompiledFormula, DataContext, DateTimeSpecials,
+    FormulaRegistry, Parameters,
+};
 use crate::diagnostics::{DiagnosticKind, DiagnosticSink, EvalDiagnostic};
 use crate::source::{Row, RowSource};
 use crate::Dataset;
@@ -380,6 +383,37 @@ pub fn compile_formulas_reporting(
                 CompiledFormula {
                     chunk: vm::compile(&ast),
                     null_treatment: null_treatment(ff.null_treatment),
+                },
+            );
+        }
+    }
+    for cf in &data_def.custom_functions {
+        let syntax = match cf.syntax {
+            rpt_model::FormulaSyntax::Basic => Syntax::Basic,
+            _ => Syntax::Crystal,
+        };
+        let (parsed, diagnostics) = rpt_formula::parse_custom_function(&cf.name, &cf.text, syntax);
+        crate::diagnostics::report_parse_diagnostics(
+            sink,
+            &format!("custom function \"{}\"", cf.name),
+            &cf.text,
+            &diagnostics,
+        );
+        if let Some(def) = parsed {
+            let params = def
+                .params
+                .into_iter()
+                .map(|p| CompiledCustomParam {
+                    name: p.name,
+                    optional: p.optional,
+                    default: p.default.as_ref().map(vm::compile),
+                })
+                .collect();
+            reg.insert_custom_function(
+                cf.name.to_lowercase(),
+                CompiledCustomFunction {
+                    params,
+                    chunk: vm::compile(&def.body),
                 },
             );
         }

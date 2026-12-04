@@ -9,12 +9,38 @@ use crate::diagnostics::{DiagnosticKind, DiagnosticSink, EvalDiagnostic};
 use crate::running_total::RunningTotals;
 use crate::source::Row;
 use rpt_formula::eval::vm::{self, Chunk};
-use rpt_formula::eval::{Date, EvalContext, NullTreatment, NumberSeparators, Time, Value};
+use rpt_formula::eval::{
+    Date, EvalContext, EvalError, NullTreatment, NumberSeparators, Time, Value,
+};
 use rpt_formula::token::{split_reference, strip_braces};
 use rpt_formula::{RefKind, VarScope};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+
+/// Maximum nested custom-function call depth (guards against unbounded self-/mutual-recursion).
+const MAX_CUSTOM_FN_DEPTH: usize = 32;
+
+/// One compiled parameter of a report-level custom function.
+#[derive(Debug, Clone)]
+pub struct CompiledCustomParam {
+    /// Parameter identifier (lowercased).
+    pub name: String,
+    /// Whether the parameter may be omitted at the call site.
+    pub optional: bool,
+    /// Compiled default expression evaluated when the argument is omitted, if any.
+    pub default: Option<Chunk>,
+}
+
+/// A compiled report-level custom function (`Function (args) ...`), callable via
+/// [`EvalContext::call_function`].
+#[derive(Debug, Clone)]
+pub struct CompiledCustomFunction {
+    /// Formal parameters in declaration order.
+    pub params: Vec<CompiledCustomParam>,
+    /// Compiled body bytecode.
+    pub chunk: Chunk,
+}
 
 /// A compiled formula (parsed **and** compiled to bytecode once) plus how it treats a null field
 /// operand. Run on the [`vm`] per record via [`vm::run_with`], threading [`null_treatment`] so a
@@ -71,6 +97,8 @@ impl DateTimeSpecials {
 #[derive(Debug, Clone, Default)]
 pub struct FormulaRegistry {
     formulas: HashMap<String, CompiledFormula>,
+    /// Report-level custom functions (`CustomFunctions`), keyed by lowercase name.
+    custom_functions: HashMap<String, CompiledCustomFunction>,
     /// Field name (full and short, lowercased) → the type-default [`Value`] to substitute for a null
     /// field under `DefaultValue` null-treatment.
     field_defaults: HashMap<String, Value>,
@@ -112,6 +140,28 @@ impl FormulaRegistry {
     /// Whether no formulas are registered.
     pub fn is_empty(&self) -> bool {
         self.formulas.is_empty()
+    }
+
+    /// Insert a compiled custom function under its lowercase `name`.
+    pub fn insert_custom_function(&mut self, name: String, func: CompiledCustomFunction) {
+        self.custom_functions.insert(name, func);
+    }
+
+    /// The compiled custom function for `name` (lowercase), if registered.
+    pub fn get_custom_function(&self, name: &str) -> Option<&CompiledCustomFunction> {
+        self.custom_functions.get(name)
+    }
+
+    /// Copy any custom functions from `parent` that are not already defined in this registry
+    /// (chainable). Used when formatting a subreport so report-level custom functions defined on the
+    /// main report remain callable inside subreport formulas.
+    pub fn with_inherited_custom_functions(mut self, parent: &FormulaRegistry) -> FormulaRegistry {
+        for (name, func) in &parent.custom_functions {
+            self.custom_functions
+                .entry(name.clone())
+                .or_insert_with(|| func.clone());
+        }
+        self
     }
 
     /// Register a field's type-default value under both its full and short (post-last-`.`) names.
@@ -318,6 +368,8 @@ pub struct DataContext<'a> {
     /// its name into this buffer and probes the caches with a borrowed key, so a cache **hit** on the
     /// record-eval hot path allocates nothing; only a miss clones an owned key for the caches.
     scratch: RefCell<String>,
+    /// Active nested custom-function call depth (guards against infinite recursion).
+    call_depth: Cell<usize>,
 }
 
 impl<'a> DataContext<'a> {
@@ -338,6 +390,7 @@ impl<'a> DataContext<'a> {
             summaries: None,
             group_names: None,
             scratch: RefCell::new(String::new()),
+            call_depth: Cell::new(0),
         }
     }
 
@@ -533,5 +586,136 @@ impl EvalContext for DataContext<'_> {
         // Same contract as `resolve_summary`: an attached scope always answers, and its absence is
         // what tells the evaluator the reference is unresolvable here.
         self.group_names.map(|g| g.group_name(field))
+    }
+
+    fn call_function(&self, name: &str, args: &[Value]) -> Option<Result<Value, EvalError>> {
+        let cf = self.formulas.get_custom_function(name)?;
+        let depth = self.call_depth.get();
+        if depth >= MAX_CUSTOM_FN_DEPTH {
+            return Some(Err(EvalError::BadArg(format!(
+                "custom function `{name}` exceeded max recursion depth ({MAX_CUSTOM_FN_DEPTH})"
+            ))));
+        }
+        let max_args = cf.params.len();
+        let min_args = cf.params.iter().take_while(|p| !p.optional).count();
+        if args.len() < min_args || args.len() > max_args {
+            let expected = if min_args == max_args {
+                format!("{min_args}")
+            } else {
+                format!("{min_args}..={max_args}")
+            };
+            return Some(Err(EvalError::Arity {
+                name: name.to_string(),
+                expected,
+                got: args.len(),
+            }));
+        }
+        let mut locals = HashMap::with_capacity(cf.params.len());
+        self.call_depth.set(depth + 1);
+        let result = (|| {
+            for (i, param) in cf.params.iter().enumerate() {
+                let val = if let Some(arg) = args.get(i) {
+                    arg.clone()
+                } else if let Some(default_chunk) = &param.default {
+                    vm::run_with(default_chunk, self, NullTreatment::Exception)?
+                } else {
+                    Value::Null
+                };
+                locals.insert(param.name.clone(), val);
+            }
+            vm::run_with_locals(&cf.chunk, self, NullTreatment::Exception, locals)
+        })();
+        self.call_depth.set(depth);
+        Some(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn custom_functions_execute_crystal_basic_optional_and_nested() {
+        use rpt_model::{
+            CustomFunction, DataDefinition, FieldDef, FieldKindData, Formula, FormulaField,
+            FormulaSyntax,
+        };
+
+        let dd = DataDefinition {
+            custom_functions: vec![
+                CustomFunction {
+                    name: "DoubleIt".into(),
+                    syntax: FormulaSyntax::Crystal,
+                    text: "Function (NumberVar n) n * 2".into(),
+                },
+                CustomFunction {
+                    name: "ScaledAdd".into(),
+                    syntax: FormulaSyntax::Crystal,
+                    text: "Function (NumberVar a, Optional NumberVar b := 5) DoubleIt(a) + b"
+                        .into(),
+                },
+                CustomFunction {
+                    name: "BasicTag".into(),
+                    syntax: FormulaSyntax::Basic,
+                    text: "Function (s As String)\nBasicTag = \"[\" & s & \"]\"\nEnd Function"
+                        .into(),
+                },
+                CustomFunction {
+                    name: "LoopSelf".into(),
+                    syntax: FormulaSyntax::Crystal,
+                    text: "Function (NumberVar n) LoopSelf(n + 1)".into(),
+                },
+            ],
+            field_definitions: vec![
+                FieldDef {
+                    name: "UsingDefault".into(),
+                    kind: FieldKindData::Formula(FormulaField {
+                        text: Formula("ScaledAdd({t.x})".into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+                FieldDef {
+                    name: "UsingArg".into(),
+                    kind: FieldKindData::Formula(FormulaField {
+                        text: Formula("ScaledAdd({t.x}, 10)".into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+                FieldDef {
+                    name: "UsingBasic".into(),
+                    kind: FieldKindData::Formula(FormulaField {
+                        text: Formula("BasicTag({t.name})".into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+
+        let reg = crate::compile_formulas(&dd);
+        let mut row = Row::default();
+        row.insert("t.x", Value::Number(7.0));
+        row.insert("t.name", Value::Str("ok".into()));
+        let ctx = DataContext::new(&row, &reg);
+
+        assert_eq!(
+            ctx.resolve(RefKind::Formula, "UsingDefault"),
+            Some(Value::Number(19.0))
+        );
+        assert_eq!(
+            ctx.resolve(RefKind::Formula, "UsingArg"),
+            Some(Value::Number(24.0))
+        );
+        assert_eq!(
+            ctx.resolve(RefKind::Formula, "UsingBasic"),
+            Some(Value::Str("[ok]".into()))
+        );
+
+        let (ast, diags) = rpt_formula::parse("LoopSelf(1)", rpt_formula::Syntax::Crystal);
+        assert!(diags.is_empty());
+        assert!(rpt_formula::eval::eval(&ast, &ctx).is_err());
     }
 }
