@@ -20,6 +20,7 @@ members = [
     "crates/rpt-db-postgres",
     "crates/rpt-db-sqlite",
     "crates/rpt-db-mssql",
+    "crates/rpt-db-odbc",
     "crates/rpt-render-util",
     "crates/rpt-test-support",
     "apps/meridian-seed",
@@ -124,6 +125,8 @@ tiberius = { version = "0.13", default-features = false, features = ["rustls", "
 # tiberius is async; the driver blocks on a private current-thread runtime so the RowSource API stays sync.
 tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
 tokio-util = { version = "0.7", default-features = false, features = ["compat"] }
+# Native Windows ODBC driver manager binding (links built-in odbc32.lib on Windows; prompt/winit disabled).
+odbc-api = { version = "30", default-features = false, features = ["odbc_version_3_80"] }
 sea-query = { version = "0.32", default-features = false }
 similar = "3"
 

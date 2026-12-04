@@ -1,0 +1,29 @@
+[package]
+name = "rpt-db-odbc"
+description = "Windows native ODBC RowSource for the rpt-data pipeline — connects to Windows System/User DSNs, SQL Server (Windows Auth), Access (.mdb/.accdb), Oracle, and any ODBC 3.8 driver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rpt-model = { workspace = true, features = ["serde"] }
+rpt-data = { workspace = true }
+rpt-query = { workspace = true }
+thiserror = { workspace = true }
+
+# Windows ships `odbc32.lib` in every SDK; keeping `odbc-api` target-gated lets the workspace build
+# and pass `--all-features` on Linux/macOS CI runners without requiring system unixODBC headers.
+[target.'cfg(windows)'.dependencies]
+odbc-api = { workspace = true }
+
+[dev-dependencies]
+rpt-formula = { workspace = true }
+
+[lints]
+workspace = true

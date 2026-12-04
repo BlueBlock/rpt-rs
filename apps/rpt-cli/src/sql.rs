@@ -280,6 +280,7 @@ fn dialect_name(d: Dialect) -> &'static str {
         Dialect::Sqlite => "sqlite",
         Dialect::Mysql => "mysql",
         Dialect::MsSql => "mssql",
+        Dialect::Odbc => "odbc",
     }
 }
 
@@ -291,8 +292,9 @@ pub(crate) fn parse_dialect(name: Option<&str>) -> Result<Dialect, CliError> {
         Some("sqlite") => Ok(Dialect::Sqlite),
         Some("mysql") | Some("mariadb") => Ok(Dialect::Mysql),
         Some("mssql") | Some("sqlserver") | Some("tsql") => Ok(Dialect::MsSql),
+        Some("odbc") | Some("ansi") => Ok(Dialect::Odbc),
         Some(other) => Err(CliError::usage(format!(
-            "unknown --dialect '{other}' (expected postgres, sqlite, mysql, or mssql)"
+            "unknown --dialect '{other}' (expected postgres, sqlite, mysql, mssql, or odbc)"
         ))),
     }
 }

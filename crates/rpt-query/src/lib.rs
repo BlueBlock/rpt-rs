@@ -15,12 +15,11 @@
 //! a structured sea-query source, so a report containing one is rendered by the hand-rolled string
 //! path instead; fully-structured reports use sea-query.
 //!
-//! Scope: `INNER`/`LEFT`/`RIGHT` joins over the link graph, multi-field link conditions, self-joins
-//! (each table is aliased), command tables (`FROM (<sql>) AS alias`), and — via
-//! [`build_query_full`] — pushing the translatable subset of the record-selection formula
+//! Scope: `INNER`/`LEFT`/`RIGHT`/`FULL OUTER` joins over the link graph, multi-field link
+//! conditions, self-joins (each table is aliased), command tables (`FROM (<sql>) AS alias`), and —
+//! via [`build_query_full`] — pushing the translatable subset of the record-selection formula
 //! into `WHERE`. A link's outer-ness and its comparison operator are stored separately, so any
-//! combination renders (a left outer `>=` join is expressible); a full outer join has no
-//! sea-query/keyword counterpart here and degrades to an inner join.
+//! combination renders (a left outer `>=` join is expressible).
 
 mod selection;
 mod used_fields;
@@ -152,6 +151,11 @@ pub enum Dialect {
     /// ([`Dialect::cast_value`]) so a number, date, time or flag arrives as the text `rpt-data` parses.
     /// Always built by the hand-rolled path (`sea-query` has no SQL Server backend).
     MsSql,
+    /// Portable ANSI / ODBC SQL: `"…"` quoting, raw uncast column projection (so the ODBC driver
+    /// converts non-binary columns to text on fetch without vendor-specific `CAST` syntax), ODBC
+    /// escape-sequence date/time literals (`{d '…'}`, `{ts '…'}`, `{t '…'}`), and `1 = 1` for
+    /// always-true join predicates. Always built by the hand-rolled path.
+    Odbc,
 }
 
 impl Dialect {
@@ -164,6 +168,7 @@ impl Dialect {
             Dialect::Sqlite => format!("CAST({expr} AS TEXT)"),
             Dialect::Mysql => format!("CAST({expr} AS CHAR)"),
             Dialect::MsSql => format!("CAST({expr} AS NVARCHAR(MAX))"),
+            Dialect::Odbc => expr.to_string(),
         }
     }
 
@@ -204,7 +209,7 @@ impl Dialect {
     /// the keyword, `1 = 1` where it does not (SQL Server).
     fn always_true(self) -> &'static str {
         match self {
-            Dialect::MsSql => "1 = 1",
+            Dialect::MsSql | Dialect::Odbc => "1 = 1",
             _ => "TRUE",
         }
     }
@@ -240,8 +245,9 @@ fn cast_expr(dialect: Dialect, alias: &str, field: &str) -> SimpleExpr {
         Dialect::Postgres => Expr::cust_with_expr("$1::text", colref),
         Dialect::Sqlite => colref.cast_as(Alias::new("TEXT")),
         Dialect::Mysql => colref.cast_as(Alias::new("CHAR")),
-        // Not reached: SQL Server is always built by hand (see `build_query_full`).
+        // Not reached: SQL Server and ODBC are always built by hand (see `build_query_full`).
         Dialect::MsSql => colref.cast_as(Alias::new("NVARCHAR(MAX)")),
+        Dialect::Odbc => colref.into(),
     }
 }
 
@@ -254,8 +260,9 @@ fn cast_raw_expr(dialect: Dialect, raw: &str) -> SimpleExpr {
         Dialect::Postgres => Expr::cust_with_expr("$1::text", inner),
         Dialect::Sqlite => inner.cast_as(Alias::new("TEXT")),
         Dialect::Mysql => inner.cast_as(Alias::new("CHAR")),
-        // Not reached: SQL Server is always built by hand (see `build_query_full`).
+        // Not reached: SQL Server and ODBC are always built by hand (see `build_query_full`).
         Dialect::MsSql => inner.cast_as(Alias::new("NVARCHAR(MAX)")),
+        Dialect::Odbc => inner,
     }
 }
 
@@ -347,21 +354,22 @@ pub fn build_query_full(
     // the query returns more rows than the report shows. Carried on the result so a caller can say so
     // without the user having to re-run under `-v`.
     let mut not_pushed: Vec<String> = Vec::new();
-    let where_sql: Option<String> = if matches!(dialect, Dialect::Postgres | Dialect::MsSql) {
-        selection.and_then(|formula| {
-            let pushed = push_down_selection_for(formula, &columns, params, dialect);
-            not_pushed = pushed.not_pushed.clone();
-            pushed.where_sql
-        })
-    } else {
-        // Only the Postgres and SQL Server paths translate predicates, so on any other dialect the whole
-        // selection is applied locally.
-        not_pushed = selection
-            .filter(|f| !f.trim().is_empty())
-            .map(|f| vec![f.to_string()])
-            .unwrap_or_default();
-        None
-    };
+    let where_sql: Option<String> =
+        if matches!(dialect, Dialect::Postgres | Dialect::MsSql | Dialect::Odbc) {
+            selection.and_then(|formula| {
+                let pushed = push_down_selection_for(formula, &columns, params, dialect);
+                not_pushed = pushed.not_pushed.clone();
+                pushed.where_sql
+            })
+        } else {
+            // Only the Postgres, SQL Server, and ODBC paths translate predicates, so on any other
+            // dialect the whole selection is applied locally.
+            not_pushed = selection
+                .filter(|f| !f.trim().is_empty())
+                .map(|f| vec![f.to_string()])
+                .unwrap_or_default();
+            None
+        };
 
     // Dual-path rendering. A report table's `command_text` is the report author's raw
     // SQL command; it is passed to the database verbatim as `(<command_text>) AS "alias"` and must
@@ -374,9 +382,9 @@ pub fn build_query_full(
         .iter()
         .any(|ti| is_command_table(&database.tables[*ti]));
 
-    // SQL Server is always built by hand: `sea-query` has no backend for it, and its text conversions are
-    // typed per column.
-    let sql = if has_command || dialect == Dialect::MsSql {
+    // SQL Server and ODBC are always built by hand: `sea-query` has no SQL Server or uncast ODBC
+    // backend, and SQL Server's text conversions are typed per column.
+    let sql = if has_command || matches!(dialect, Dialect::MsSql | Dialect::Odbc) {
         build_sql_raw(database, &order, &columns, dialect, where_sql.as_deref())
     } else {
         build_sql_seaquery(database, &order, &columns, dialect, where_sql.as_deref())
@@ -484,19 +492,20 @@ fn build_sql_seaquery(
         Dialect::Postgres => q.to_string(PostgresQueryBuilder),
         Dialect::Sqlite => q.to_string(SqliteQueryBuilder),
         Dialect::Mysql => q.to_string(MysqlQueryBuilder),
-        // Not reached: SQL Server is always built by hand (see `build_query_full`).
-        Dialect::MsSql => q.to_string(PostgresQueryBuilder),
+        // Not reached: SQL Server and ODBC are always built by hand (see `build_query_full`).
+        Dialect::MsSql | Dialect::Odbc => q.to_string(PostgresQueryBuilder),
     }
 }
 
-/// Neutral join kind — the LEFT/RIGHT/INNER choice, decoupled from any SQL representation. Both the
-/// structured (sea-query) and hand-rolled string paths derive their own keyword/type from this one
-/// resolution ([`resolve_join_kind`]) so the two can't drift.
+/// Neutral join kind — the INNER/LEFT/RIGHT/FULL choice, decoupled from any SQL representation.
+/// Both the structured (sea-query) and hand-rolled string paths derive their own keyword/type from
+/// this one resolution ([`resolve_join_kind`]) so the two can't drift.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum JoinKind {
     Inner,
     Left,
     Right,
+    Full,
 }
 
 /// Neutral link comparison operator for the ON condition, shared by both render paths (mapped from
@@ -513,11 +522,12 @@ enum LinkOp {
 
 /// Resolve a link's stored join kind + placement reversal to the neutral [`JoinKind`]. `reversed`
 /// (the link's *source* is the newly-reached table) flips `LEFT`↔`RIGHT` so the intended table stays
-/// the preserved side of an outer join. A full outer join has no `JoinKind` and degrades to `Inner`.
+/// the preserved side of an outer join; `FULL OUTER` is symmetric and unaffected by reversal.
 fn resolve_join_kind(join_kind: &TableJoinKind, reversed: bool) -> JoinKind {
     match (join_kind, reversed) {
         (TableJoinKind::LeftOuter, false) | (TableJoinKind::RightOuter, true) => JoinKind::Left,
         (TableJoinKind::RightOuter, false) | (TableJoinKind::LeftOuter, true) => JoinKind::Right,
+        (TableJoinKind::FullOuter, _) => JoinKind::Full,
         _ => JoinKind::Inner,
     }
 }
@@ -536,13 +546,14 @@ fn resolve_link_op(operator: &TableLinkOperator) -> LinkOp {
 }
 
 /// The sea-query `JoinType` + ON `Condition` for `link`. Mirrors [`join_clause`]: both derive the
-/// LEFT/RIGHT/INNER choice and the comparison operator from the shared [`resolve_join_kind`] /
+/// INNER/LEFT/RIGHT/FULL choice and the comparison operator from the shared [`resolve_join_kind`] /
 /// [`resolve_link_op`]. No field pairs → `ON TRUE` (an empty `Condition::all()`).
 fn join_spec(link: &rpt_model::TableLink, reversed: bool) -> (JoinType, Condition) {
     let kind = match resolve_join_kind(&link.join_kind, reversed) {
         JoinKind::Inner => JoinType::Join,
         JoinKind::Left => JoinType::LeftJoin,
         JoinKind::Right => JoinType::RightJoin,
+        JoinKind::Full => JoinType::FullOuterJoin,
     };
     (kind, add_link_conditions(Condition::all(), link))
 }
@@ -817,6 +828,7 @@ fn join_clause(
         JoinKind::Inner => "JOIN",
         JoinKind::Left => "LEFT JOIN",
         JoinKind::Right => "RIGHT JOIN",
+        JoinKind::Full => "FULL OUTER JOIN",
     };
     // The ON condition references each side by its fixed alias.field, independent of placement order.
     let conds: Vec<String> = std::iter::once(link)
@@ -1577,5 +1589,66 @@ mod tests {
         );
         assert!(sql.starts_with("LEFT JOIN"), "{sql}");
         assert!(sql.contains(r#""a"."k" >= "b"."k""#), "{sql}");
+    }
+
+    #[test]
+    fn full_outer_join_renders_in_structured_and_raw_paths() {
+        assert_eq!(
+            resolve_join_kind(&TableJoinKind::FullOuter, false),
+            JoinKind::Full
+        );
+        assert_eq!(
+            resolve_join_kind(&TableJoinKind::FullOuter, true),
+            JoinKind::Full
+        );
+
+        let db = Database {
+            tables: vec![
+                table("a", &[("k", FieldValueType::Int32s)]),
+                table("b", &[("k", FieldValueType::Int32s)]),
+            ],
+            links: vec![link_with_op(
+                TableJoinKind::FullOuter,
+                TableLinkOperator::Equal,
+                "a",
+                "b",
+                &["k"],
+                &["k"],
+            )],
+        };
+        let pg = build_query_in(&db, Dialect::Postgres).unwrap().sql;
+        assert!(pg.contains("FULL OUTER JOIN"), "postgres: {pg}");
+        let odbc = build_query_in(&db, Dialect::Odbc).unwrap().sql;
+        assert!(odbc.contains("FULL OUTER JOIN"), "odbc: {odbc}");
+        assert_eq!(
+            odbc,
+            r#"SELECT "a"."k", "b"."k" FROM "a" AS "a" FULL OUTER JOIN "b" AS "b" ON "a"."k" = "b"."k""#
+        );
+    }
+
+    #[test]
+    fn odbc_dialect_pushes_down_selection_with_odbc_escapes() {
+        let db = Database {
+            tables: vec![table(
+                "orders",
+                &[
+                    ("id", FieldValueType::Int32s),
+                    ("ordered_on", FieldValueType::Date),
+                    ("paid", FieldValueType::Boolean),
+                ],
+            )],
+            links: vec![],
+        };
+        let q = build_query_full(
+            &db,
+            &[],
+            Some("{orders.ordered_on} >= #2024-01-15# and {orders.paid} = true"),
+            &[],
+            Dialect::Odbc,
+        )
+        .unwrap();
+        assert!(q.not_pushed.is_empty(), "{:?}", q.not_pushed);
+        assert!(q.sql.contains("{d '2024-01-15'}"), "{}", q.sql);
+        assert!(q.sql.contains(r#""orders"."paid" = 1"#), "{}", q.sql);
     }
 }
