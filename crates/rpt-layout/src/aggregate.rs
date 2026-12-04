@@ -171,6 +171,46 @@ pub(crate) fn crosstab_pivot_formatted(
         .collect();
     let grand_total = fmt(&grand_acc);
 
+    // Raw primary-measure numeric value for conditional formatting (`CurrentFieldValue`).
+    let primary_val = move |accs: &[rpt_data::SummaryAccumulator]| -> Value {
+        let Some((a, meas)) = accs.first().zip(measures.first()) else {
+            return Value::Null;
+        };
+        Value::Number(
+            a.value(meas.operation)
+                .and_then(|v| v.as_number())
+                .unwrap_or(0.0),
+        )
+    };
+    let cell_values = row_keys
+        .iter()
+        .map(|(rk, _)| {
+            col_keys
+                .iter()
+                .map(|(ck, _)| primary_val(cells.get(&(rk.clone(), ck.clone())).unwrap_or(&empty)))
+                .collect()
+        })
+        .collect();
+    let row_total_values = row_keys
+        .iter()
+        .map(|(rk, _)| {
+            row_acc
+                .get(rk)
+                .map(|a| primary_val(a))
+                .unwrap_or(Value::Null)
+        })
+        .collect();
+    let col_total_values = col_keys
+        .iter()
+        .map(|(ck, _)| {
+            col_acc
+                .get(ck)
+                .map(|a| primary_val(a))
+                .unwrap_or(Value::Null)
+        })
+        .collect();
+    let grand_total_value = primary_val(&grand_acc);
+
     crosstab::Grid {
         corner: String::new(),
         col_headers: col_keys.iter().map(|(_, v)| col_label(v)).collect(),
@@ -179,6 +219,14 @@ pub(crate) fn crosstab_pivot_formatted(
         row_totals,
         col_totals,
         grand_total,
+        row_field: row_dim.field_ref.clone(),
+        col_field: col_dim.field_ref.clone(),
+        row_key_values: row_keys.into_iter().map(|(_, v)| v).collect(),
+        col_key_values: col_keys.into_iter().map(|(_, v)| v).collect(),
+        cell_values,
+        row_total_values,
+        col_total_values,
+        grand_total_value,
     }
 }
 

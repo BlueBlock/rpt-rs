@@ -388,3 +388,161 @@ fn crosstab_template_sizes_cells_and_paginates_horizontally_and_vertically() {
         "overlong 1-line label should clip to cell width, got {clipped:?}"
     );
 }
+
+#[test]
+fn crosstab_cell_conditionals_evaluate_current_field_and_grid_values() {
+    use rpt_model::{Color, CrossTabDimension, CrossTabGridOptions, CrossTabObject};
+    use rpt_pages::{DrawOp, Fill};
+
+    let ct_obj = ReportObject {
+        name: "CTCond".into(),
+        bounds: Rect {
+            left: Twips(0),
+            top: Twips(0),
+            width: Twips(3600),
+            height: Twips(1200),
+        },
+        kind: ReportObjectKind::CrossTab(CrossTabObject {
+            rows: vec![CrossTabDimension {
+                field_ref: "t.region".into(),
+                ..Default::default()
+            }],
+            columns: vec![CrossTabDimension {
+                field_ref: "t.quarter".into(),
+                ..Default::default()
+            }],
+            options: CrossTabGridOptions {
+                show_grid: true,
+                show_cell_margins: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+
+    let make_field = |left, top, width, height, ref_kind| {
+        let mut f = FieldObject::default();
+        f.ref_kind = ref_kind;
+        ReportObject {
+            bounds: Rect {
+                left: Twips(left),
+                top: Twips(top),
+                width: Twips(width),
+                height: Twips(height),
+            },
+            kind: ReportObjectKind::Field(Box::new(f)),
+            ..Default::default()
+        }
+    };
+
+    let col_hdr = make_field(1300, 100, 1000, 200, FieldRefKind::GroupName);
+    let row_hdr = make_field(100, 500, 1000, 200, FieldRefKind::GroupName);
+    let mut data_cell = make_field(1300, 500, 1000, 200, FieldRefKind::Summary);
+    // Highlight cells >= 30 in red bold, and tint any cell in region "West" with yellow fill.
+    if let ReportObjectKind::Field(ref mut f) = data_cell.kind {
+        f.font_color.condition_formulas.push((
+            "Font_Color".into(),
+            "If CurrentFieldValue >= 30 Then crRed Else crBlack".into(),
+        ));
+        f.font_color.condition_formulas.push((
+            "Font_Style".into(),
+            "If CurrentFieldValue >= 30 Then crBold Else crRegular".into(),
+        ));
+    }
+    data_cell.border.condition_formulas.push((
+        "Back_Color".into(),
+        "If GridRowColumnValue(\"t.region\") = \"West\" And GridRowColumnValue(\"t.quarter\") = \"Q2\" Then crYellow Else crNoColor".into(),
+    ));
+    data_cell.format.condition_formulas.push((
+        "Display_String".into(),
+        "If CurrentFieldValue >= 40 Then \"TOP\" Else ToText(CurrentFieldValue, 0)".into(),
+    ));
+
+    let mut report = Report::default();
+    report.data_definition.field_definitions = vec![crosstab_measure_def()];
+    report.print_options.content_width = Twips(12000);
+    report.print_options.content_height = Twips(6000);
+    report.report_definition.areas = vec![area(
+        AreaSectionKind::ReportHeader,
+        vec![section(
+            AreaSectionKind::ReportHeader,
+            "RH",
+            1200,
+            vec![ct_obj, col_hdr, row_hdr, data_cell],
+        )],
+    )];
+
+    let saved = saved_data(
+        &[
+            ("t.region", FieldValueType::String),
+            ("t.quarter", FieldValueType::String),
+            ("t.amt", FieldValueType::Number),
+        ],
+        &[
+            &["East", "Q1", "10"],
+            &["East", "Q2", "30"],
+            &["West", "Q1", "20"],
+            &["West", "Q2", "40"],
+        ],
+    );
+    let ds = build_dataset(&SavedDataSource::new(&saved), &report.data_definition);
+    let formulas = rpt_data::compile_formulas(&report.data_definition);
+    let doc = layout(&report, &ds, &formulas);
+
+    let runs: Vec<&rpt_pages::TextRun> = doc.pages[0]
+        .ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Text(t) => Some(t),
+            _ => None,
+        })
+        .collect();
+    let red = Color {
+        a: 255,
+        r: 255,
+        g: 0,
+        b: 0,
+    };
+    let yellow = Color {
+        a: 255,
+        r: 255,
+        g: 255,
+        b: 0,
+    };
+
+    // West/Q2 = 40 -> Display_String overrides to "TOP", Font_Color=red, Font_Style=bold.
+    let top_run = runs
+        .iter()
+        .find(|r| r.text == "TOP")
+        .expect("Display_String override for >= 40 cell");
+    assert_eq!(top_run.color, red);
+    assert!(top_run.font.bold);
+
+    // East/Q2 = 30 -> "30", red + bold.
+    let thirty_run = runs
+        .iter()
+        .find(|r| r.text == "30")
+        .expect("30 cell present");
+    assert_eq!(thirty_run.color, red);
+    assert!(thirty_run.font.bold);
+
+    // East/Q1 = 10 -> "10", not red and not bold.
+    let ten_run = runs
+        .iter()
+        .find(|r| r.text == "10")
+        .expect("10 cell present");
+    assert_ne!(ten_run.color, red);
+    assert!(!ten_run.font.bold);
+
+    // West/Q2 cell has yellow conditional fill driven by GridRowColumnValue.
+    let yellow_fills = doc.pages[0]
+        .ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::Rect(r) if r.fill == Some(Fill::Solid(yellow))))
+        .count();
+    assert_eq!(
+        yellow_fills, 1,
+        "exactly West/Q2 cell should receive yellow fill"
+    );
+}

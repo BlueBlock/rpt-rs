@@ -12,7 +12,9 @@
 //! each cell). Nested multi-level axes are not implemented.
 
 use crate::place::{fill_rect, hairline_stroke};
+use rpt_data::{DataContext, FormulaRegistry, Parameters, Row};
 use rpt_format_value::{FormatSpec, Locale};
+use rpt_formula::eval::Value;
 use rpt_model::{
     Alignment, Color, CrossTabGridOptions, CrossTabObject, FieldRefKind, FieldValueType, Rect,
     ReportObject, ReportObjectKind, Section, Twips,
@@ -45,6 +47,36 @@ const CELL_PAD: i32 = 40;
 const CRYSTAL_CELL_MARGIN: i32 = 100;
 /// Cross-tab cell font size in the no-template fallback, in points.
 const CELL_FONT_PT: f32 = 8.0;
+
+/// Conditional formatting formula lists extracted from a cross-tab template cell object.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct CellConds {
+    /// Font condition formulas (`@Font_Color`, `@Font_Style`).
+    pub font: Vec<(String, String)>,
+    /// Border/background condition formulas (`@Back_Color`).
+    pub border: Vec<(String, String)>,
+    /// Object format condition formulas (`@Object_Visibility`, `@Display_String`).
+    pub format: Vec<(String, String)>,
+}
+
+impl CellConds {
+    fn from_object(obj: &ReportObject) -> Self {
+        let font = match &obj.kind {
+            ReportObjectKind::Field(f) => f.font_color.condition_formulas.clone(),
+            ReportObjectKind::Text(t) => t.font_color.condition_formulas.clone(),
+            _ => Vec::new(),
+        };
+        CellConds {
+            font,
+            border: obj.border.condition_formulas.clone(),
+            format: obj.format.condition_formulas.clone(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.font.is_empty() && self.border.is_empty() && self.format.is_empty()
+    }
+}
 
 /// Template cell geometry, grand-total placement, fonts, and per-measure number formats extracted
 /// from a cross-tab's decomposed child objects in the section.
@@ -94,6 +126,14 @@ pub(crate) struct CrossTabTemplate {
     /// Resolved per-measure display formats (from the data-cell `Summary` template fields), in
     /// vertical stack order.
     pub measure_specs: Vec<Option<FormatSpec>>,
+    /// Conditional formatting formulas on the column-header template cell.
+    pub col_header_conds: CellConds,
+    /// Conditional formatting formulas on the row-header template cell.
+    pub row_header_conds: CellConds,
+    /// Conditional formatting formulas on the primary data-cell summary template field.
+    pub data_cell_conds: CellConds,
+    /// Conditional formatting formulas on the grand-total summary template field.
+    pub total_cell_conds: CellConds,
 }
 
 /// Map a Crystal [`Alignment`] onto a header cell's [`TextAlign`] (defaulting to left, matching
@@ -300,6 +340,24 @@ impl CrossTabTemplate {
             })
             .collect();
 
+        let total_summary_obj = children.iter().copied().find(|o| {
+            matches!(
+                &o.kind,
+                ReportObjectKind::Field(f)
+                    if f.ref_kind == FieldRefKind::Summary
+                        && (gt_col_left.is_some_and(|l| (o.bounds.left.0 - l).abs() <= tol)
+                            || gt_row_top.is_some_and(|t| (o.bounds.top.0 - t).abs() <= tol))
+            )
+        });
+        let data_cell_conds = data_summaries
+            .first()
+            .map(|(o, _)| CellConds::from_object(o))
+            .unwrap_or_default();
+        let total_cell_conds = total_summary_obj
+            .map(CellConds::from_object)
+            .filter(|c| !c.is_empty())
+            .unwrap_or_else(|| data_cell_conds.clone());
+
         Some(CrossTabTemplate {
             margin,
             row_label_w,
@@ -318,6 +376,10 @@ impl CrossTabTemplate {
             col_header_fill: col_hdr.border.background_color,
             row_header_fill: row_hdr.border.background_color,
             measure_specs,
+            col_header_conds: CellConds::from_object(col_hdr),
+            row_header_conds: CellConds::from_object(row_hdr),
+            data_cell_conds,
+            total_cell_conds,
         })
     }
 }
@@ -341,23 +403,76 @@ pub(crate) struct CrossTabPlan {
     obj_name: String,
 }
 
-/// One logical cell in a [`CrossTabPlan`]: text, alignment, font, wrapping mode, and fill.
+/// One logical cell in a [`CrossTabPlan`]: text, alignment, font, color, wrapping mode, and fill.
 struct StyledCell {
     text: String,
     align: TextAlign,
     font: FontSpec,
+    color: Color,
     wrap: bool,
     fill: Option<Color>,
 }
 
+/// Apply cell-level conditional formatting (`Object_Visibility`, `Display_String`, `Font_Color`,
+/// `Font_Style`, `Back_Color`) to `cell` using a cell-scoped [`DataContext`] populated with
+/// `CurrentFieldValue` and any enclosing `GridRowColumnValue` axis values.
+#[allow(clippy::too_many_arguments)]
+fn apply_cell_conds(
+    cell: &mut StyledCell,
+    conds: &CellConds,
+    current_val: Value,
+    row_axis: Option<(&str, &Value)>,
+    col_axis: Option<(&str, &Value)>,
+    formulas: &FormulaRegistry,
+    params: &Parameters,
+) {
+    if conds.is_empty() {
+        return;
+    }
+    let empty_row = Row::default();
+    let mut ctx = DataContext::new(&empty_row, formulas)
+        .with_params(params)
+        .with_current_field_value(current_val);
+    if let Some((field, val)) = row_axis {
+        if !field.is_empty() {
+            ctx = ctx.with_grid_value(field, val.clone());
+        }
+    }
+    if let Some((field, val)) = col_axis {
+        if !field.is_empty() {
+            ctx = ctx.with_grid_value(field, val.clone());
+        }
+    }
+    use crate::resolve::{cond, cond_bool, cond_color, cond_i32, cond_string};
+    if cond_bool(&conds.format, cond::OBJECT_VISIBILITY, Some(&ctx)) == Some(true) {
+        cell.text.clear();
+    } else if let Some(override_text) = cond_string(&conds.format, cond::DISPLAY_STRING, Some(&ctx))
+    {
+        cell.text = override_text;
+    }
+    if let Some(c) = cond_color(&conds.font, cond::FONT_COLOR, Some(&ctx)) {
+        cell.color = c;
+    }
+    if let Some(style) = cond_i32(&conds.font, cond::FONT_STYLE, Some(&ctx)) {
+        cell.font.bold = matches!(style, 1 | 3);
+        cell.font.italic = matches!(style, 2 | 3);
+    }
+    if let Some(bg) = cond_color(&conds.border, cond::BACK_COLOR, Some(&ctx)) {
+        cell.fill = Some(bg);
+    }
+}
+
 impl CrossTabPlan {
     /// Build a template-sized plan from a pivoted [`Grid`] and its authored [`CrossTabTemplate`].
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn build(
         grid: &Grid,
         tpl: &CrossTabTemplate,
         opts: &CrossTabGridOptions,
         section_name: &str,
         obj_name: &str,
+        formulas: &FormulaRegistry,
+        params: &Parameters,
     ) -> Option<Self> {
         if grid.col_headers.is_empty() || grid.row_headers.is_empty() {
             return None;
@@ -395,6 +510,7 @@ impl CrossTabPlan {
             text: String::new(),
             align: TextAlign::Left,
             font: tpl.cell_font.clone(),
+            color: TEXT,
             wrap: false,
             fill: None,
         };
@@ -547,6 +663,86 @@ impl CrossTabPlan {
                     fill = opts.column_grand_total_color.or(fill);
                 }
                 cell.fill = fill;
+            }
+        }
+
+        // Apply per-cell conditional formatting (`CurrentFieldValue` / `GridRowColumnValue`).
+        for c in 0..grid.col_headers.len() {
+            let col_val = grid.col_key_values.get(c).cloned().unwrap_or(Value::Null);
+            apply_cell_conds(
+                &mut m[0][data_c0 + c],
+                &tpl.col_header_conds,
+                col_val.clone(),
+                None,
+                Some((&grid.col_field, &col_val)),
+                formulas,
+                params,
+            );
+            if has_gt_row {
+                let tv = grid.col_total_values.get(c).cloned().unwrap_or(Value::Null);
+                apply_cell_conds(
+                    &mut m[gt_row][data_c0 + c],
+                    &tpl.total_cell_conds,
+                    tv,
+                    None,
+                    Some((&grid.col_field, &col_val)),
+                    formulas,
+                    params,
+                );
+            }
+        }
+        if has_gt_row && has_gt_col {
+            apply_cell_conds(
+                &mut m[gt_row][gt_col],
+                &tpl.total_cell_conds,
+                grid.grand_total_value.clone(),
+                None,
+                None,
+                formulas,
+                params,
+            );
+        }
+        for r in 0..grid.row_headers.len() {
+            let rr = data_r0 + r;
+            let row_val = grid.row_key_values.get(r).cloned().unwrap_or(Value::Null);
+            apply_cell_conds(
+                &mut m[rr][0],
+                &tpl.row_header_conds,
+                row_val.clone(),
+                Some((&grid.row_field, &row_val)),
+                None,
+                formulas,
+                params,
+            );
+            if has_gt_col {
+                let tv = grid.row_total_values.get(r).cloned().unwrap_or(Value::Null);
+                apply_cell_conds(
+                    &mut m[rr][gt_col],
+                    &tpl.total_cell_conds,
+                    tv,
+                    Some((&grid.row_field, &row_val)),
+                    None,
+                    formulas,
+                    params,
+                );
+            }
+            for c in 0..grid.col_headers.len() {
+                let col_val = grid.col_key_values.get(c).cloned().unwrap_or(Value::Null);
+                let cell_val = grid
+                    .cell_values
+                    .get(r)
+                    .and_then(|row| row.get(c))
+                    .cloned()
+                    .unwrap_or(Value::Null);
+                apply_cell_conds(
+                    &mut m[rr][data_c0 + c],
+                    &tpl.data_cell_conds,
+                    cell_val,
+                    Some((&grid.row_field, &row_val)),
+                    Some((&grid.col_field, &col_val)),
+                    formulas,
+                    params,
+                );
             }
         }
 
@@ -804,7 +1000,7 @@ impl CrossTabPlan {
                             },
                             text: line,
                             font: cell.font.clone(),
-                            color: TEXT,
+                            color: cell.color,
                             align: cell.align,
                             rotation: 0.0,
                             metrics: None,
@@ -834,7 +1030,7 @@ impl CrossTabPlan {
                             },
                             text: (*line).to_string(),
                             font: cell.font.clone(),
-                            color: TEXT,
+                            color: cell.color,
                             align: cell.align,
                             rotation: 0.0,
                             metrics: None,
@@ -866,6 +1062,44 @@ pub(crate) struct Grid {
     pub col_totals: Vec<String>,
     /// The grand grand-total, over every row and column.
     pub grand_total: String,
+    /// Row dimension field ref (for `GridRowColumnValue`).
+    pub row_field: String,
+    /// Column dimension field ref (for `GridRowColumnValue`).
+    pub col_field: String,
+    /// Raw row header values aligned with [`row_headers`](Self::row_headers).
+    pub row_key_values: Vec<Value>,
+    /// Raw column header values aligned with [`col_headers`](Self::col_headers).
+    pub col_key_values: Vec<Value>,
+    /// Raw primary-measure values aligned with [`cells`](Self::cells) (for `CurrentFieldValue`).
+    pub cell_values: Vec<Vec<Value>>,
+    /// Raw primary-measure per-row totals aligned with [`row_totals`](Self::row_totals).
+    pub row_total_values: Vec<Value>,
+    /// Raw primary-measure per-column totals aligned with [`col_totals`](Self::col_totals).
+    pub col_total_values: Vec<Value>,
+    /// Raw primary-measure grand total.
+    pub grand_total_value: Value,
+}
+
+impl Default for Grid {
+    fn default() -> Self {
+        Grid {
+            corner: String::new(),
+            col_headers: Vec::new(),
+            row_headers: Vec::new(),
+            cells: Vec::new(),
+            row_totals: Vec::new(),
+            col_totals: Vec::new(),
+            grand_total: String::new(),
+            row_field: String::new(),
+            col_field: String::new(),
+            row_key_values: Vec::new(),
+            col_key_values: Vec::new(),
+            cell_values: Vec::new(),
+            row_total_values: Vec::new(),
+            col_total_values: Vec::new(),
+            grand_total_value: Value::Null,
+        }
+    }
 }
 
 /// One logical grid cell: its text, alignment, weight, and background fill.
@@ -1134,7 +1368,15 @@ impl crate::Formatter<'_> {
                     &tpl.measure_specs,
                     Some((&self.diagnostics, &obj.name)),
                 );
-                CrossTabPlan::build(&grid, &tpl, &ct.options, &section.name, &obj.name)
+                CrossTabPlan::build(
+                    &grid,
+                    &tpl,
+                    &ct.options,
+                    &section.name,
+                    &obj.name,
+                    self.formulas,
+                    &self.dataset.params,
+                )
             })
             .collect()
     }
@@ -1330,6 +1572,7 @@ mod tests {
             row_totals: vec!["RTa".into(), "RTb".into()],
             col_totals: vec!["CTa".into(), "CTb".into()],
             grand_total: "GG".into(),
+            ..Default::default()
         }
     }
 
@@ -1382,12 +1625,7 @@ mod tests {
     fn empty_grid_yields_no_ops() {
         let g = Grid {
             corner: "x".into(),
-            col_headers: vec![],
-            row_headers: vec![],
-            cells: vec![],
-            row_totals: vec![],
-            col_totals: vec![],
-            grand_total: String::new(),
+            ..Default::default()
         };
         assert!(grid_ops(rect(), &g, &opts_show_grid(), "S", "CT", 0).is_empty());
     }

@@ -417,6 +417,10 @@ pub mod cond {
     pub const FORE_COLOR: &str = "Fore_Color";
     /// Font color of a text/field object (`@Font_Color`).
     pub const FONT_COLOR: &str = "Font_Color";
+    /// Font style of a text/field object (`@Font_Style`: 0=Regular, 1=Bold, 2=Italic, 3=BoldItalic).
+    pub const FONT_STYLE: &str = "Font_Style";
+    /// Display-string override of a field object (`@Display_String`).
+    pub const DISPLAY_STRING: &str = "Display_String";
     /// Object visibility / suppress flag (`@Object_Visibility`).
     pub const OBJECT_VISIBILITY: &str = "Object_Visibility";
     /// Section visibility / suppress flag (`@Section_Visibility`).
@@ -464,6 +468,38 @@ pub fn cond_bool(
     let ast = parse_cached(body);
     match rpt_formula::eval::eval(&ast.node, ctx).ok()? {
         Value::Bool(b) => Some(b),
+        _ => None,
+    }
+}
+
+/// Evaluate a named conditional-format formula to a string (e.g. `@Display_String`).
+/// `None` when there is no context, no such formula, or it does not yield a string.
+pub fn cond_string(
+    conditions: &[(String, String)],
+    key: &str,
+    ctx: Option<&DataContext>,
+) -> Option<String> {
+    let ctx = ctx?;
+    let body = conditions.iter().find(|(k, _)| k == key).map(|(_, b)| b)?;
+    let ast = parse_cached(body);
+    match rpt_formula::eval::eval(&ast.node, ctx).ok()? {
+        Value::Str(s) => Some(s),
+        _ => None,
+    }
+}
+
+/// Evaluate a named conditional-format formula to an integer enum ordinal (e.g. `@Font_Style`).
+/// `None` when there is no context, no such formula, or it does not yield a number.
+pub fn cond_i32(
+    conditions: &[(String, String)],
+    key: &str,
+    ctx: Option<&DataContext>,
+) -> Option<i32> {
+    let ctx = ctx?;
+    let body = conditions.iter().find(|(k, _)| k == key).map(|(_, b)| b)?;
+    let ast = parse_cached(body);
+    match rpt_formula::eval::eval(&ast.node, ctx).ok()? {
+        Value::Number(n) | Value::Currency(n) => Some(n.trunc() as i32),
         _ => None,
     }
 }
