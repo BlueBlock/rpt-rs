@@ -659,9 +659,10 @@ impl Formatter<'_> {
         self.cur.extend(ops);
     }
 
-    /// Render a histogram: the frequency distribution of the first value binding, binned into
-    /// equal-width ranges. Falls back to the placeholder + a diagnostic when the chart has no value
-    /// binding or no values to bin.
+    /// Render a histogram: the frequency distribution of the chart's per-category summary series
+    /// (falling back to raw detail-row values of the first value binding when the chart has no
+    /// category grouping), binned into nice equal-width ranges. Falls back to the placeholder + a
+    /// diagnostic when the chart has no value binding or no values to bin.
     fn emit_chart_histogram(
         &mut self,
         chart: &rpt_model::ChartObject,
@@ -674,21 +675,25 @@ impl Formatter<'_> {
             def: &chart.definition,
             height: rect.height,
         };
-        let Some(field) = chart.data_refs.first().map(|r| aggregate::inner_field(r)) else {
-            self.chart_empty(
-                rect,
-                section_name,
-                obj,
-                "histogram chart has no value binding",
-            );
-            return;
+        let series = aggregate::chart_series(self.dataset, &self.locale, chart);
+        let values: Vec<f64> = if !series.is_empty() {
+            series.into_iter().map(|(_, v)| v).collect()
+        } else {
+            let Some(field) = chart.data_refs.first().map(|r| aggregate::inner_field(r)) else {
+                self.chart_empty(
+                    rect,
+                    section_name,
+                    obj,
+                    "histogram chart has no value binding",
+                );
+                return;
+            };
+            self.dataset
+                .iter_detail_rows()
+                .iter()
+                .filter_map(|r| r.get(&field).and_then(|v| v.as_number()))
+                .collect()
         };
-        let values: Vec<f64> = self
-            .dataset
-            .iter_detail_rows()
-            .iter()
-            .filter_map(|r| r.get(&field).and_then(|v| v.as_number()))
-            .collect();
         if values.is_empty() {
             self.chart_empty(
                 rect,
@@ -703,8 +708,6 @@ impl Formatter<'_> {
             value: "",
             category: &chart.definition.group_axis_title,
         };
-        // Seven bins matches the native engine's default binning for this distribution.
-        const BINS: usize = 7;
         let src = || Some(ObjectRef::new(section_name, ObjectKind::Chart).named(&obj.name));
         let (caption_ops, rect, title) =
             reserve_captions(style, rect, &chart.definition.title, &src);
@@ -717,7 +720,7 @@ impl Formatter<'_> {
             obj_name: &obj.name,
             show_labels: chart.definition.data_labels_show_value,
         };
-        let ops = chart::histogram_chart(&cx, &values, BINS);
+        let ops = chart::histogram_chart(&cx, &values, None);
         self.cur.extend(caption_ops);
         self.cur.extend(ops);
     }

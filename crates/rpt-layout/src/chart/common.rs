@@ -325,17 +325,16 @@ const MAX_AXIS_DIVISIONS: f64 = 9.0;
 /// a plain 1/2/5 ladder cannot produce it.
 const AXIS_STEP_MANTISSAS: [f64; 4] = [1.0, 2.0, 4.0, 5.0];
 
-/// A "nice" value-axis maximum ≥ `max` and its round tick step, reproducing the engine's auto scale:
-/// the step is the smallest 1/2/4/5×10ⁿ value ≥ `max / 9`, and the top tick is the first step
-/// multiple at or above the data max (24 → step 4, top tick 24; 1_677_019.9 → step 200_000, top tick
-/// 1_800_000). Returns `(nice_max, step)`.
-pub(super) fn nice_scale(max: f64) -> (f64, f64) {
+/// A "nice" value-axis maximum ≥ `max` and its round tick step, capping the number of axis
+/// divisions at `max_divs`: the step is the smallest 1/2/4/5×10ⁿ value ≥ `max / max_divs`, and the
+/// top tick is the first step multiple at or above `max`. Returns `(nice_max, step)`.
+pub(super) fn nice_scale_max_divs(max: f64, max_divs: f64) -> (f64, f64) {
     // A non-finite (NaN/±Inf) or non-positive max falls back to a unit scale, so an axis never scales
     // to a NaN/Inf tick step (which would poison every riser height).
-    if !max.is_finite() || max <= 0.0 {
+    if !max.is_finite() || max <= 0.0 || !max_divs.is_finite() || max_divs <= 0.0 {
         return (1.0, 1.0);
     }
-    let raw_step = max / MAX_AXIS_DIVISIONS;
+    let raw_step = max / max_divs;
     let mag = 10f64.powf(raw_step.log10().floor());
     let norm = raw_step / mag;
     let nice = AXIS_STEP_MANTISSAS
@@ -345,6 +344,14 @@ pub(super) fn nice_scale(max: f64) -> (f64, f64) {
         .unwrap_or(10.0);
     let step = nice * mag;
     ((max / step).ceil() * step, step)
+}
+
+/// A "nice" value-axis maximum ≥ `max` and its round tick step, reproducing the engine's auto scale:
+/// the step is the smallest 1/2/4/5×10ⁿ value ≥ `max / 9`, and the top tick is the first step
+/// multiple at or above the data max (24 → step 4, top tick 24; 1_677_019.9 → step 200_000, top tick
+/// 1_800_000). Returns `(nice_max, step)`.
+pub(super) fn nice_scale(max: f64) -> (f64, f64) {
+    nice_scale_max_divs(max, MAX_AXIS_DIVISIONS)
 }
 
 /// Where the legend sits relative to the plot. The caller maps the decoded

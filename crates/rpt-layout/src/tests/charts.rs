@@ -985,3 +985,71 @@ fn a_single_color_family_legends_its_series_by_name() {
         );
     }
 }
+
+#[test]
+fn histogram_chart_bins_per_category_summaries_when_grouped() {
+    use rpt_model::{ChartGraphType, ChartObject};
+    // A histogram with an "on change of" category aggregates the value binding per category before
+    // binning, rather than binning raw detail rows. Here category "A" sums to 55 (10 + 45) and "B"
+    // sums to 5, so the nice bin boundaries span 0..60 (step 10) rather than 0..50.
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(15840);
+
+    let mut cdef = ChartObject::default();
+    cdef.data_refs = vec!["t.amt".into()];
+    cdef.category_refs = vec!["t.cat".into()];
+    cdef.definition.graph_type = ChartGraphType::Histogram;
+    let mut chart = ReportObject::default();
+    chart.name = "Graph1".into();
+    chart.bounds = Rect {
+        left: Twips(100),
+        top: Twips(0),
+        width: Twips(6000),
+        height: Twips(4000),
+    };
+    chart.kind = ReportObjectKind::Chart(Box::new(cdef));
+    report.report_definition.areas = vec![
+        area(
+            AreaSectionKind::ReportHeader,
+            vec![section(
+                AreaSectionKind::ReportHeader,
+                "RH",
+                4000,
+                vec![chart],
+            )],
+        ),
+        area(
+            AreaSectionKind::Detail,
+            vec![section(AreaSectionKind::Detail, "D", 240, vec![])],
+        ),
+    ];
+    let saved = saved_data(
+        &[
+            ("t.cat", FieldValueType::String),
+            ("t.amt", FieldValueType::Number),
+        ],
+        &[&["A", "10"], &["A", "45"], &["B", "5"]],
+    );
+    let doc = rendered(&report, &saved);
+    let texts: Vec<String> = doc.pages[0]
+        .ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Text(t) => Some(t.text.clone()),
+            _ => None,
+        })
+        .collect();
+    // Per-category sums are 55 and 5 → nice scale 0..60 (step 10), so "60" appears as upper bound
+    // and exactly two bars are drawn (bins [0,10) and [50,60]).
+    assert!(
+        texts.iter().any(|t| t == "60"),
+        "expected upper bin boundary 60 from per-category sum 55: {texts:?}"
+    );
+    let bars = doc.pages[0]
+        .ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::Rect(r) if r.fill.is_some()))
+        .count();
+    assert_eq!(bars, 2, "only the two populated bins emit bars");
+}
