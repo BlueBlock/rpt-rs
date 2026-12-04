@@ -38,6 +38,11 @@ windows = { workspace = true, features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = [
+    "Win32_Storage_Xps",
+] }
+
 # Isolate Win32 window-procedure FFI inside this optional Windows desktop app while preserving
 # every other workspace lint.
 [lints.rust]

@@ -62,7 +62,9 @@ pub struct PrintPreviewState {
     pub printers: Vec<PrinterInfo>,
     /// Index into [`Self::printers`] of the selected printer.
     pub selected_printer: usize,
-    /// Scroll offset for the printer list when many printers are installed.
+    /// Whether the printer dropdown popover menu is currently expanded.
+    pub printer_dropdown_open: bool,
+    /// Scroll offset inside the expanded printer dropdown menu when many printers are installed.
     pub printer_scroll: usize,
     /// Selected page mode (`All`, `Current`, or `Range`).
     pub selection: PrintPageSelection,
@@ -121,7 +123,8 @@ impl PrintPreviewState {
         Self {
             printers,
             selected_printer: sel,
-            printer_scroll: sel.saturating_sub(3),
+            printer_dropdown_open: false,
+            printer_scroll: sel.saturating_sub(5),
             selection: PrintPageSelection::All,
             origin_page_index: origin,
             total_pages: clamped_total,
@@ -138,6 +141,31 @@ impl PrintPreviewState {
         self.printers
             .get(self.selected_printer)
             .map(|p| p.name.clone())
+    }
+
+    /// Toggle the printer dropdown menu open or closed.
+    pub fn toggle_printer_dropdown(&mut self) {
+        if self.printers.is_empty() {
+            self.printer_dropdown_open = false;
+            return;
+        }
+        self.printer_dropdown_open = !self.printer_dropdown_open;
+        if self.printer_dropdown_open {
+            // Ensure the selected printer is visible inside the 6-item dropdown window.
+            if self.selected_printer < self.printer_scroll {
+                self.printer_scroll = self.selected_printer;
+            } else if self.selected_printer >= self.printer_scroll + 6 {
+                self.printer_scroll = self.selected_printer.saturating_sub(5);
+            }
+        }
+    }
+
+    /// Select a printer by index and close the printer dropdown menu.
+    pub fn select_printer(&mut self, index: usize) {
+        if index < self.printers.len() {
+            self.selected_printer = index;
+        }
+        self.printer_dropdown_open = false;
     }
 
     /// 0-based page indices included in the active print selection.
@@ -587,7 +615,6 @@ impl ViewerState {
     }
 
     /// Create viewer state for an already-rendered [`PagedDocument`].
-    #[cfg(test)]
     pub fn with_document(source_path: PathBuf, doc: PagedDocument, args: &CliArgs) -> Self {
         let mut st = Self::empty(args);
         st.set_document(source_path, doc, args.initial_page);

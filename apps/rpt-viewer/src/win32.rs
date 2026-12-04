@@ -106,6 +106,7 @@ enum ButtonId {
     TabInspect,
     WelcomeOpen,
     // Interactive Print Preview overlay controls
+    PpPrinterDropdown,
     PpSelectPrinter(usize),
     PpPrinterPrev,
     PpPrinterNext,
@@ -562,57 +563,27 @@ impl WindowApp {
         let gap = self.sc(6);
 
         let mut y = self.sc(78);
+        y += self.sc(20); // "PRINTER" label
 
-        // Printer list scroll buttons if > 4 printers.
-        if pp.printers.len() > 4 {
-            let sw = self.sc(22);
-            let sh = self.sc(18);
-            self.buttons.push(UiButton {
-                id: ButtonId::PpPrinterPrev,
-                rect: RECT {
-                    left: panel_w - pad - 2 * sw - self.sc(4),
-                    top: y - self.sc(2),
-                    right: panel_w - pad - sw - self.sc(4),
-                    bottom: y - self.sc(2) + sh,
-                },
-                label: "\u{25B2}".into(),
-                active: false,
-            });
-            self.buttons.push(UiButton {
-                id: ButtonId::PpPrinterNext,
-                rect: RECT {
-                    left: panel_w - pad - sw,
-                    top: y - self.sc(2),
-                    right: panel_w - pad,
-                    bottom: y - self.sc(2) + sh,
-                },
-                label: "\u{25BC}".into(),
-                active: false,
-            });
-        }
-        y += self.sc(20);
-
-        // Printer rows (up to 4 visible).
-        let row_h = self.sc(36);
-        let visible_rows = pp.printers.len().clamp(1, 4);
-        for slot in 0..visible_rows {
-            let idx = pp.printer_scroll + slot;
-            if let Some(printer) = pp.printers.get(idx) {
-                self.buttons.push(UiButton {
-                    id: ButtonId::PpSelectPrinter(idx),
-                    rect: RECT {
-                        left: pad,
-                        top: y,
-                        right: panel_w - pad,
-                        bottom: y + row_h,
-                    },
-                    label: printer.name.clone(),
-                    active: idx == pp.selected_printer,
-                });
-            }
-            y += row_h + self.sc(4);
-        }
-        y += self.sc(12);
+        // Sleek Printer dropdown trigger showing active printer + chevron.
+        let dd_h = self.sc(42);
+        let dd_top = y;
+        let dd_bottom = dd_top + dd_h;
+        let selected_label = pp
+            .selected_printer_name()
+            .unwrap_or_else(|| "Default Windows Printer".to_string());
+        self.buttons.push(UiButton {
+            id: ButtonId::PpPrinterDropdown,
+            rect: RECT {
+                left: pad,
+                top: dd_top,
+                right: panel_w - pad,
+                bottom: dd_bottom,
+            },
+            label: selected_label,
+            active: pp.printer_dropdown_open,
+        });
+        y = dd_bottom + self.sc(18);
 
         // PAGES segmented control: All | Current | Range.
         y += self.sc(20); // section header
@@ -858,10 +829,62 @@ impl WindowApp {
             });
             nx += nav_w + gap;
         }
+
+        // Floating printer dropdown menu items pushed LAST so hit-testing prioritizes them.
+        if pp.printer_dropdown_open && !pp.printers.is_empty() {
+            let item_h = self.sc(38);
+            let menu_pad = self.sc(4);
+            let max_visible = 6usize;
+            let visible = pp.printers.len().min(max_visible);
+            let mut my = dd_bottom + self.sc(4) + menu_pad;
+            for slot in 0..visible {
+                let idx = pp.printer_scroll + slot;
+                if let Some(printer) = pp.printers.get(idx) {
+                    self.buttons.push(UiButton {
+                        id: ButtonId::PpSelectPrinter(idx),
+                        rect: RECT {
+                            left: pad + menu_pad,
+                            top: my,
+                            right: panel_w - pad - menu_pad,
+                            bottom: my + item_h,
+                        },
+                        label: printer.name.clone(),
+                        active: idx == pp.selected_printer,
+                    });
+                }
+                my += item_h + self.sc(2);
+            }
+            if pp.printers.len() > max_visible {
+                let nav_h = self.sc(22);
+                let half_w = (inner_w - 2 * menu_pad - gap) / 2;
+                self.buttons.push(UiButton {
+                    id: ButtonId::PpPrinterPrev,
+                    rect: RECT {
+                        left: pad + menu_pad,
+                        top: my + self.sc(2),
+                        right: pad + menu_pad + half_w,
+                        bottom: my + self.sc(2) + nav_h,
+                    },
+                    label: "\u{25B2} Prev".into(),
+                    active: false,
+                });
+                self.buttons.push(UiButton {
+                    id: ButtonId::PpPrinterNext,
+                    rect: RECT {
+                        left: pad + menu_pad + half_w + gap,
+                        top: my + self.sc(2),
+                        right: panel_w - pad - menu_pad,
+                        bottom: my + self.sc(2) + nav_h,
+                    },
+                    label: "Next \u{25BC}".into(),
+                    active: false,
+                });
+            }
+        }
     }
 
     fn hit_button(&self, x: i32, y: i32) -> Option<ButtonId> {
-        self.buttons.iter().find_map(|b| {
+        self.buttons.iter().rev().find_map(|b| {
             (x >= b.rect.left && x < b.rect.right && y >= b.rect.top && y < b.rect.bottom)
                 .then_some(b.id)
         })
@@ -1356,11 +1379,15 @@ fn handle_button_click(hwnd: HWND, app: &mut WindowApp, id: ButtonId) {
             app.state.sidebar_scroll = 0;
             refresh_window(hwnd, app);
         }
+        ButtonId::PpPrinterDropdown => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.toggle_printer_dropdown();
+            }
+            refresh_window(hwnd, app);
+        }
         ButtonId::PpSelectPrinter(idx) => {
             if let Some(pp) = app.state.print_preview.as_mut() {
-                if idx < pp.printers.len() {
-                    pp.selected_printer = idx;
-                }
+                pp.select_printer(idx);
             }
             refresh_window(hwnd, app);
         }
@@ -1372,7 +1399,7 @@ fn handle_button_click(hwnd: HWND, app: &mut WindowApp, id: ButtonId) {
         }
         ButtonId::PpPrinterNext => {
             if let Some(pp) = app.state.print_preview.as_mut() {
-                if pp.printer_scroll + 4 < pp.printers.len() {
+                if pp.printer_scroll + 6 < pp.printers.len() {
                     pp.printer_scroll += 1;
                 }
             }
@@ -1654,10 +1681,29 @@ unsafe extern "system" fn wnd_proc(
             let _ = unsafe { SetFocus(Some(hwnd)) };
 
             if let Some(id) = app.hit_button(x, y) {
+                if let Some(pp) = app.state.print_preview.as_mut() {
+                    if pp.printer_dropdown_open
+                        && !matches!(
+                            id,
+                            ButtonId::PpPrinterDropdown
+                                | ButtonId::PpSelectPrinter(_)
+                                | ButtonId::PpPrinterPrev
+                                | ButtonId::PpPrinterNext
+                        )
+                    {
+                        pp.printer_dropdown_open = false;
+                        refresh_window(hwnd, app);
+                        return LRESULT(0);
+                    }
+                }
                 handle_button_click(hwnd, app, id);
                 return LRESULT(0);
             }
-            if app.state.print_preview.is_some() {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                if pp.printer_dropdown_open {
+                    pp.printer_dropdown_open = false;
+                    refresh_window(hwnd, app);
+                }
                 return LRESULT(0);
             }
             if let Some((_, page_idx, y_tw)) = app
@@ -1718,10 +1764,10 @@ unsafe extern "system" fn wnd_proc(
             }
             let panel_w = app.sc(316);
             if let Some(pp) = app.state.print_preview.as_mut() {
-                if pt.x < panel_w {
+                if pt.x < panel_w && pp.printer_dropdown_open {
                     if delta > 0 {
                         pp.printer_scroll = pp.printer_scroll.saturating_sub(1);
-                    } else if pp.printer_scroll + 4 < pp.printers.len() {
+                    } else if pp.printer_scroll + 6 < pp.printers.len() {
                         pp.printer_scroll += 1;
                     }
                 } else if delta > 0 {
@@ -1807,6 +1853,43 @@ unsafe extern "system" fn wnd_proc(
             let ctrl = is_key_down(VK_CONTROL);
             let shift = is_key_down(VK_SHIFT);
             if app.state.print_preview.is_some() {
+                let dd_open = app
+                    .state
+                    .print_preview
+                    .as_ref()
+                    .is_some_and(|p| p.printer_dropdown_open);
+                if dd_open {
+                    match vk {
+                        VK_ESCAPE | VK_RETURN => {
+                            if let Some(pp) = app.state.print_preview.as_mut() {
+                                pp.printer_dropdown_open = false;
+                            }
+                            refresh_window(hwnd, app);
+                        }
+                        VK_UP => {
+                            if let Some(pp) = app.state.print_preview.as_mut() {
+                                pp.selected_printer = pp.selected_printer.saturating_sub(1);
+                                if pp.selected_printer < pp.printer_scroll {
+                                    pp.printer_scroll = pp.selected_printer;
+                                }
+                            }
+                            refresh_window(hwnd, app);
+                        }
+                        VK_DOWN => {
+                            if let Some(pp) = app.state.print_preview.as_mut() {
+                                if pp.selected_printer + 1 < pp.printers.len() {
+                                    pp.selected_printer += 1;
+                                    if pp.selected_printer >= pp.printer_scroll + 6 {
+                                        pp.printer_scroll = pp.selected_printer.saturating_sub(5);
+                                    }
+                                }
+                            }
+                            refresh_window(hwnd, app);
+                        }
+                        _ => {}
+                    }
+                    return LRESULT(0);
+                }
                 match vk {
                     VK_ESCAPE => {
                         app.state.print_preview = None;
@@ -2966,7 +3049,7 @@ fn paint_print_preview(mem_dc: HDC, app: &mut WindowApp, cw: i32, ch: i32) {
         RECT {
             left: pad,
             top: app.sc(76),
-            right: panel_w - pad - app.sc(52),
+            right: panel_w - pad,
             bottom: app.sc(94),
         },
         "PRINTER",
@@ -2974,21 +3057,6 @@ fn paint_print_preview(mem_dc: HDC, app: &mut WindowApp, cw: i32, ch: i32) {
         C_CYAN,
         DT_LEFT | DT_VCENTER | DT_SINGLELINE,
     );
-    if pp.printers.is_empty() {
-        draw_label(
-            mem_dc,
-            RECT {
-                left: pad,
-                top: app.sc(100),
-                right: panel_w - pad,
-                bottom: app.sc(132),
-            },
-            "Default Windows Printer",
-            app.ui_font,
-            C_MUTED,
-            DT_LEFT | DT_VCENTER | DT_SINGLELINE,
-        );
-    }
 
     if let Some(btn) = app.buttons.iter().find(|b| b.id == ButtonId::PpPagesAll) {
         draw_label(
@@ -3169,15 +3237,18 @@ fn paint_print_preview(mem_dc: HDC, app: &mut WindowApp, cw: i32, ch: i32) {
         C_CANVAS_BG,
     );
 
-    // 3. Draw every Print Preview button & printer card.
+    // 3. Draw every Print Preview control (defer floating dropdown popover until step 6).
     for btn in &app.buttons {
         let hovered = app.hovered_btn == Some(btn.id);
         match btn.id {
-            ButtonId::PpSelectPrinter(idx) => {
+            ButtonId::PpSelectPrinter(_) | ButtonId::PpPrinterPrev | ButtonId::PpPrinterNext => {
+                // Painted on top of all panel controls in step 6.
+            }
+            ButtonId::PpPrinterDropdown => {
                 let (fill, border) = if btn.active {
                     (C_ACCENT_DARK, C_ACCENT)
                 } else if hovered {
-                    (C_BTN_HOVER, C_BORDER)
+                    (C_BTN_HOVER, C_ACCENT)
                 } else {
                     (C_BTN_BG, C_BORDER)
                 };
@@ -3187,52 +3258,70 @@ fn paint_print_preview(mem_dc: HDC, app: &mut WindowApp, cw: i32, ch: i32) {
                     "",
                     app.ui_font,
                     PillStyle {
-                        radius: app.sc(6),
+                        radius: app.sc(7),
                         fill,
                         border,
                         text_color: C_TEXT,
                     },
                 );
-                let inner_l = btn.rect.left + app.sc(8);
-                let inner_r = btn.rect.right - app.sc(8);
-                let mid_y = btn.rect.top + app.sc(18);
+                let inner_l = btn.rect.left + app.sc(10);
+                let chev_w = app.sc(24);
+                let inner_r = btn.rect.right - chev_w;
+                let mid_y = btn.rect.top + app.sc(21);
                 draw_label(
                     mem_dc,
                     RECT {
                         left: inner_l,
-                        top: btn.rect.top + app.sc(2),
+                        top: btn.rect.top + app.sc(3),
                         right: inner_r,
                         bottom: mid_y,
                     },
                     &btn.label,
-                    if btn.active {
-                        app.ui_font_bold
-                    } else {
-                        app.ui_font_small
-                    },
+                    app.ui_font_bold,
                     C_TEXT,
                     DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
                 );
-                if let Some(pr) = pp.printers.get(idx) {
-                    let sub = if pr.is_default {
-                        format!("Default  \u{00B7}  {}", pr.driver)
+                let sub = pp
+                    .printers
+                    .get(pp.selected_printer)
+                    .map(|pr| {
+                        if pr.is_default {
+                            format!("Default  \u{00B7}  {}", pr.driver)
+                        } else {
+                            pr.driver.clone()
+                        }
+                    })
+                    .unwrap_or_else(|| "System default spooler".to_string());
+                draw_label(
+                    mem_dc,
+                    RECT {
+                        left: inner_l,
+                        top: mid_y,
+                        right: inner_r,
+                        bottom: btn.rect.bottom - app.sc(3),
+                    },
+                    &sub,
+                    app.ui_font_small,
+                    C_CYAN,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+                );
+                draw_label(
+                    mem_dc,
+                    RECT {
+                        left: inner_r,
+                        top: btn.rect.top,
+                        right: btn.rect.right - app.sc(4),
+                        bottom: btn.rect.bottom,
+                    },
+                    if pp.printer_dropdown_open {
+                        "\u{25B4}"
                     } else {
-                        pr.driver.clone()
-                    };
-                    draw_label(
-                        mem_dc,
-                        RECT {
-                            left: inner_l,
-                            top: mid_y,
-                            right: inner_r,
-                            bottom: btn.rect.bottom - app.sc(2),
-                        },
-                        &sub,
-                        app.ui_font_small,
-                        if btn.active { C_CYAN } else { C_MUTED },
-                        DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
-                    );
-                }
+                        "\u{25BE}"
+                    },
+                    app.ui_font_bold,
+                    C_MUTED,
+                    DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+                );
             }
             ButtonId::PpConfirmPrint => {
                 let fill = if hovered {
@@ -3404,6 +3493,156 @@ fn paint_print_preview(mem_dc: HDC, app: &mut WindowApp, cw: i32, ch: i32) {
                 pp.grayscale,
                 pp.show_margins,
             );
+        }
+    }
+
+    // 6. Floating Printer Dropdown Popover Menu (painted last so it layers cleanly above controls).
+    if pp.printer_dropdown_open && !pp.printers.is_empty() {
+        let menu_btns: Vec<UiButton> = app
+            .buttons
+            .iter()
+            .filter(|b| {
+                matches!(
+                    b.id,
+                    ButtonId::PpSelectPrinter(_)
+                        | ButtonId::PpPrinterPrev
+                        | ButtonId::PpPrinterNext
+                )
+            })
+            .cloned()
+            .collect();
+        if let (Some(first), Some(last)) = (menu_btns.first(), menu_btns.last()) {
+            let menu_pad = app.sc(4);
+            let menu_rect = RECT {
+                left: pad,
+                top: first.rect.top - menu_pad,
+                right: panel_w - pad,
+                bottom: last.rect.bottom + menu_pad,
+            };
+            let sh = app.sc(6);
+            fill_solid(
+                mem_dc,
+                RECT {
+                    left: menu_rect.left + sh,
+                    top: menu_rect.top + sh,
+                    right: menu_rect.right + sh,
+                    bottom: menu_rect.bottom + sh,
+                },
+                C_SHADOW,
+            );
+            draw_pill(
+                mem_dc,
+                menu_rect,
+                "",
+                app.ui_font,
+                PillStyle {
+                    radius: app.sc(8),
+                    fill: C_TOOLBAR_BG,
+                    border: C_ACCENT,
+                    text_color: C_TEXT,
+                },
+            );
+            for btn in &menu_btns {
+                let hovered = app.hovered_btn == Some(btn.id);
+                match btn.id {
+                    ButtonId::PpSelectPrinter(idx) => {
+                        let (fill, border) = if btn.active {
+                            (C_ACCENT_DARK, C_ACCENT)
+                        } else if hovered {
+                            (C_BTN_HOVER, C_BORDER)
+                        } else {
+                            (C_TOOLBAR_BG, C_TOOLBAR_BG)
+                        };
+                        draw_pill(
+                            mem_dc,
+                            btn.rect,
+                            "",
+                            app.ui_font,
+                            PillStyle {
+                                radius: app.sc(5),
+                                fill,
+                                border,
+                                text_color: C_TEXT,
+                            },
+                        );
+                        let chk_w = app.sc(18);
+                        if btn.active {
+                            draw_label(
+                                mem_dc,
+                                RECT {
+                                    left: btn.rect.left + app.sc(4),
+                                    top: btn.rect.top,
+                                    right: btn.rect.left + chk_w + app.sc(4),
+                                    bottom: btn.rect.bottom,
+                                },
+                                "\u{2713}",
+                                app.ui_font_bold,
+                                C_CYAN,
+                                DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+                            );
+                        }
+                        let inner_l = btn.rect.left + chk_w + app.sc(6);
+                        let inner_r = btn.rect.right - app.sc(8);
+                        let mid_y = btn.rect.top + app.sc(19);
+                        draw_label(
+                            mem_dc,
+                            RECT {
+                                left: inner_l,
+                                top: btn.rect.top + app.sc(2),
+                                right: inner_r,
+                                bottom: mid_y,
+                            },
+                            &btn.label,
+                            if btn.active {
+                                app.ui_font_bold
+                            } else {
+                                app.ui_font_small
+                            },
+                            C_TEXT,
+                            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+                        );
+                        if let Some(pr) = pp.printers.get(idx) {
+                            let sub = if pr.is_default {
+                                format!("Default  \u{00B7}  {}", pr.driver)
+                            } else {
+                                pr.driver.clone()
+                            };
+                            draw_label(
+                                mem_dc,
+                                RECT {
+                                    left: inner_l,
+                                    top: mid_y,
+                                    right: inner_r,
+                                    bottom: btn.rect.bottom - app.sc(2),
+                                },
+                                &sub,
+                                app.ui_font_small,
+                                if btn.active { C_CYAN } else { C_MUTED },
+                                DT_LEFT
+                                    | DT_VCENTER
+                                    | DT_SINGLELINE
+                                    | DT_END_ELLIPSIS
+                                    | DT_NOPREFIX,
+                            );
+                        }
+                    }
+                    _ => {
+                        let fill = if hovered { C_BTN_HOVER } else { C_BTN_BG };
+                        draw_pill(
+                            mem_dc,
+                            btn.rect,
+                            &btn.label,
+                            app.ui_font_small,
+                            PillStyle {
+                                radius: app.sc(5),
+                                fill,
+                                border: C_BORDER,
+                                text_color: C_TEXT,
+                            },
+                        );
+                    }
+                }
+            }
         }
     }
 }

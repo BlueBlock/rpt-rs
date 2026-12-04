@@ -6,13 +6,7 @@
 //! outline, click-to-inspect object panel, Fit Width / Fit Page zoom, live Find bar, native File
 //! Open / Save PDF / Print dialogs, and drag-and-drop `.rpt` loading.
 
-#[cfg(windows)]
-mod dialogs;
-mod state;
-#[cfg(windows)]
-mod win32;
-
-use state::{parse_args, usage_text, CliAction, ViewerError, ViewerState};
+use rpt_viewer::state::{parse_args, usage_text, CliAction, ViewerError, ViewerState};
 use std::process::ExitCode;
 
 fn run() -> Result<(), ViewerError> {
@@ -62,7 +56,7 @@ fn run() -> Result<(), ViewerError> {
 
     #[cfg(windows)]
     {
-        win32::run_window(viewer)
+        rpt_viewer::win32::run_window(viewer)
     }
     #[cfg(not(windows))]
     {
