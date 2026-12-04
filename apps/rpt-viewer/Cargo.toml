@@ -1,0 +1,48 @@
+[package]
+name = "rpt-viewer"
+description = "Interactive Windows desktop Crystal Reports (.rpt) viewer with Win32 GDI rendering, zoom, text search, PDF export, and native Windows printing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "visualization"]
+rust-version.workspace = true
+
+[[bin]]
+name = "rpt-viewer"
+path = "src/main.rs"
+
+[dependencies]
+rpt-model = { workspace = true }
+rpt-pages = { workspace = true }
+rpt-render = { workspace = true }
+rpt-render-pdf = { workspace = true }
+rpt-render-winprint = { workspace = true }
+thiserror = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Isolate Win32 window-procedure FFI inside this optional Windows desktop app while preserving
+# every other workspace lint.
+[lints.rust]
+unsafe_code = "allow"
+missing_debug_implementations = "warn"
+missing_docs = "deny"
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"

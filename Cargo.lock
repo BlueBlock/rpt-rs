@@ -1528,6 +1528,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rpt-viewer"
+version = "0.4.0"
+dependencies = [
+ "rpt-model",
+ "rpt-pages",
+ "rpt-render",
+ "rpt-render-pdf",
+ "rpt-render-winprint",
+ "thiserror",
+ "windows",
+]
+
+[[package]]
 name = "rsqlite-vfs"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

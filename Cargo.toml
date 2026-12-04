@@ -16,6 +16,7 @@ members = [
     "crates/rpt-text",
     "crates/rpt-render",
     "apps/rpt-render-cli",
+    "apps/rpt-viewer",
     "crates/rpt-render-pdf",
     "crates/rpt-render-winprint",
     "crates/rpt-db-postgres",
@@ -94,6 +95,7 @@ rpt-layout = { path = "crates/rpt-layout" }
 rpt-text = { path = "crates/rpt-text", default-features = false }
 rpt-render = { path = "crates/rpt-render" }
 rpt-render-pdf = { path = "crates/rpt-render-pdf" }
+rpt-render-winprint = { path = "crates/rpt-render-winprint" }
 rpt-render-util = { path = "crates/rpt-render-util" }
 rpt-test-support = { path = "crates/rpt-test-support" }
 cfb = "0.14"
