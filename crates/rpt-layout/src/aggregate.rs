@@ -417,9 +417,13 @@ pub(crate) fn chart_stock_series(
         let high = agg(&hi_f, rows, SummaryOperation::Maximum)?;
         let low = agg(&lo_f, rows, SummaryOperation::Minimum)?;
         let (open, close) = if ohlc {
-            let open = agg(&open_f, rows, SummaryOperation::Minimum).or(Some(low));
-            let close = agg(&close_f, rows, SummaryOperation::Maximum).or(Some(high));
-            (open, close)
+            // Only emit open/close ticks when explicit 3rd/4th bindings are present; fabricating
+            // ticks from `low`/`high` on a 2-binding OHLC chart turns every flat single-row slot
+            // into a spurious horizontal dash.
+            (
+                agg(&open_f, rows, SummaryOperation::Minimum),
+                agg(&close_f, rows, SummaryOperation::Maximum),
+            )
         } else {
             (None, None)
         };

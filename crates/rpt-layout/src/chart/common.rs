@@ -806,6 +806,30 @@ pub(super) fn compute_frame(
     }
 }
 
+/// Visual chrome overrides for [`emit_value_axis_styled`]. The default matches the standard axis
+/// families (white plot, light [`GRID`] hairlines, L-shaped left+bottom axes, plain numeric ticks).
+pub(super) struct AxisChrome<'a> {
+    /// Optional plot-area background fill painted behind the gridlines and axes.
+    pub(super) plot_fill: Option<Color>,
+    /// Horizontal gridline stroke color.
+    pub(super) grid_color: Color,
+    /// When true, close the top and right edges of the plot rectangle in addition to the axes.
+    pub(super) box_frame: bool,
+    /// Optional prefix prepended to every value-axis tick label (e.g. `"$"` on stock charts).
+    pub(super) tick_prefix: &'a str,
+}
+
+impl Default for AxisChrome<'_> {
+    fn default() -> Self {
+        Self {
+            plot_fill: None,
+            grid_color: GRID,
+            box_frame: false,
+            tick_prefix: "",
+        }
+    }
+}
+
 /// Emit the title, value scale, the two axes, and the tick labels/gridlines of `f` into `ops`. The
 /// display bands (title/axis widths) are re-derived from `rect` — deterministically identical to the
 /// reservation in [`compute_frame`].
@@ -818,6 +842,31 @@ pub(super) fn emit_value_axis(
     axis_titles: AxisTitles,
     src: &dyn Fn() -> Option<ObjectRef>,
 ) {
+    emit_value_axis_styled(
+        style,
+        ops,
+        f,
+        rect,
+        title,
+        axis_titles,
+        &AxisChrome::default(),
+        src,
+    );
+}
+
+/// Like [`emit_value_axis`], with explicit [`AxisChrome`] styling for plot fill, gridline color,
+/// closed 4-sided plot border, and value-axis tick prefix.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn emit_value_axis_styled(
+    style: ChartStyle,
+    ops: &mut Vec<DrawOp>,
+    f: &Frame,
+    rect: Rect,
+    title: &str,
+    axis_titles: AxisTitles,
+    chrome: &AxisChrome<'_>,
+    src: &dyn Fn() -> Option<ObjectRef>,
+) {
     let (rl, rt, rw, rh) = (rect.left.0, rect.top.0, rect.width.0, rect.height.0);
     let title_h = if title.is_empty() {
         0
@@ -828,6 +877,22 @@ pub(super) fn emit_value_axis(
     let vtitle_w = axis_title_band(axis_titles.value);
     let pad = 60;
     let plot_top = rt + title_h + pad;
+
+    // Optional plot-area backdrop painted behind gridlines and axes.
+    if let Some(fill) = chrome.plot_fill {
+        ops.push(DrawOp::Rect(RectOp {
+            bounds: Rect {
+                left: Twips(f.plot_left),
+                top: Twips(plot_top),
+                width: Twips((f.plot_right - f.plot_left).max(1)),
+                height: Twips((f.plot_bottom - plot_top).max(1)),
+            },
+            fill: Some(fill.into()),
+            stroke: None,
+            corner_radius: Twips(0),
+            source: src(),
+        }));
+    }
 
     // Title.
     if !title.is_empty() {
@@ -910,13 +975,19 @@ pub(super) fn emit_value_axis(
                     y: Twips(y),
                 },
                 stroke: Stroke {
-                    color: GRID,
+                    color: chrome.grid_color,
                     width: Twips(10),
                     style: rpt_pages::LineStyle::Single,
                 },
                 source: src(),
             }));
         }
+        let val_text = fmt_val(t as f64 * step);
+        let tick_text = if chrome.tick_prefix.is_empty() {
+            val_text
+        } else {
+            format!("{}{val_text}", chrome.tick_prefix)
+        };
         ops.push(DrawOp::Text(TextRun {
             bounds: Rect {
                 left: Twips(rl + vtitle_w),
@@ -924,7 +995,7 @@ pub(super) fn emit_value_axis(
                 width: Twips(axis_w - pad),
                 height: Twips(220),
             },
-            text: fmt_val(t as f64 * step),
+            text: tick_text,
             font: FontSpec {
                 family: "Arial".into(),
                 size_pt: style.scaled_pt(8.0),
@@ -969,6 +1040,32 @@ pub(super) fn emit_value_axis(
         stroke: axis_stroke,
         source: src(),
     }));
+    if chrome.box_frame {
+        ops.push(DrawOp::Line(LineOp {
+            from: Point {
+                x: Twips(f.plot_left),
+                y: Twips(plot_top),
+            },
+            to: Point {
+                x: Twips(f.plot_right),
+                y: Twips(plot_top),
+            },
+            stroke: axis_stroke,
+            source: src(),
+        }));
+        ops.push(DrawOp::Line(LineOp {
+            from: Point {
+                x: Twips(f.plot_right),
+                y: Twips(plot_top),
+            },
+            to: Point {
+                x: Twips(f.plot_right),
+                y: Twips(f.plot_bottom),
+            },
+            stroke: axis_stroke,
+            source: src(),
+        }));
+    }
 }
 
 /// Emit the shared axis-chart frame (title, value scale, the two axes, the max-value label) into

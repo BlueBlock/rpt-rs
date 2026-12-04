@@ -653,7 +653,7 @@ impl Formatter<'_> {
             obj_name: &obj.name,
             show_labels: chart.definition.data_labels_show_value,
         };
-        let ops = chart::stock_chart(&cx, &points);
+        let ops = chart::stock_chart(&cx, &points, self.locale.currency_symbol);
         self.cur.extend(caption_ops);
         self.cur.extend(legend_ops);
         self.cur.extend(ops);

@@ -985,3 +985,76 @@ fn a_single_color_family_legends_its_series_by_name() {
         );
     }
 }
+
+#[test]
+fn stock_chart_formats_currency_ticks_and_skips_flat_ohlc_stubs() {
+    use rpt_model::{ChartGraphType, ChartObject};
+    // An OHLC stock chart (subtype 101) with only 2 bindings (min/max) must NOT fabricate open/close
+    // ticks on single-row slots, skips flat (high == low) bars, and formats Y ticks with the
+    // locale's currency symbol.
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(15840);
+
+    let mut cdef = ChartObject::default();
+    cdef.data_refs = vec!["t.total".into(), "t.total".into()];
+    cdef.category_refs = vec!["t.day".into()];
+    cdef.definition.graph_type = ChartGraphType::Stock;
+    cdef.definition.graph_subtype = 101;
+    let mut chart = ReportObject::default();
+    chart.name = "Graph1".into();
+    chart.bounds = Rect {
+        left: Twips(100),
+        top: Twips(0),
+        width: Twips(6000),
+        height: Twips(4000),
+    };
+    chart.kind = ReportObjectKind::Chart(Box::new(cdef));
+    report.report_definition.areas = vec![
+        area(
+            AreaSectionKind::ReportHeader,
+            vec![section(
+                AreaSectionKind::ReportHeader,
+                "RH",
+                4000,
+                vec![chart],
+            )],
+        ),
+        area(
+            AreaSectionKind::Detail,
+            vec![section(AreaSectionKind::Detail, "D", 240, vec![])],
+        ),
+    ];
+    let saved = saved_data(
+        &[
+            ("t.day", FieldValueType::String),
+            ("t.total", FieldValueType::Number),
+        ],
+        &[&["D1", "50"], &["D1", "200"], &["D2", "120"]],
+    );
+    let doc = rendered(&report, &saved);
+    let texts: Vec<String> = doc.pages[0]
+        .ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Text(t) => Some(t.text.clone()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        texts.iter().any(|t| t == "$0") && texts.iter().any(|t| t == "$200"),
+        "stock Y-axis ticks should carry currency symbol: {texts:?}"
+    );
+    // Exactly one hi-lo bar (D1 spans 50..200; flat D2 emits no bar), plus the grey backdrop rect.
+    let blue_bars = doc.pages[0]
+        .ops
+        .iter()
+        .filter(|op| {
+            matches!(
+                op,
+                DrawOp::Rect(r) if r.fill == Some(rpt_model::Color { a: 255, r: 0x3a, g: 0x65, b: 0x98 }.into())
+            )
+        })
+        .count();
+    assert_eq!(blue_bars, 1, "only D1 has a non-zero hi-lo range");
+}

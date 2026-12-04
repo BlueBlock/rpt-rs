@@ -1,17 +1,36 @@
-//! Stock chart (graph type code 10): a vertical hi-lo bar per category over a numeric value axis.
-//! A High-Low subtype draws just the low→high bar; a High-Low-Open-Close subtype
-//! adds a left open tick and a right close tick. One bar per category (the report's group / the
-//! chart's own bucketing), the low and high being that category's minimum and maximum of the bound
-//! value fields.
+//! Stock chart (graph type code 10): a vertical hi-lo bar per category over a currency-formatted
+//! numeric value axis against a shaded plot frame. A High-Low subtype draws just the low→high bar;
+//! a High-Low-Open-Close subtype adds a left open tick and a right close tick when open/close
+//! series are bound. One slot per category (the report's group / the chart's own bucketing), the
+//! low and high being that category's minimum and maximum of the bound value fields.
 
 #[cfg(test)]
 use super::common::AxisTitles;
-use super::common::{category_label, chart_frame, value_frac, ChartCtx, PALETTE};
-use rpt_model::{Rect, Twips};
+use super::common::{
+    category_label, compute_frame, emit_value_axis_styled, value_frac, AxisChrome, ChartCtx,
+    PALETTE,
+};
+use rpt_model::{Color, Rect, Twips};
 use rpt_pages::{DrawOp, LineOp, Point, RectOp, Stroke};
 
+/// Light grey plot backdrop matching the native engine's stock-chart plot wall (`#d7d7d7`).
+const STOCK_PLOT_BG: Color = Color {
+    a: 255,
+    r: 0xd7,
+    g: 0xd7,
+    b: 0xd7,
+};
+
+/// Medium-dark gridlines that stay crisp against [`STOCK_PLOT_BG`].
+const STOCK_GRID: Color = Color {
+    a: 255,
+    r: 0x73,
+    g: 0x73,
+    b: 0x73,
+};
+
 /// One category's stock values: the low→high range, plus optional open/close ticks (present only for
-/// the OHLC subtype).
+/// the OHLC subtype when open/close bindings are supplied).
 #[derive(Debug, Clone)]
 pub(crate) struct StockPoint {
     pub(crate) label: String,
@@ -23,11 +42,16 @@ pub(crate) struct StockPoint {
     pub(crate) close: Option<f64>,
 }
 
-/// Build the draw-ops for a stock chart of `points` (one per category): the shared value-axis frame,
-/// a thin vertical low→high bar per category, and — for OHLC points — a left open tick and a right
-/// close tick. Category labels are thinned like the other axis families. Returns an empty vec when
-/// there are no points.
-pub(crate) fn stock_chart(cx: &ChartCtx, points: &[StockPoint]) -> Vec<DrawOp> {
+/// Build the draw-ops for a stock chart of `points` (one per category): a grey-filled boxed value
+/// frame with currency-prefixed ticks, a solid vertical low→high bar for every category with a
+/// non-zero span (`high > low`), and — for OHLC points — a left open tick and a right close tick.
+/// Category labels are thinned like the other axis families. Returns an empty vec when there are
+/// no points.
+pub(crate) fn stock_chart(
+    cx: &ChartCtx,
+    points: &[StockPoint],
+    currency_symbol: &str,
+) -> Vec<DrawOp> {
     if points.is_empty() {
         return Vec::new();
     }
@@ -43,11 +67,19 @@ pub(crate) fn stock_chart(cx: &ChartCtx, points: &[StockPoint]) -> Vec<DrawOp> {
 
     // The value scale reserves `points.len()` category slots and scales to the tallest high.
     let series: Vec<(String, f64)> = points.iter().map(|p| (p.label.clone(), p.high)).collect();
-    let f = chart_frame(style, &mut ops, rect, title, axis_titles, &series, &src);
+    let f = compute_frame(style, rect, title, axis_titles, &series);
+    let chrome = AxisChrome {
+        plot_fill: Some(STOCK_PLOT_BG),
+        grid_color: STOCK_GRID,
+        box_frame: true,
+        tick_prefix: currency_symbol,
+    };
+    emit_value_axis_styled(style, &mut ops, &f, rect, title, axis_titles, &chrome, &src);
     let y_at = |v: f64| f.plot_bottom - (value_frac(v, f.max_val) * f.plot_h as f64) as i32;
 
-    let bar_w = (f.slot / 6).clamp(30, 120);
-    let tick = bar_w.max(45);
+    // Solid hi-lo bars roughly half the slot width (matching the native stock chart's bold bars).
+    let bar_w = (f.slot / 2).clamp(45, 240);
+    let tick = (bar_w / 2 + 45).max(60);
     let bar_fill = PALETTE[0];
     let stroke = Stroke {
         color: bar_fill,
@@ -59,19 +91,22 @@ pub(crate) fn stock_chart(cx: &ChartCtx, points: &[StockPoint]) -> Vec<DrawOp> {
         let cx = f.plot_left + i as i32 * f.slot + f.slot / 2;
         let hy = y_at(p.high);
         let ly = y_at(p.low);
-        // The low→high bar, drawn as a thin vertical rect (min 1 twip tall so a flat range shows).
-        ops.push(DrawOp::Rect(RectOp {
-            bounds: Rect {
-                left: Twips(cx - bar_w / 2),
-                top: Twips(hy),
-                width: Twips(bar_w),
-                height: Twips((ly - hy).max(1)),
-            },
-            fill: Some(bar_fill.into()),
-            stroke: None,
-            corner_radius: Twips(0),
-            source: src(),
-        }));
+        // Only emit a vertical range bar when low < high; single-value slots (high == low) have
+        // zero height and stay blank rather than drawing stray horizontal hairlines.
+        if ly > hy {
+            ops.push(DrawOp::Rect(RectOp {
+                bounds: Rect {
+                    left: Twips(cx - bar_w / 2),
+                    top: Twips(hy),
+                    width: Twips(bar_w),
+                    height: Twips(ly - hy),
+                },
+                fill: Some(bar_fill.into()),
+                stroke: None,
+                corner_radius: Twips(0),
+                source: src(),
+            }));
+        }
         // OHLC ticks: open on the left, close on the right.
         if let Some(open) = p.open {
             let oy = y_at(open);
@@ -134,34 +169,64 @@ mod tests {
         }
     }
 
+    /// Filter out the grey plot backdrop rect to leave only the data hi-lo bar rects.
+    fn bar_rects(ops: &[DrawOp]) -> Vec<&RectOp> {
+        ops.iter()
+            .filter_map(|o| match o {
+                DrawOp::Rect(r) if r.fill == Some(PALETTE[0].into()) => Some(r),
+                _ => None,
+            })
+            .collect()
+    }
+
     #[test]
     fn empty_points_yield_no_ops() {
         assert!(stock_chart(
             &ChartCtx::test(rect(), "T", AxisTitles::default(), false),
-            &[]
+            &[],
+            "$",
         )
         .is_empty());
     }
 
-    /// A hi-lo point draws one thin vertical bar per category (taller than it is wide) and no ticks.
+    /// A hi-lo point with `high > low` draws one vertical bar, a grey plot backdrop, and currency-
+    /// prefixed Y-axis ticks. Flat `high == low` slots emit no stray bar.
     #[test]
-    fn hilo_draws_one_vertical_bar_per_category() {
-        let pts = vec![hilo("Jan", 200.0, 40.0), hilo("Feb", 120.0, 80.0)];
+    fn hilo_draws_vertical_bars_only_for_nonzero_spans_and_formats_currency_ticks() {
+        let pts = vec![
+            hilo("Jan", 200.0, 40.0),
+            hilo("Feb", 120.0, 120.0),
+            hilo("Mar", 180.0, 80.0),
+        ];
         let ops = stock_chart(
             &ChartCtx::test(rect(), "", AxisTitles::default(), false),
             &pts,
+            "$",
         );
-        let bars: Vec<&RectOp> = ops
-            .iter()
-            .filter_map(|o| match o {
-                DrawOp::Rect(r) => Some(r),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(bars.len(), pts.len(), "one bar per category");
+        // Plot backdrop fill is present.
+        assert!(
+            ops.iter()
+                .any(|o| matches!(o, DrawOp::Rect(r) if r.fill == Some(STOCK_PLOT_BG.into()))),
+            "expected grey plot backdrop rect"
+        );
+        // Only Jan and Mar have non-zero hi-lo spans; flat Feb draws no bar.
+        let bars = bar_rects(&ops);
+        assert_eq!(bars.len(), 2, "only non-zero spans draw bars");
         assert!(
             bars.iter().all(|b| b.bounds.height.0 > b.bounds.width.0),
             "hi-lo bars are vertical"
+        );
+        // Value-axis ticks carry the currency symbol.
+        let texts: Vec<String> = ops
+            .iter()
+            .filter_map(|o| match o {
+                DrawOp::Text(t) => Some(t.text.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            texts.iter().any(|t| t == "$0") && texts.iter().any(|t| t == "$200"),
+            "currency-prefixed Y ticks expected: {texts:?}"
         );
     }
 
@@ -172,13 +237,11 @@ mod tests {
         let ops = stock_chart(
             &ChartCtx::test(rect(), "", AxisTitles::default(), false),
             &pts,
+            "$",
         );
-        let heights: Vec<i32> = ops
-            .iter()
-            .filter_map(|o| match o {
-                DrawOp::Rect(r) => Some(r.bounds.height.0),
-                _ => None,
-            })
+        let heights: Vec<i32> = bar_rects(&ops)
+            .into_iter()
+            .map(|r| r.bounds.height.0)
             .collect();
         assert!(
             heights[0] > heights[1],
@@ -187,7 +250,7 @@ mod tests {
     }
 
     /// An OHLC point adds an open tick (left) and a close tick (right) — two extra line segments per
-    /// point beyond the two axis lines the frame draws.
+    /// point beyond the boxed frame and gridlines.
     #[test]
     fn ohlc_adds_open_and_close_ticks() {
         let pts = vec![StockPoint {
@@ -200,15 +263,15 @@ mod tests {
         let ops = stock_chart(
             &ChartCtx::test(rect(), "", AxisTitles::default(), false),
             &pts,
+            "$",
         );
-        // The two frame axes plus the open + close ticks = 4 line ops (no gridlines at this scale
-        // would still leave the two axes; the ticks are the delta over the hi-lo case).
         let lines = ops.iter().filter(|o| matches!(o, DrawOp::Line(_))).count();
         let hilo_lines = {
             let h = vec![hilo("Jan", 200.0, 40.0)];
             stock_chart(
                 &ChartCtx::test(rect(), "", AxisTitles::default(), false),
                 &h,
+                "$",
             )
             .iter()
             .filter(|o| matches!(o, DrawOp::Line(_)))
