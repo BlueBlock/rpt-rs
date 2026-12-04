@@ -5,7 +5,9 @@ use rpt_model::{AreaSectionKind, Rect};
 use rpt_pages::{DrawOp, PageBackend, PagedDocument, Point};
 use rpt_render::{Locale, RenderOptions, ReportDocument};
 use rpt_render_pdf::{FontSource, PdfBackend, PdfOptions};
-use rpt_render_winprint::{PrintSummary, WinPrintBackend, WinPrintOptions};
+use rpt_render_winprint::{
+    default_printer, list_printers, PrintSummary, PrinterInfo, WinPrintBackend, WinPrintOptions,
+};
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
@@ -25,6 +27,236 @@ pub enum ZoomMode {
     FitPage,
     /// Fixed zoom percentage (`25..=400`).
     Custom(u32),
+}
+
+/// Page selection mode inside the interactive Print Preview overlay.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrintPageSelection {
+    /// Print every page in the report.
+    All,
+    /// Print only the page that was active when Print Preview opened.
+    Current,
+    /// Print a custom 1-based inclusive range (`from..=to`).
+    Range {
+        /// 1-based starting page number.
+        from: usize,
+        /// 1-based ending page number.
+        to: usize,
+    },
+}
+
+/// Sheet layout inside the live Print Preview stage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PreviewSpread {
+    /// Single full-size sheet centered in the preview stage.
+    #[default]
+    OneUp,
+    /// Two consecutive sheets side by side.
+    TwoUp,
+}
+
+/// State of the interactive Chrome/Acrobat-style Print Preview overlay.
+#[derive(Debug, Clone)]
+pub struct PrintPreviewState {
+    /// Installed Windows printers enumerated from the Print Spooler.
+    pub printers: Vec<PrinterInfo>,
+    /// Index into [`Self::printers`] of the selected printer.
+    pub selected_printer: usize,
+    /// Scroll offset for the printer list when many printers are installed.
+    pub printer_scroll: usize,
+    /// Selected page mode (`All`, `Current`, or `Range`).
+    pub selection: PrintPageSelection,
+    /// 0-based viewer page index when Print Preview was opened (used by [`PrintPageSelection::Current`]).
+    pub origin_page_index: usize,
+    /// Total pages in the loaded report.
+    pub total_pages: usize,
+    /// Current 0-based offset into [`Self::selected_page_indices`].
+    pub preview_pos: usize,
+    /// Number of copies (`1..=99`).
+    pub copies: u16,
+    /// Preview in luminance grayscale (simulates monochrome laser printers).
+    pub grayscale: bool,
+    /// Overlay dashed printable-margin guides onto the live preview sheet(s).
+    pub show_margins: bool,
+    /// 1-Up single sheet or 2-Up side-by-side spread.
+    pub spread: PreviewSpread,
+}
+
+impl PrintPreviewState {
+    /// Open Print Preview populated from the host Windows Print Spooler.
+    pub fn open(
+        total_pages: usize,
+        current_page_index: usize,
+        preferred_printer: Option<&str>,
+    ) -> Self {
+        let printers = list_printers().unwrap_or_default();
+        let default_name = preferred_printer
+            .map(ToOwned::to_owned)
+            .or_else(|| default_printer().ok().flatten());
+        let selected_printer = default_name
+            .as_deref()
+            .and_then(|want| {
+                printers
+                    .iter()
+                    .position(|p| p.name.eq_ignore_ascii_case(want))
+            })
+            .unwrap_or(0);
+        Self::with_printers(total_pages, current_page_index, printers, selected_printer)
+    }
+
+    /// Construct Print Preview with an explicit printer list (useful for unit tests).
+    pub fn with_printers(
+        total_pages: usize,
+        current_page_index: usize,
+        printers: Vec<PrinterInfo>,
+        selected_printer: usize,
+    ) -> Self {
+        let clamped_total = total_pages.max(1);
+        let origin = current_page_index.min(clamped_total - 1);
+        let sel = if printers.is_empty() {
+            0
+        } else {
+            selected_printer.min(printers.len() - 1)
+        };
+        Self {
+            printers,
+            selected_printer: sel,
+            printer_scroll: sel.saturating_sub(3),
+            selection: PrintPageSelection::All,
+            origin_page_index: origin,
+            total_pages: clamped_total,
+            preview_pos: origin,
+            copies: 1,
+            grayscale: false,
+            show_margins: true,
+            spread: PreviewSpread::OneUp,
+        }
+    }
+
+    /// Currently selected Windows printer name (`None` = system default).
+    pub fn selected_printer_name(&self) -> Option<String> {
+        self.printers
+            .get(self.selected_printer)
+            .map(|p| p.name.clone())
+    }
+
+    /// 0-based page indices included in the active print selection.
+    pub fn selected_page_indices(&self) -> Vec<usize> {
+        match self.selection {
+            PrintPageSelection::All => (0..self.total_pages).collect(),
+            PrintPageSelection::Current => vec![self.origin_page_index.min(self.total_pages - 1)],
+            PrintPageSelection::Range { from, to } => {
+                let lo = from.clamp(1, self.total_pages);
+                let hi = to.clamp(lo, self.total_pages);
+                ((lo - 1)..hi).collect()
+            }
+        }
+    }
+
+    /// 1-based inclusive page range to pass to [`ViewerState::print_document`] (`None` = all pages).
+    pub fn page_range(&self) -> Option<RangeInclusive<usize>> {
+        match self.selection {
+            PrintPageSelection::All => None,
+            PrintPageSelection::Current => {
+                let p = self.origin_page_index.min(self.total_pages - 1) + 1;
+                Some(p..=p)
+            }
+            PrintPageSelection::Range { from, to } => {
+                let lo = from.clamp(1, self.total_pages);
+                let hi = to.clamp(lo, self.total_pages);
+                Some(lo..=hi)
+            }
+        }
+    }
+
+    /// Total physical sheets that will be printed (`selected_pages * copies`).
+    pub fn total_sheets(&self) -> usize {
+        self.selected_page_indices().len() * self.copies as usize
+    }
+
+    /// Clamp [`Self::preview_pos`] after changing the page selection or spread.
+    pub fn clamp_preview_pos(&mut self) {
+        let len = self.selected_page_indices().len();
+        if len == 0 {
+            self.preview_pos = 0;
+        } else {
+            self.preview_pos = self.preview_pos.min(len - 1);
+            if self.spread == PreviewSpread::TwoUp && self.preview_pos % 2 == 1 {
+                self.preview_pos -= 1;
+            }
+        }
+    }
+
+    /// Switch page selection mode and keep the preview position valid.
+    pub fn set_selection(&mut self, sel: PrintPageSelection) {
+        self.selection = sel;
+        self.preview_pos = 0;
+        self.clamp_preview_pos();
+    }
+
+    /// Step the custom range `from` endpoint by `delta` (`+1` / `-1`).
+    pub fn adjust_from(&mut self, delta: isize) {
+        let (cur_from, cur_to) = match self.selection {
+            PrintPageSelection::Range { from, to } => (from, to),
+            _ => (1, self.total_pages),
+        };
+        let next_from = (cur_from as isize + delta).clamp(1, self.total_pages as isize) as usize;
+        let next_to = cur_to.max(next_from);
+        self.selection = PrintPageSelection::Range {
+            from: next_from,
+            to: next_to,
+        };
+        self.clamp_preview_pos();
+    }
+
+    /// Step the custom range `to` endpoint by `delta` (`+1` / `-1`).
+    pub fn adjust_to(&mut self, delta: isize) {
+        let (cur_from, cur_to) = match self.selection {
+            PrintPageSelection::Range { from, to } => (from, to),
+            _ => (1, self.total_pages),
+        };
+        let next_to = (cur_to as isize + delta).clamp(1, self.total_pages as isize) as usize;
+        let next_from = cur_from.min(next_to);
+        self.selection = PrintPageSelection::Range {
+            from: next_from,
+            to: next_to,
+        };
+        self.clamp_preview_pos();
+    }
+
+    /// Adjust copies (`1..=99`).
+    pub fn adjust_copies(&mut self, delta: i32) {
+        self.copies = (self.copies as i32 + delta).clamp(1, 99) as u16;
+    }
+
+    /// Advance to the next page (or next 2-Up spread) in the selected range.
+    pub fn step_next(&mut self) -> bool {
+        let len = self.selected_page_indices().len();
+        let step = match self.spread {
+            PreviewSpread::OneUp => 1,
+            PreviewSpread::TwoUp => 2,
+        };
+        if self.preview_pos + step < len {
+            self.preview_pos += step;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Step back to the previous page (or previous 2-Up spread) in the selected range.
+    pub fn step_prev(&mut self) -> bool {
+        let step = match self.spread {
+            PreviewSpread::OneUp => 1,
+            PreviewSpread::TwoUp => 2,
+        };
+        if self.preview_pos > 0 {
+            self.preview_pos = self.preview_pos.saturating_sub(step);
+            true
+        } else {
+            false
+        }
+    }
 }
 
 /// Active tab inside the left navigation sidebar.
@@ -116,7 +348,7 @@ pub fn usage_text() -> String {
          KEYBOARD SHORTCUTS:\n\
          \tCtrl+O               open .rpt file (or drag & drop onto window)\n\
          \tCtrl+S               export to PDF (Save As dialog)\n\
-         \tCtrl+P               print (Windows Print dialog)\n\
+         \tCtrl+P               open interactive Print Preview\n\
          \tCtrl+F / F3          focus Find bar / next match (Shift+F3 previous)\n\
          \tCtrl+B               toggle navigation sidebar (Pages / Outline / Inspect)\n\
          \tPgDn / PgUp / Home / End   navigate pages\n\
@@ -317,6 +549,8 @@ pub struct ViewerState {
     pub system_fonts: bool,
     /// Optional render locale tag for re-opening reports.
     pub locale: Option<String>,
+    /// Active Print Preview overlay state (`None` when viewing normally).
+    pub print_preview: Option<PrintPreviewState>,
 }
 
 impl ViewerState {
@@ -348,6 +582,7 @@ impl ViewerState {
             printer: args.printer.clone(),
             system_fonts: args.system_fonts,
             locale: args.locale.clone(),
+            print_preview: None,
         }
     }
 
@@ -378,6 +613,7 @@ impl ViewerState {
         self.matches.clear();
         self.active_match = None;
         self.search_query = None;
+        self.print_preview = None;
         self.status_banner = Some(format!("Loaded {} page(s)", self.doc.pages.len()));
     }
 
@@ -1007,5 +1243,55 @@ mod tests {
         let bytes = std::fs::read(&out).unwrap();
         assert!(bytes.starts_with(b"%PDF-"));
         let _ = std::fs::remove_file(&out);
+    }
+
+    #[test]
+    fn print_preview_state_manages_ranges_copies_and_navigation() {
+        let printers = vec![
+            PrinterInfo {
+                name: "Brother HL-L3295CDW".into(),
+                driver: "Brother PCL".into(),
+                port: "TS001".into(),
+                is_default: true,
+            },
+            PrinterInfo {
+                name: "Microsoft Print to PDF".into(),
+                driver: "Microsoft Print To PDF".into(),
+                port: "PORTPROMPT:".into(),
+                is_default: false,
+            },
+        ];
+        let mut pp = PrintPreviewState::with_printers(5, 2, printers, 0);
+        assert_eq!(
+            pp.selected_printer_name().as_deref(),
+            Some("Brother HL-L3295CDW")
+        );
+        assert_eq!(pp.selected_page_indices(), vec![0, 1, 2, 3, 4]);
+        assert_eq!(pp.page_range(), None);
+        assert_eq!(pp.total_sheets(), 5);
+
+        // Current page mode isolates page 3 (0-based index 2).
+        pp.set_selection(PrintPageSelection::Current);
+        assert_eq!(pp.selected_page_indices(), vec![2]);
+        assert_eq!(pp.page_range(), Some(3..=3));
+        assert_eq!(pp.total_sheets(), 1);
+
+        // Custom range 2..=4 with 3 copies = 9 sheets.
+        pp.set_selection(PrintPageSelection::Range { from: 2, to: 4 });
+        pp.adjust_copies(2);
+        assert_eq!(pp.copies, 3);
+        assert_eq!(pp.selected_page_indices(), vec![1, 2, 3]);
+        assert_eq!(pp.page_range(), Some(2..=4));
+        assert_eq!(pp.total_sheets(), 9);
+        assert!(pp.step_next());
+        assert_eq!(pp.preview_pos, 1);
+        assert!(pp.step_prev());
+        assert_eq!(pp.preview_pos, 0);
+
+        // 2-Up spread aligns preview_pos on even pairs.
+        pp.spread = PreviewSpread::TwoUp;
+        assert!(pp.step_next());
+        assert_eq!(pp.preview_pos, 2);
+        assert!(!pp.step_next());
     }
 }

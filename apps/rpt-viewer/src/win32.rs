@@ -14,7 +14,10 @@
 #![cfg(windows)]
 
 use crate::dialogs;
-use crate::state::{SidebarTab, ViewerError, ViewerState, ZoomMode};
+use crate::state::{
+    PreviewSpread, PrintPageSelection, PrintPreviewState, SidebarTab, ViewerError, ViewerState,
+    ZoomMode,
+};
 use rpt_render_winprint::{paint_page_to_hdc, render_page_to_rgba, DeviceMetrics, RgbaPage};
 use std::collections::HashMap;
 use windows::core::PCWSTR;
@@ -28,7 +31,8 @@ use windows::Win32::Graphics::Gdi::{
     BITMAPINFOHEADER, BI_RGB, CLEARTYPE_QUALITY, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET,
     DEFAULT_PITCH, DIB_RGB_COLORS, DT_CENTER, DT_END_ELLIPSIS, DT_LEFT, DT_NOPREFIX, DT_RIGHT,
     DT_SINGLELINE, DT_VCENTER, DT_WORDBREAK, FF_SWISS, FW_NORMAL, FW_SEMIBOLD, HDC, HFONT, HGDIOBJ,
-    NULL_BRUSH, OUT_DEFAULT_PRECIS, PAINTSTRUCT, PS_SOLID, SRCCOPY, TA_LEFT, TA_TOP, TRANSPARENT,
+    NULL_BRUSH, OUT_DEFAULT_PRECIS, PAINTSTRUCT, PS_DASH, PS_SOLID, SRCCOPY, TA_LEFT, TA_TOP,
+    TRANSPARENT,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::SetScrollInfo;
@@ -101,6 +105,31 @@ enum ButtonId {
     TabOutline,
     TabInspect,
     WelcomeOpen,
+    // Interactive Print Preview overlay controls
+    PpSelectPrinter(usize),
+    PpPrinterPrev,
+    PpPrinterNext,
+    PpPagesAll,
+    PpPagesCurrent,
+    PpPagesRange,
+    PpFromDec,
+    PpFromInc,
+    PpToDec,
+    PpToInc,
+    PpCopiesDec,
+    PpCopiesInc,
+    PpColor,
+    PpGrayscale,
+    PpOneUp,
+    PpTwoUp,
+    PpToggleMargins,
+    PpFirst,
+    PpPrev,
+    PpNext,
+    PpLast,
+    PpSystemDialog,
+    PpCancel,
+    PpConfirmPrint,
 }
 
 #[derive(Debug, Clone)]
@@ -150,6 +179,8 @@ struct WindowApp {
     hovered_sidebar_idx: Option<usize>,
     /// Thumbnail cache keyed by `(doc_generation, page_index)`.
     thumbs: HashMap<(u64, usize), CachedThumb>,
+    /// Grayscale print-preview cache keyed by `(doc_generation, page_index, preview_dpi)`.
+    gray_cache: HashMap<(u64, usize, u32), CachedThumb>,
     /// Drag-to-pan state.
     dragging: bool,
     drag_moved: bool,
@@ -183,6 +214,7 @@ impl WindowApp {
             sidebar_hits: Vec::new(),
             hovered_sidebar_idx: None,
             thumbs: HashMap::new(),
+            gray_cache: HashMap::new(),
             dragging: false,
             drag_moved: false,
             drag_start_x: 0,
@@ -246,8 +278,51 @@ impl WindowApp {
         self.thumbs.get(&key)
     }
 
+    fn get_or_build_gray_page(&mut self, page_index: usize, dpi: u32) -> Option<&CachedThumb> {
+        let key = (self.state.doc_generation, page_index, dpi);
+        if !self.gray_cache.contains_key(&key) {
+            if self.gray_cache.len() >= 16 {
+                self.gray_cache.clear();
+            }
+            if let Ok(RgbaPage {
+                width,
+                height,
+                rgba,
+            }) = render_page_to_rgba(&self.state.doc, page_index, dpi)
+            {
+                let mut bgra = Vec::with_capacity(rgba.len());
+                for px in rgba.as_chunks::<4>().0 {
+                    let y = ((77u32 * px[0] as u32 + 150u32 * px[1] as u32 + 29u32 * px[2] as u32)
+                        >> 8) as u8;
+                    bgra.push(y);
+                    bgra.push(y);
+                    bgra.push(y);
+                    bgra.push(255);
+                }
+                self.gray_cache.insert(
+                    key,
+                    CachedThumb {
+                        width,
+                        height,
+                        bgra,
+                    },
+                );
+            }
+        }
+        self.gray_cache.get(&key)
+    }
+
     fn layout_chrome(&mut self, cw: i32, ch: i32) {
         self.buttons.clear();
+        if self.state.print_preview.is_some() {
+            if !self.find_edit.is_invalid() {
+                unsafe {
+                    let _ = ShowWindow(self.find_edit, SW_HIDE);
+                }
+            }
+            self.layout_print_preview(cw, ch);
+            return;
+        }
         let tb_h = self.toolbar_h();
         let pad = self.sc(8);
         let btn_h = self.sc(28);
@@ -474,6 +549,314 @@ impl WindowApp {
                 label: "Open .rpt Report\u{2026}".into(),
                 active: false,
             });
+        }
+    }
+
+    fn layout_print_preview(&mut self, cw: i32, ch: i32) {
+        let Some(pp) = self.state.print_preview.clone() else {
+            return;
+        };
+        let panel_w = self.sc(316);
+        let pad = self.sc(16);
+        let inner_w = panel_w - 2 * pad;
+        let gap = self.sc(6);
+
+        let mut y = self.sc(78);
+
+        // Printer list scroll buttons if > 4 printers.
+        if pp.printers.len() > 4 {
+            let sw = self.sc(22);
+            let sh = self.sc(18);
+            self.buttons.push(UiButton {
+                id: ButtonId::PpPrinterPrev,
+                rect: RECT {
+                    left: panel_w - pad - 2 * sw - self.sc(4),
+                    top: y - self.sc(2),
+                    right: panel_w - pad - sw - self.sc(4),
+                    bottom: y - self.sc(2) + sh,
+                },
+                label: "\u{25B2}".into(),
+                active: false,
+            });
+            self.buttons.push(UiButton {
+                id: ButtonId::PpPrinterNext,
+                rect: RECT {
+                    left: panel_w - pad - sw,
+                    top: y - self.sc(2),
+                    right: panel_w - pad,
+                    bottom: y - self.sc(2) + sh,
+                },
+                label: "\u{25BC}".into(),
+                active: false,
+            });
+        }
+        y += self.sc(20);
+
+        // Printer rows (up to 4 visible).
+        let row_h = self.sc(36);
+        let visible_rows = pp.printers.len().clamp(1, 4);
+        for slot in 0..visible_rows {
+            let idx = pp.printer_scroll + slot;
+            if let Some(printer) = pp.printers.get(idx) {
+                self.buttons.push(UiButton {
+                    id: ButtonId::PpSelectPrinter(idx),
+                    rect: RECT {
+                        left: pad,
+                        top: y,
+                        right: panel_w - pad,
+                        bottom: y + row_h,
+                    },
+                    label: printer.name.clone(),
+                    active: idx == pp.selected_printer,
+                });
+            }
+            y += row_h + self.sc(4);
+        }
+        y += self.sc(12);
+
+        // PAGES segmented control: All | Current | Range.
+        y += self.sc(20); // section header
+        let seg_h = self.sc(28);
+        let seg3_w = (inner_w - 2 * gap) / 3;
+        let page_modes = [
+            (
+                ButtonId::PpPagesAll,
+                "All",
+                matches!(pp.selection, PrintPageSelection::All),
+            ),
+            (
+                ButtonId::PpPagesCurrent,
+                "Current",
+                matches!(pp.selection, PrintPageSelection::Current),
+            ),
+            (
+                ButtonId::PpPagesRange,
+                "Range",
+                matches!(pp.selection, PrintPageSelection::Range { .. }),
+            ),
+        ];
+        for (i, (id, lbl, active)) in page_modes.into_iter().enumerate() {
+            let l = pad + i as i32 * (seg3_w + gap);
+            self.buttons.push(UiButton {
+                id,
+                rect: RECT {
+                    left: l,
+                    top: y,
+                    right: l + seg3_w,
+                    bottom: y + seg_h,
+                },
+                label: lbl.into(),
+                active,
+            });
+        }
+        y += seg_h + self.sc(8);
+
+        // Custom range From / To steppers when Range is selected.
+        if matches!(pp.selection, PrintPageSelection::Range { .. }) {
+            let st_w = self.sc(26);
+            let st_h = self.sc(26);
+            let from_dec_l = pad + self.sc(38);
+            let from_inc_l = from_dec_l + st_w + self.sc(32);
+            let to_dec_l = pad + inner_w / 2 + self.sc(28);
+            let to_inc_l = to_dec_l + st_w + self.sc(32);
+            for (id, left, lbl) in [
+                (ButtonId::PpFromDec, from_dec_l, "\u{2212}"),
+                (ButtonId::PpFromInc, from_inc_l, "+"),
+                (ButtonId::PpToDec, to_dec_l, "\u{2212}"),
+                (ButtonId::PpToInc, to_inc_l, "+"),
+            ] {
+                self.buttons.push(UiButton {
+                    id,
+                    rect: RECT {
+                        left,
+                        top: y,
+                        right: left + st_w,
+                        bottom: y + st_h,
+                    },
+                    label: lbl.into(),
+                    active: false,
+                });
+            }
+            y += st_h + self.sc(10);
+        }
+
+        // COPIES row (label on left, [-] N [+] on right).
+        y += self.sc(6);
+        let st_w = self.sc(28);
+        let st_h = self.sc(26);
+        let copies_inc_l = panel_w - pad - st_w;
+        let copies_dec_l = copies_inc_l - self.sc(40) - st_w;
+        self.buttons.push(UiButton {
+            id: ButtonId::PpCopiesDec,
+            rect: RECT {
+                left: copies_dec_l,
+                top: y,
+                right: copies_dec_l + st_w,
+                bottom: y + st_h,
+            },
+            label: "\u{2212}".into(),
+            active: false,
+        });
+        self.buttons.push(UiButton {
+            id: ButtonId::PpCopiesInc,
+            rect: RECT {
+                left: copies_inc_l,
+                top: y,
+                right: copies_inc_l + st_w,
+                bottom: y + st_h,
+            },
+            label: "+".into(),
+            active: false,
+        });
+        y += st_h + self.sc(16);
+
+        // COLOR MODE: Color | Grayscale.
+        y += self.sc(20);
+        let seg2_w = (inner_w - gap) / 2;
+        self.buttons.push(UiButton {
+            id: ButtonId::PpColor,
+            rect: RECT {
+                left: pad,
+                top: y,
+                right: pad + seg2_w,
+                bottom: y + seg_h,
+            },
+            label: "Color".into(),
+            active: !pp.grayscale,
+        });
+        self.buttons.push(UiButton {
+            id: ButtonId::PpGrayscale,
+            rect: RECT {
+                left: pad + seg2_w + gap,
+                top: y,
+                right: pad + 2 * seg2_w + gap,
+                bottom: y + seg_h,
+            },
+            label: "Grayscale".into(),
+            active: pp.grayscale,
+        });
+        y += seg_h + self.sc(14);
+
+        // PREVIEW LAYOUT & GUIDES: 1-Up | 2-Up + Show Printable Margins toggle.
+        y += self.sc(20);
+        self.buttons.push(UiButton {
+            id: ButtonId::PpOneUp,
+            rect: RECT {
+                left: pad,
+                top: y,
+                right: pad + seg2_w,
+                bottom: y + seg_h,
+            },
+            label: "1-Up Sheet".into(),
+            active: pp.spread == PreviewSpread::OneUp,
+        });
+        self.buttons.push(UiButton {
+            id: ButtonId::PpTwoUp,
+            rect: RECT {
+                left: pad + seg2_w + gap,
+                top: y,
+                right: pad + 2 * seg2_w + gap,
+                bottom: y + seg_h,
+            },
+            label: "2-Up Spread".into(),
+            active: pp.spread == PreviewSpread::TwoUp,
+        });
+        y += seg_h + self.sc(8);
+
+        self.buttons.push(UiButton {
+            id: ButtonId::PpToggleMargins,
+            rect: RECT {
+                left: pad,
+                top: y,
+                right: panel_w - pad,
+                bottom: y + seg_h,
+            },
+            label: if pp.show_margins {
+                "\u{2713} Show Printable Margins".into()
+            } else {
+                "Show Printable Margins".into()
+            },
+            active: pp.show_margins,
+        });
+
+        // Bottom sticky action footer inside left panel.
+        let footer_top = (ch - self.sc(104)).max(y + seg_h + self.sc(16));
+        let sys_h = self.sc(28);
+        self.buttons.push(UiButton {
+            id: ButtonId::PpSystemDialog,
+            rect: RECT {
+                left: pad,
+                top: footer_top + self.sc(12),
+                right: panel_w - pad,
+                bottom: footer_top + self.sc(12) + sys_h,
+            },
+            label: "Windows Driver Dialog\u{2026}".into(),
+            active: false,
+        });
+
+        let cta_y = footer_top + self.sc(12) + sys_h + self.sc(10);
+        let cta_h = self.sc(36);
+        let cancel_w = (inner_w * 38) / 100;
+        self.buttons.push(UiButton {
+            id: ButtonId::PpCancel,
+            rect: RECT {
+                left: pad,
+                top: cta_y,
+                right: pad + cancel_w,
+                bottom: cta_y + cta_h,
+            },
+            label: "Cancel".into(),
+            active: false,
+        });
+        self.buttons.push(UiButton {
+            id: ButtonId::PpConfirmPrint,
+            rect: RECT {
+                left: pad + cancel_w + gap,
+                top: cta_y,
+                right: panel_w - pad,
+                bottom: cta_y + cta_h,
+            },
+            label: "Print".into(),
+            active: true,
+        });
+
+        // Top preview navigation bar centered over the right live preview stage.
+        let stage_w = (cw - panel_w).max(1);
+        let bar_h = self.sc(46);
+        let btn_h = self.sc(28);
+        let btn_y = (bar_h - btn_h) / 2;
+        let nav_w = self.sc(28);
+        let readout_w = self.sc(126);
+        let total_nav_w = 4 * nav_w + 4 * gap + readout_w;
+        let mut nx = panel_w + (stage_w - total_nav_w) / 2;
+        for (id, lbl) in [(ButtonId::PpFirst, "|<"), (ButtonId::PpPrev, "<")] {
+            self.buttons.push(UiButton {
+                id,
+                rect: RECT {
+                    left: nx,
+                    top: btn_y,
+                    right: nx + nav_w,
+                    bottom: btn_y + btn_h,
+                },
+                label: lbl.into(),
+                active: false,
+            });
+            nx += nav_w + gap;
+        }
+        nx += readout_w + gap;
+        for (id, lbl) in [(ButtonId::PpNext, ">"), (ButtonId::PpLast, ">|")] {
+            self.buttons.push(UiButton {
+                id,
+                rect: RECT {
+                    left: nx,
+                    top: btn_y,
+                    right: nx + nav_w,
+                    bottom: btn_y + btn_h,
+                },
+                label: lbl.into(),
+                active: false,
+            });
+            nx += nav_w + gap;
         }
     }
 
@@ -835,6 +1218,7 @@ fn trigger_open(hwnd: HWND, app: &mut WindowApp) {
             show_error_box(hwnd, "Open Report Error", &e.to_string());
         } else {
             app.thumbs.clear();
+            app.gray_cache.clear();
             app.suppress_find_event = true;
             let empty = to_wide_null("");
             if !app.find_edit.is_invalid() {
@@ -863,12 +1247,46 @@ fn trigger_print(hwnd: HWND, app: &mut WindowApp) {
     if app.state.source_path.is_none() || app.state.page_count() == 0 {
         return;
     }
+    app.state.print_preview = Some(PrintPreviewState::open(
+        app.state.page_count(),
+        app.state.page_index,
+        app.state.printer.as_deref(),
+    ));
+    app.hovered_btn = None;
+    app.hovered_sidebar_idx = None;
+    refresh_window(hwnd, app);
+}
+
+fn trigger_confirm_print(hwnd: HWND, app: &mut WindowApp) {
+    let Some(pp) = app.state.print_preview.clone() else {
+        return;
+    };
+    match app
+        .state
+        .print_document(pp.selected_printer_name(), pp.copies, pp.page_range())
+    {
+        Ok(_) => {
+            app.state.print_preview = None;
+            refresh_window(hwnd, app);
+        }
+        Err(e) => {
+            show_error_box(hwnd, "Print Error", &e.to_string());
+        }
+    }
+}
+
+fn trigger_system_print_dialog(hwnd: HWND, app: &mut WindowApp) {
+    if app.state.source_path.is_none() || app.state.page_count() == 0 {
+        return;
+    }
     if let Some(choice) = dialogs::print_dialog(hwnd, app.state.page_count()) {
         if let Err(e) =
             app.state
                 .print_document(choice.printer_name, choice.copies, choice.page_range)
         {
             show_error_box(hwnd, "Print Error", &e.to_string());
+        } else {
+            app.state.print_preview = None;
         }
         refresh_window(hwnd, app);
     }
@@ -938,6 +1356,149 @@ fn handle_button_click(hwnd: HWND, app: &mut WindowApp, id: ButtonId) {
             app.state.sidebar_scroll = 0;
             refresh_window(hwnd, app);
         }
+        ButtonId::PpSelectPrinter(idx) => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                if idx < pp.printers.len() {
+                    pp.selected_printer = idx;
+                }
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpPrinterPrev => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.printer_scroll = pp.printer_scroll.saturating_sub(1);
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpPrinterNext => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                if pp.printer_scroll + 4 < pp.printers.len() {
+                    pp.printer_scroll += 1;
+                }
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpPagesAll => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.set_selection(PrintPageSelection::All);
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpPagesCurrent => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.set_selection(PrintPageSelection::Current);
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpPagesRange => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                let total = pp.total_pages;
+                if !matches!(pp.selection, PrintPageSelection::Range { .. }) {
+                    pp.set_selection(PrintPageSelection::Range { from: 1, to: total });
+                }
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpFromDec => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.adjust_from(-1);
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpFromInc => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.adjust_from(1);
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpToDec => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.adjust_to(-1);
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpToInc => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.adjust_to(1);
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpCopiesDec => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.adjust_copies(-1);
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpCopiesInc => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.adjust_copies(1);
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpColor => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.grayscale = false;
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpGrayscale => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.grayscale = true;
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpOneUp => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.spread = PreviewSpread::OneUp;
+                pp.clamp_preview_pos();
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpTwoUp => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.spread = PreviewSpread::TwoUp;
+                pp.clamp_preview_pos();
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpToggleMargins => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.show_margins = !pp.show_margins;
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpFirst => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.preview_pos = 0;
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpPrev => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.step_prev();
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpNext => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                pp.step_next();
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpLast => {
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                let len = pp.selected_page_indices().len();
+                pp.preview_pos = len.saturating_sub(1);
+                pp.clamp_preview_pos();
+            }
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpSystemDialog => trigger_system_print_dialog(hwnd, app),
+        ButtonId::PpCancel => {
+            app.state.print_preview = None;
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PpConfirmPrint => trigger_confirm_print(hwnd, app),
     }
 }
 
@@ -1035,6 +1596,25 @@ unsafe extern "system" fn wnd_proc(
             }
 
             let new_btn = app.hit_button(x, y);
+            if app.state.print_preview.is_some() {
+                let cursor_id = if new_btn.is_some() {
+                    IDC_HAND
+                } else {
+                    IDC_ARROW
+                };
+                if let Ok(cur) = unsafe { LoadCursorW(None, cursor_id) } {
+                    unsafe {
+                        windows::Win32::UI::WindowsAndMessaging::SetCursor(Some(cur));
+                    }
+                }
+                if new_btn != app.hovered_btn {
+                    app.hovered_btn = new_btn;
+                    unsafe {
+                        let _ = InvalidateRect(Some(hwnd), None, false);
+                    }
+                }
+                return LRESULT(0);
+            }
             let new_sb = app
                 .sidebar_hits
                 .iter()
@@ -1075,6 +1655,9 @@ unsafe extern "system" fn wnd_proc(
 
             if let Some(id) = app.hit_button(x, y) {
                 handle_button_click(hwnd, app, id);
+                return LRESULT(0);
+            }
+            if app.state.print_preview.is_some() {
                 return LRESULT(0);
             }
             if let Some((_, page_idx, y_tw)) = app
@@ -1132,6 +1715,22 @@ unsafe extern "system" fn wnd_proc(
             };
             unsafe {
                 let _ = windows::Win32::Graphics::Gdi::ScreenToClient(hwnd, &mut pt);
+            }
+            let panel_w = app.sc(316);
+            if let Some(pp) = app.state.print_preview.as_mut() {
+                if pt.x < panel_w {
+                    if delta > 0 {
+                        pp.printer_scroll = pp.printer_scroll.saturating_sub(1);
+                    } else if pp.printer_scroll + 4 < pp.printers.len() {
+                        pp.printer_scroll += 1;
+                    }
+                } else if delta > 0 {
+                    pp.step_prev();
+                } else {
+                    pp.step_next();
+                }
+                refresh_window(hwnd, app);
+                return LRESULT(0);
             }
             let sb_w = app.sidebar_w();
             if pt.x < sb_w && pt.y >= app.toolbar_h() {
@@ -1207,6 +1806,43 @@ unsafe extern "system" fn wnd_proc(
             let vk = VIRTUAL_KEY(wparam.0 as u16);
             let ctrl = is_key_down(VK_CONTROL);
             let shift = is_key_down(VK_SHIFT);
+            if app.state.print_preview.is_some() {
+                match vk {
+                    VK_ESCAPE => {
+                        app.state.print_preview = None;
+                        refresh_window(hwnd, app);
+                    }
+                    VK_RETURN => trigger_confirm_print(hwnd, app),
+                    VK_RIGHT | VK_NEXT | VK_DOWN => {
+                        if let Some(pp) = app.state.print_preview.as_mut() {
+                            pp.step_next();
+                        }
+                        refresh_window(hwnd, app);
+                    }
+                    VK_LEFT | VK_PRIOR | VK_UP => {
+                        if let Some(pp) = app.state.print_preview.as_mut() {
+                            pp.step_prev();
+                        }
+                        refresh_window(hwnd, app);
+                    }
+                    VK_HOME => {
+                        if let Some(pp) = app.state.print_preview.as_mut() {
+                            pp.preview_pos = 0;
+                        }
+                        refresh_window(hwnd, app);
+                    }
+                    VK_END => {
+                        if let Some(pp) = app.state.print_preview.as_mut() {
+                            let len = pp.selected_page_indices().len();
+                            pp.preview_pos = len.saturating_sub(1);
+                            pp.clamp_preview_pos();
+                        }
+                        refresh_window(hwnd, app);
+                    }
+                    _ => {}
+                }
+                return LRESULT(0);
+            }
             match vk {
                 VK_ESCAPE => unsafe { PostQuitMessage(0) },
                 VK_NEXT | VK_RIGHT => {
@@ -1403,6 +2039,20 @@ fn paint_all(hwnd: HWND, app: &mut WindowApp) {
     let mem_dc = unsafe { CreateCompatibleDC(Some(hdc)) };
     let bmp = unsafe { CreateCompatibleBitmap(hdc, cw, ch) };
     let prev_bmp = unsafe { SelectObject(mem_dc, HGDIOBJ(bmp.0)) };
+
+    if app.state.print_preview.is_some() {
+        app.sheet = SheetGeom::default();
+        app.sync_scrollbars(hwnd);
+        paint_print_preview(mem_dc, app, cw, ch);
+        unsafe {
+            let _ = BitBlt(hdc, 0, 0, cw, ch, Some(mem_dc), 0, 0, SRCCOPY);
+            let _ = SelectObject(mem_dc, prev_bmp);
+            let _ = DeleteObject(HGDIOBJ(bmp.0));
+            let _ = DeleteDC(mem_dc);
+            let _ = EndPaint(hwnd, &ps);
+        }
+        return;
+    }
 
     let tb_h = app.toolbar_h();
     let st_h = app.status_h();
@@ -2232,5 +2882,664 @@ fn paint_status_bar(mem_dc: HDC, app: &WindowApp, cw: i32, top: i32, bottom: i32
         app.ui_font_small,
         C_MUTED,
         DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+    );
+}
+
+fn draw_dashed_outline_box(hdc: HDC, x0: i32, y0: i32, x1: i32, y1: i32, color: COLORREF) {
+    let pen = unsafe { CreatePen(PS_DASH, 1, color) };
+    let null_b = unsafe { GetStockObject(NULL_BRUSH) };
+    unsafe {
+        let prev_p = SelectObject(hdc, HGDIOBJ(pen.0));
+        let prev_b = SelectObject(hdc, null_b);
+        let _ = SetBkMode(hdc, TRANSPARENT);
+        let _ = Rectangle(hdc, x0, y0, x1, y1);
+        let _ = SelectObject(hdc, prev_p);
+        let _ = SelectObject(hdc, prev_b);
+        let _ = DeleteObject(HGDIOBJ(pen.0));
+    }
+}
+
+fn paint_print_preview(mem_dc: HDC, app: &mut WindowApp, cw: i32, ch: i32) {
+    let Some(pp) = app.state.print_preview.clone() else {
+        return;
+    };
+    let panel_w = app.sc(316);
+    let pad = app.sc(16);
+    let bar_h = app.sc(46);
+
+    // 1. Left settings panel background + divider.
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: 0,
+            top: 0,
+            right: panel_w,
+            bottom: ch,
+        },
+        C_SIDEBAR_BG,
+    );
+    draw_vline(mem_dc, panel_w - 1, 0, ch, C_BORDER);
+
+    // Header: "Print Preview" + sheet summary.
+    draw_label(
+        mem_dc,
+        RECT {
+            left: pad,
+            top: app.sc(14),
+            right: panel_w - pad,
+            bottom: app.sc(44),
+        },
+        "Print Preview",
+        app.ui_font_title,
+        C_TEXT,
+        DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+    );
+    let sel_pages = pp.selected_page_indices();
+    let total_sheets = pp.total_sheets();
+    let summary = format!(
+        "{} page{}  \u{00B7}  {} cop{}  \u{00B7}  {} sheet{}",
+        sel_pages.len(),
+        if sel_pages.len() == 1 { "" } else { "s" },
+        pp.copies,
+        if pp.copies == 1 { "y" } else { "ies" },
+        total_sheets,
+        if total_sheets == 1 { "" } else { "s" },
+    );
+    draw_label(
+        mem_dc,
+        RECT {
+            left: pad,
+            top: app.sc(44),
+            right: panel_w - pad,
+            bottom: app.sc(64),
+        },
+        &summary,
+        app.ui_font_small,
+        C_MUTED,
+        DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+    );
+    draw_hline(mem_dc, pad, panel_w - pad, app.sc(68), C_BORDER);
+
+    // Section labels anchored directly above their laid-out controls.
+    draw_label(
+        mem_dc,
+        RECT {
+            left: pad,
+            top: app.sc(76),
+            right: panel_w - pad - app.sc(52),
+            bottom: app.sc(94),
+        },
+        "PRINTER",
+        app.ui_font_small,
+        C_CYAN,
+        DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+    );
+    if pp.printers.is_empty() {
+        draw_label(
+            mem_dc,
+            RECT {
+                left: pad,
+                top: app.sc(100),
+                right: panel_w - pad,
+                bottom: app.sc(132),
+            },
+            "Default Windows Printer",
+            app.ui_font,
+            C_MUTED,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+
+    if let Some(btn) = app.buttons.iter().find(|b| b.id == ButtonId::PpPagesAll) {
+        draw_label(
+            mem_dc,
+            RECT {
+                left: pad,
+                top: btn.rect.top - app.sc(20),
+                right: panel_w - pad,
+                bottom: btn.rect.top - app.sc(2),
+            },
+            "PAGES",
+            app.ui_font_small,
+            C_CYAN,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+
+    if let PrintPageSelection::Range { from, to } = pp.selection {
+        if let (Some(fd), Some(fi), Some(td), Some(ti)) = (
+            app.buttons.iter().find(|b| b.id == ButtonId::PpFromDec),
+            app.buttons.iter().find(|b| b.id == ButtonId::PpFromInc),
+            app.buttons.iter().find(|b| b.id == ButtonId::PpToDec),
+            app.buttons.iter().find(|b| b.id == ButtonId::PpToInc),
+        ) {
+            draw_label(
+                mem_dc,
+                RECT {
+                    left: pad,
+                    top: fd.rect.top,
+                    right: fd.rect.left - app.sc(4),
+                    bottom: fd.rect.bottom,
+                },
+                "From",
+                app.ui_font_small,
+                C_MUTED,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+            );
+            draw_label(
+                mem_dc,
+                RECT {
+                    left: fd.rect.right,
+                    top: fd.rect.top,
+                    right: fi.rect.left,
+                    bottom: fd.rect.bottom,
+                },
+                &from.to_string(),
+                app.ui_font_bold,
+                C_TEXT,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+            );
+            draw_label(
+                mem_dc,
+                RECT {
+                    left: fi.rect.right + app.sc(6),
+                    top: td.rect.top,
+                    right: td.rect.left - app.sc(4),
+                    bottom: td.rect.bottom,
+                },
+                "To",
+                app.ui_font_small,
+                C_MUTED,
+                DT_RIGHT | DT_VCENTER | DT_SINGLELINE,
+            );
+            draw_label(
+                mem_dc,
+                RECT {
+                    left: td.rect.right,
+                    top: td.rect.top,
+                    right: ti.rect.left,
+                    bottom: td.rect.bottom,
+                },
+                &to.to_string(),
+                app.ui_font_bold,
+                C_TEXT,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+            );
+        }
+    }
+
+    if let (Some(cd), Some(ci)) = (
+        app.buttons.iter().find(|b| b.id == ButtonId::PpCopiesDec),
+        app.buttons.iter().find(|b| b.id == ButtonId::PpCopiesInc),
+    ) {
+        draw_label(
+            mem_dc,
+            RECT {
+                left: pad,
+                top: cd.rect.top,
+                right: cd.rect.left - app.sc(8),
+                bottom: cd.rect.bottom,
+            },
+            "COPIES",
+            app.ui_font_small,
+            C_CYAN,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+        );
+        draw_label(
+            mem_dc,
+            RECT {
+                left: cd.rect.right,
+                top: cd.rect.top,
+                right: ci.rect.left,
+                bottom: cd.rect.bottom,
+            },
+            &pp.copies.to_string(),
+            app.ui_font_bold,
+            C_TEXT,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+
+    if let Some(btn) = app.buttons.iter().find(|b| b.id == ButtonId::PpColor) {
+        draw_label(
+            mem_dc,
+            RECT {
+                left: pad,
+                top: btn.rect.top - app.sc(20),
+                right: panel_w - pad,
+                bottom: btn.rect.top - app.sc(2),
+            },
+            "COLOR MODE",
+            app.ui_font_small,
+            C_CYAN,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+
+    if let Some(btn) = app.buttons.iter().find(|b| b.id == ButtonId::PpOneUp) {
+        draw_label(
+            mem_dc,
+            RECT {
+                left: pad,
+                top: btn.rect.top - app.sc(20),
+                right: panel_w - pad,
+                bottom: btn.rect.top - app.sc(2),
+            },
+            "PREVIEW LAYOUT",
+            app.ui_font_small,
+            C_CYAN,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+
+    if let Some(btn) = app
+        .buttons
+        .iter()
+        .find(|b| b.id == ButtonId::PpSystemDialog)
+    {
+        draw_hline(
+            mem_dc,
+            pad,
+            panel_w - pad,
+            btn.rect.top - app.sc(12),
+            C_BORDER,
+        );
+    }
+
+    // 2. Right live preview stage background + top preview bar.
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: panel_w,
+            top: 0,
+            right: cw,
+            bottom: bar_h,
+        },
+        C_TOOLBAR_BG,
+    );
+    draw_hline(mem_dc, panel_w, cw, bar_h - 1, C_BORDER);
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: panel_w,
+            top: bar_h,
+            right: cw,
+            bottom: ch,
+        },
+        C_CANVAS_BG,
+    );
+
+    // 3. Draw every Print Preview button & printer card.
+    for btn in &app.buttons {
+        let hovered = app.hovered_btn == Some(btn.id);
+        match btn.id {
+            ButtonId::PpSelectPrinter(idx) => {
+                let (fill, border) = if btn.active {
+                    (C_ACCENT_DARK, C_ACCENT)
+                } else if hovered {
+                    (C_BTN_HOVER, C_BORDER)
+                } else {
+                    (C_BTN_BG, C_BORDER)
+                };
+                draw_pill(
+                    mem_dc,
+                    btn.rect,
+                    "",
+                    app.ui_font,
+                    PillStyle {
+                        radius: app.sc(6),
+                        fill,
+                        border,
+                        text_color: C_TEXT,
+                    },
+                );
+                let inner_l = btn.rect.left + app.sc(8);
+                let inner_r = btn.rect.right - app.sc(8);
+                let mid_y = btn.rect.top + app.sc(18);
+                draw_label(
+                    mem_dc,
+                    RECT {
+                        left: inner_l,
+                        top: btn.rect.top + app.sc(2),
+                        right: inner_r,
+                        bottom: mid_y,
+                    },
+                    &btn.label,
+                    if btn.active {
+                        app.ui_font_bold
+                    } else {
+                        app.ui_font_small
+                    },
+                    C_TEXT,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+                );
+                if let Some(pr) = pp.printers.get(idx) {
+                    let sub = if pr.is_default {
+                        format!("Default  \u{00B7}  {}", pr.driver)
+                    } else {
+                        pr.driver.clone()
+                    };
+                    draw_label(
+                        mem_dc,
+                        RECT {
+                            left: inner_l,
+                            top: mid_y,
+                            right: inner_r,
+                            bottom: btn.rect.bottom - app.sc(2),
+                        },
+                        &sub,
+                        app.ui_font_small,
+                        if btn.active { C_CYAN } else { C_MUTED },
+                        DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+                    );
+                }
+            }
+            ButtonId::PpConfirmPrint => {
+                let fill = if hovered {
+                    rgb(0x25, 0x63, 0xeb)
+                } else {
+                    C_ACCENT
+                };
+                draw_pill(
+                    mem_dc,
+                    btn.rect,
+                    &btn.label,
+                    app.ui_font_bold,
+                    PillStyle {
+                        radius: app.sc(7),
+                        fill,
+                        border: fill,
+                        text_color: C_PAPER,
+                    },
+                );
+            }
+            _ => {
+                let (fill, border, fg) = if btn.active {
+                    (C_ACCENT_DARK, C_ACCENT, C_TEXT)
+                } else if hovered {
+                    (C_BTN_HOVER, C_BORDER, C_TEXT)
+                } else {
+                    (C_BTN_BG, C_BORDER, C_TEXT)
+                };
+                draw_pill(
+                    mem_dc,
+                    btn.rect,
+                    &btn.label,
+                    app.ui_font_small,
+                    PillStyle {
+                        radius: app.sc(6),
+                        fill,
+                        border,
+                        text_color: fg,
+                    },
+                );
+            }
+        }
+    }
+
+    // 4. Preview navigation readout ("Page 1 of 2" / "Pages 1–2 of 5") + paper orientation badge.
+    if let (Some(prev_b), Some(next_b)) = (
+        app.buttons.iter().find(|b| b.id == ButtonId::PpPrev),
+        app.buttons.iter().find(|b| b.id == ButtonId::PpNext),
+    ) {
+        let nav_text = if sel_pages.is_empty() {
+            "No pages".to_string()
+        } else if pp.spread == PreviewSpread::TwoUp && pp.preview_pos + 1 < sel_pages.len() {
+            format!(
+                "Pages {}\u{2013}{} of {}",
+                sel_pages[pp.preview_pos] + 1,
+                sel_pages[pp.preview_pos + 1] + 1,
+                sel_pages.len()
+            )
+        } else {
+            format!(
+                "Page {} of {}",
+                sel_pages[pp.preview_pos.min(sel_pages.len() - 1)] + 1,
+                sel_pages.len()
+            )
+        };
+        draw_label(
+            mem_dc,
+            RECT {
+                left: prev_b.rect.right,
+                top: 0,
+                right: next_b.rect.left,
+                bottom: bar_h,
+            },
+            &nav_text,
+            app.ui_font_bold,
+            C_TEXT,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+
+    let first_idx = sel_pages.get(pp.preview_pos).copied().unwrap_or(0);
+    let orient = app
+        .state
+        .doc
+        .pages
+        .get(first_idx)
+        .map(|p| {
+            if p.size.width.0 > p.size.height.0 {
+                "Landscape"
+            } else {
+                "Portrait"
+            }
+        })
+        .unwrap_or("Portrait");
+    let mode_tag = if pp.grayscale {
+        "  \u{00B7}  Grayscale"
+    } else {
+        ""
+    };
+    let badge = format!(
+        "{}  \u{00B7}  {}{mode_tag}",
+        app.state.paper_label(),
+        orient
+    );
+    draw_label(
+        mem_dc,
+        RECT {
+            left: panel_w + app.sc(12),
+            top: 0,
+            right: cw - app.sc(14),
+            bottom: bar_h,
+        },
+        &badge,
+        app.ui_font_small,
+        if pp.grayscale { C_AMBER } else { C_MUTED },
+        DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+    );
+
+    // 5. Render the live WYSIWYG paper sheet(s) in the preview stage!
+    if sel_pages.is_empty() {
+        return;
+    }
+    let stage_pad = app.sc(28);
+    let stage_l = panel_w + stage_pad;
+    let stage_t = bar_h + stage_pad;
+    let stage_w = (cw - panel_w - 2 * stage_pad).max(60);
+    let stage_h = (ch - bar_h - 2 * stage_pad - app.sc(22)).max(60);
+
+    let pages_to_show: Vec<usize> = match pp.spread {
+        PreviewSpread::OneUp => vec![sel_pages[pp.preview_pos.min(sel_pages.len() - 1)]],
+        PreviewSpread::TwoUp => {
+            let mut v = vec![sel_pages[pp.preview_pos.min(sel_pages.len() - 1)]];
+            if pp.preview_pos + 1 < sel_pages.len() {
+                v.push(sel_pages[pp.preview_pos + 1]);
+            }
+            v
+        }
+    };
+
+    if pages_to_show.len() == 1 {
+        paint_preview_sheet(
+            mem_dc,
+            app,
+            pages_to_show[0],
+            RECT {
+                left: stage_l,
+                top: stage_t,
+                right: stage_l + stage_w,
+                bottom: stage_t + stage_h,
+            },
+            pp.grayscale,
+            pp.show_margins,
+        );
+    } else {
+        let spread_gap = app.sc(20);
+        let each_w = ((stage_w - spread_gap) / 2).max(40);
+        for (i, &pidx) in pages_to_show.iter().enumerate() {
+            let slot_l = stage_l + i as i32 * (each_w + spread_gap);
+            paint_preview_sheet(
+                mem_dc,
+                app,
+                pidx,
+                RECT {
+                    left: slot_l,
+                    top: stage_t,
+                    right: slot_l + each_w,
+                    bottom: stage_t + stage_h,
+                },
+                pp.grayscale,
+                pp.show_margins,
+            );
+        }
+    }
+}
+
+fn paint_preview_sheet(
+    mem_dc: HDC,
+    app: &mut WindowApp,
+    page_index: usize,
+    slot: RECT,
+    grayscale: bool,
+    show_margins: bool,
+) {
+    let Some(page) = app.state.doc.pages.get(page_index).cloned() else {
+        return;
+    };
+    let page_w_in = (page.size.width.0.max(1) as f64) / 1440.0;
+    let page_h_in = (page.size.height.0.max(1) as f64) / 1440.0;
+    let slot_w = (slot.right - slot.left).max(20) as f64;
+    let slot_h = (slot.bottom - slot.top).max(20) as f64;
+    let dpi_f = (slot_w / page_w_in).min(slot_h / page_h_in).max(24.0);
+    let dpi = dpi_f.round() as u32;
+    let sheet_w = (page_w_in * dpi as f64).round() as i32;
+    let sheet_h = (page_h_in * dpi as f64).round() as i32;
+    let sheet_x = slot.left + (slot.right - slot.left - sheet_w) / 2;
+    let sheet_y = slot.top + (slot.bottom - slot.top - sheet_h) / 2;
+
+    // Drop shadow + crisp white paper sheet.
+    let sh = app.sc(6);
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: sheet_x + sh,
+            top: sheet_y + sh,
+            right: sheet_x + sheet_w + sh,
+            bottom: sheet_y + sheet_h + sh,
+        },
+        C_SHADOW,
+    );
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: sheet_x,
+            top: sheet_y,
+            right: sheet_x + sheet_w,
+            bottom: sheet_y + sheet_h,
+        },
+        C_PAPER,
+    );
+
+    if grayscale {
+        let render_dpi = dpi.clamp(72, 180);
+        if let Some(cached) = app.get_or_build_gray_page(page_index, render_dpi) {
+            let bmi = BITMAPINFO {
+                bmiHeader: BITMAPINFOHEADER {
+                    biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                    biWidth: cached.width as i32,
+                    biHeight: -(cached.height as i32),
+                    biPlanes: 1,
+                    biBitCount: 32,
+                    biCompression: BI_RGB.0,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            unsafe {
+                StretchDIBits(
+                    mem_dc,
+                    sheet_x,
+                    sheet_y,
+                    sheet_w,
+                    sheet_h,
+                    0,
+                    0,
+                    cached.width as i32,
+                    cached.height as i32,
+                    Some(cached.bgra.as_ptr().cast()),
+                    &bmi,
+                    DIB_RGB_COLORS,
+                    SRCCOPY,
+                );
+            }
+        }
+    } else {
+        let metrics = DeviceMetrics {
+            dpi_x: dpi,
+            dpi_y: dpi,
+            offset_x: -sheet_x,
+            offset_y: -sheet_y,
+        };
+        let saved_dc = unsafe { SaveDC(mem_dc) };
+        paint_page_to_hdc(mem_dc, &page, &app.state.doc.assets, metrics);
+        if saved_dc != 0 {
+            unsafe {
+                let _ = RestoreDC(mem_dc, saved_dc);
+            }
+        }
+    }
+
+    // Optional dashed printable-margin guide overlay.
+    if show_margins {
+        let mx_tw = if page.origin.x.0 > 0 {
+            page.origin.x.0
+        } else {
+            360
+        };
+        let my_tw = if page.origin.y.0 > 0 {
+            page.origin.y.0
+        } else {
+            360
+        };
+        let mx_px = ((mx_tw as f64 / 1440.0) * dpi as f64).round() as i32;
+        let my_px = ((my_tw as f64 / 1440.0) * dpi as f64).round() as i32;
+        if sheet_w > 2 * mx_px + 8 && sheet_h > 2 * my_px + 8 {
+            draw_dashed_outline_box(
+                mem_dc,
+                sheet_x + mx_px,
+                sheet_y + my_px,
+                sheet_x + sheet_w - mx_px,
+                sheet_y + sheet_h - my_px,
+                rgb(0x38, 0x9b, 0xd8),
+            );
+        }
+    }
+
+    // Subtle caption beneath each sheet.
+    draw_label(
+        mem_dc,
+        RECT {
+            left: sheet_x,
+            top: sheet_y + sheet_h + app.sc(6),
+            right: sheet_x + sheet_w,
+            bottom: sheet_y + sheet_h + app.sc(24),
+        },
+        &format!("Page {}", page_index + 1),
+        app.ui_font_small,
+        C_MUTED,
+        DT_CENTER | DT_VCENTER | DT_SINGLELINE,
     );
 }
