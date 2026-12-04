@@ -23,10 +23,10 @@ renders through any backend without per-backend image embedding, and stays visib
   area, line, stock or radar chart draws every mark in one colour, so it legends the *series* it plots as a single boxed
   entry rather than listing categories, and a 3-D family draws no legend at all (its series are its depth axis, already
   labelled beside the series-axis title).
-- **Cross-tabs.** A cross-tab pivots the dataset by row × column dimensions with an aggregate measure per cell, drawn as
-  a native grid (cell rects + grid lines + text) by `rpt-layout`'s `crosstab` module. The current cut handles one row
-  dimension × one column dimension, with every measure drawn stacked in each cell; nested multi-level axes are a
-  follow-up.
+- **Cross-tabs.** A cross-tab pivots the dataset by nested `N`-level row × `M`-level column dimensions with
+  intermediate subtotals (honoring `suppress_subtotal` and `suppress_label`), stacked multi-measure cells (including
+  `% of Sum` percentage summaries), and template-sized horizontal/vertical pagination, drawn as a native grid (cell
+  rects + grid lines + text) by `rpt-layout`'s `crosstab` module.
 
 The chart *definition* decodes further than the renderer draws it: not every decoded style is drawn yet, so a heavily
 customized chart can still render with a default for one of them. What decodes is in

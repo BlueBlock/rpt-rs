@@ -8,8 +8,9 @@
 //! (cell rects + grid lines + text), so it renders identically through every backend with no new
 //! dependency (the same approach as the chart renderer).
 //!
-//! Supports one row dimension × one column dimension × every measure (measures are drawn stacked in
-//! each cell). Nested multi-level axes are not implemented.
+//! Supports arbitrary `N`-level nested row dimensions × `M`-level nested column dimensions with
+//! intermediate subtotals (honoring `suppress_subtotal` / `suppress_label`), stacked multi-measure
+//! cells, and `% of Sum` percentage measures. Single-level `1 × 1` grids stay byte-identical.
 
 use crate::place::{fill_rect, hairline_stroke};
 use rpt_format_value::{FormatSpec, Locale};
@@ -94,6 +95,10 @@ pub(crate) struct CrossTabTemplate {
     /// Resolved per-measure display formats (from the data-cell `Summary` template fields), in
     /// vertical stack order.
     pub measure_specs: Vec<Option<FormatSpec>>,
+    /// Per-level widths for nested row-header columns (`len == N`, outer-to-inner), in twips.
+    pub row_label_widths: Vec<i32>,
+    /// Per-level heights for nested column-header rows (`len == M`, outer-to-inner), in twips.
+    pub col_header_heights: Vec<i32>,
 }
 
 /// Map a Crystal [`Alignment`] onto a header cell's [`TextAlign`] (defaulting to left, matching
@@ -300,6 +305,68 @@ impl CrossTabTemplate {
             })
             .collect();
 
+        let n_row_levels = ct
+            .rows
+            .iter()
+            .filter(|d| !d.field_ref.is_empty())
+            .count()
+            .max(1);
+        let n_col_levels = ct
+            .columns
+            .iter()
+            .filter(|d| !d.field_ref.is_empty())
+            .count()
+            .max(1);
+
+        // Extract per-level row-label widths and column-header heights when multi-level axes are
+        // present, falling back to `row_label_w` / `col_header_h` for any unrecovered level.
+        let mut row_label_widths = vec![row_label_w; n_row_levels];
+        if n_row_levels > 1 {
+            let mut row_hdr_cols: Vec<(i32, i32)> = children
+                .iter()
+                .copied()
+                .filter(|o| {
+                    o.bounds.width.0 > 0
+                        && o.bounds.height.0 > 0
+                        && o.bounds.left.0 < data_col_left - tol
+                        && o.bounds.top.0 >= data_row_top - tol
+                        && matches!(
+                            &o.kind,
+                            ReportObjectKind::Field(f) if f.ref_kind != FieldRefKind::Summary
+                        )
+                })
+                .map(|o| (o.bounds.left.0, (o.bounds.width.0 + pad2).max(1)))
+                .collect();
+            row_hdr_cols.sort_by_key(|(l, _)| *l);
+            row_hdr_cols.dedup_by(|a, b| (a.0 - b.0).abs() <= tol);
+            for (idx, (_, w)) in row_hdr_cols.into_iter().take(n_row_levels).enumerate() {
+                row_label_widths[idx] = w;
+            }
+        }
+        let mut col_header_heights = vec![col_header_h; n_col_levels];
+        if n_col_levels > 1 {
+            let mut col_hdr_rows: Vec<(i32, i32)> = children
+                .iter()
+                .copied()
+                .filter(|o| {
+                    o.bounds.width.0 > 0
+                        && o.bounds.height.0 > 0
+                        && o.bounds.top.0 < data_row_top - tol
+                        && o.bounds.left.0 >= data_col_left - tol
+                        && matches!(
+                            &o.kind,
+                            ReportObjectKind::Field(f) if f.ref_kind != FieldRefKind::Summary
+                        )
+                })
+                .map(|o| (o.bounds.top.0, (o.bounds.height.0 + pad2).max(1)))
+                .collect();
+            col_hdr_rows.sort_by_key(|(t, _)| *t);
+            col_hdr_rows.dedup_by(|a, b| (a.0 - b.0).abs() <= tol);
+            for (idx, (_, h)) in col_hdr_rows.into_iter().take(n_col_levels).enumerate() {
+                col_header_heights[idx] = h;
+            }
+        }
+
         Some(CrossTabTemplate {
             margin,
             row_label_w,
@@ -318,6 +385,8 @@ impl CrossTabTemplate {
             col_header_fill: col_hdr.border.background_color,
             row_header_fill: row_hdr.border.background_color,
             measure_specs,
+            row_label_widths,
+            col_header_heights,
         })
     }
 }
@@ -332,6 +401,10 @@ pub(crate) struct CrossTabPlan {
     col_widths: Vec<i32>,
     /// Per-row heights in twips (`len == nrows`).
     row_heights: Vec<i32>,
+    /// Number of leading row-header columns (`>= 1`; `1` for single-level cross-tabs).
+    row_header_cols: usize,
+    /// Number of leading column-header rows (`>= 1`; `1` for single-level cross-tabs).
+    col_header_rows: usize,
     /// Per-side cell padding in twips.
     pad: i32,
     /// Decoded cross-tab grid display options (grid lines, repeat row labels, etc.).
@@ -362,31 +435,53 @@ impl CrossTabPlan {
         if grid.col_headers.is_empty() || grid.row_headers.is_empty() {
             return None;
         }
+        let row_levels = grid.effective_row_levels();
+        let col_levels = grid.effective_col_levels();
         let has_gt_col = !grid.row_totals.is_empty() && !opts.suppress_row_grand_totals;
         let has_gt_row = !grid.col_totals.is_empty() && !opts.suppress_column_grand_totals;
-        let ncols = 1 + grid.col_headers.len() + usize::from(has_gt_col);
-        let nrows = 1 + grid.row_headers.len() + usize::from(has_gt_row);
+        let ncols = row_levels + grid.col_headers.len() + usize::from(has_gt_col);
+        let nrows = col_levels + grid.row_headers.len() + usize::from(has_gt_row);
 
-        let gt_col = if tpl.gt_col_on_right { ncols - 1 } else { 1 };
-        let gt_row = if tpl.gt_row_at_bottom { nrows - 1 } else { 1 };
-        let data_c0 = if has_gt_col && !tpl.gt_col_on_right {
-            2
+        let gt_col = if tpl.gt_col_on_right {
+            ncols - 1
         } else {
-            1
+            row_levels
+        };
+        let gt_row = if tpl.gt_row_at_bottom {
+            nrows - 1
+        } else {
+            col_levels
+        };
+        let data_c0 = if has_gt_col && !tpl.gt_col_on_right {
+            row_levels + 1
+        } else {
+            row_levels
         };
         let data_r0 = if has_gt_row && !tpl.gt_row_at_bottom {
-            2
+            col_levels + 1
         } else {
-            1
+            col_levels
         };
 
         let mut col_widths = vec![tpl.data_col_w; ncols];
-        col_widths[0] = tpl.row_label_w;
+        for (l, w) in col_widths.iter_mut().enumerate().take(row_levels) {
+            *w = tpl
+                .row_label_widths
+                .get(l)
+                .copied()
+                .unwrap_or(tpl.row_label_w);
+        }
         if has_gt_col {
             col_widths[gt_col] = tpl.total_col_w;
         }
         let mut row_heights = vec![tpl.data_row_h; nrows];
-        row_heights[0] = tpl.col_header_h;
+        for (l, h) in row_heights.iter_mut().enumerate().take(col_levels) {
+            *h = tpl
+                .col_header_heights
+                .get(l)
+                .copied()
+                .unwrap_or(tpl.col_header_h);
+        }
         if has_gt_row {
             row_heights[gt_row] = tpl.total_row_h;
         }
@@ -415,7 +510,7 @@ impl CrossTabPlan {
             m[r][c].wrap = wrap;
         };
 
-        // Header row: corner, column headers, and optional row-grand-total header.
+        // Header rows: corner, nested column headers, and optional row-grand-total header.
         put(
             &mut m,
             0,
@@ -436,16 +531,21 @@ impl CrossTabPlan {
                 true,
             );
         }
-        for (c, h) in grid.col_headers.iter().enumerate() {
-            put(
-                &mut m,
-                0,
-                data_c0 + c,
-                h,
-                tpl.col_header_align,
-                &tpl.header_font,
-                true,
-            );
+        let col_display = axis_display_labels(&grid.col_slots, &grid.col_headers, col_levels);
+        for (c, labels) in col_display.iter().enumerate() {
+            for (l, label) in labels.iter().enumerate() {
+                if !label.is_empty() {
+                    put(
+                        &mut m,
+                        l,
+                        data_c0 + c,
+                        label,
+                        tpl.col_header_align,
+                        &tpl.header_font,
+                        true,
+                    );
+                }
+            }
         }
 
         // Column-grand-total row (per-column totals + corner grand total).
@@ -483,18 +583,24 @@ impl CrossTabPlan {
             }
         }
 
-        // Data rows: row label, per-row total, and body cells.
-        for (r, rh) in grid.row_headers.iter().enumerate() {
+        // Data & subtotal rows: nested row labels, per-row total, and body cells.
+        let row_display = axis_display_labels(&grid.row_slots, &grid.row_headers, row_levels);
+        for (r, labels) in row_display.iter().enumerate() {
             let rr = data_r0 + r;
-            put(
-                &mut m,
-                rr,
-                0,
-                rh,
-                tpl.row_header_align,
-                &tpl.header_font,
-                true,
-            );
+            let row_sub = grid.is_row_subtotal(r);
+            for (l, label) in labels.iter().enumerate() {
+                if !label.is_empty() {
+                    put(
+                        &mut m,
+                        rr,
+                        l,
+                        label,
+                        tpl.row_header_align,
+                        &tpl.header_font,
+                        true,
+                    );
+                }
+            }
             if has_gt_col {
                 let v = grid.row_totals.get(r).map(String::as_str).unwrap_or("");
                 put(
@@ -514,15 +620,12 @@ impl CrossTabPlan {
                     .and_then(|row| row.get(c))
                     .map(String::as_str)
                     .unwrap_or("");
-                put(
-                    &mut m,
-                    rr,
-                    data_c0 + c,
-                    v,
-                    TextAlign::Right,
-                    &tpl.cell_font,
-                    false,
-                );
+                let font = if row_sub || grid.is_col_subtotal(c) {
+                    &tpl.total_font
+                } else {
+                    &tpl.cell_font
+                };
+                put(&mut m, rr, data_c0 + c, v, TextAlign::Right, font, false);
             }
         }
 
@@ -531,11 +634,11 @@ impl CrossTabPlan {
         // unshaded.
         for (r, row) in m.iter_mut().enumerate() {
             for (c, cell) in row.iter_mut().enumerate() {
-                let mut fill = if r == 0 && c == 0 {
+                let mut fill = if r < col_levels && c < row_levels {
                     None
-                } else if r == 0 {
+                } else if r < col_levels {
                     tpl.col_header_fill
-                } else if c == 0 {
+                } else if c < row_levels {
                     tpl.row_header_fill
                 } else {
                     None
@@ -554,6 +657,8 @@ impl CrossTabPlan {
             matrix: m,
             col_widths,
             row_heights,
+            row_header_cols: row_levels,
+            col_header_rows: col_levels,
             pad: tpl.margin,
             opts: opts.clone(),
             section_name: section_name.to_string(),
@@ -566,36 +671,41 @@ impl CrossTabPlan {
         self.row_heights.iter().sum()
     }
 
-    /// Height of the column-header row (`row 0`) plus the first body/total row (`row 1`), in twips.
+    /// Height of the column-header rows (`0..col_header_rows`) plus the first body/total row, in
+    /// twips.
     pub(crate) fn min_chunk_height(&self) -> i32 {
-        self.row_heights.iter().take(2).sum()
+        self.row_heights.iter().take(self.col_header_rows + 1).sum()
     }
 
-    /// Total number of logical rows (including header and optional grand-total row).
+    /// Total number of logical rows (including headers and optional grand-total row).
     pub(crate) fn row_count(&self) -> usize {
         self.row_heights.len()
     }
 
     /// Partition columns into horizontal strips fitting within `avail_w` twips.
     ///
-    /// Strip 0 starts with the row-label column (`0`) followed by as many columns as fit; each
-    /// continuation strip starts with column `0` only when [`CrossTabGridOptions::repeat_row_labels`]
-    /// is set, matching Crystal's horizontal overflow pages.
+    /// Strip 0 starts with the row-label columns (`0..row_header_cols`) followed by as many
+    /// columns as fit; each continuation strip repeats those row-label columns only when
+    /// [`CrossTabGridOptions::repeat_row_labels`] is set, matching Crystal's horizontal overflow
+    /// pages.
     pub(crate) fn col_strips(&self, avail_w: i32) -> Vec<Vec<usize>> {
         let ncols = self.col_widths.len();
-        if ncols <= 1 {
+        let rcols = self.row_header_cols.min(ncols);
+        if ncols <= rcols {
             return vec![(0..ncols).collect()];
         }
         let mut strips: Vec<Vec<usize>> = Vec::new();
-        let mut next_c = 1usize;
+        let mut next_c = rcols;
         while next_c < ncols {
             let is_first = strips.is_empty();
             let include_row_labels = is_first || self.opts.repeat_row_labels;
             let mut strip = Vec::new();
             let mut used_w = 0i32;
             if include_row_labels {
-                strip.push(0);
-                used_w += self.col_widths[0];
+                for (rc, &w) in self.col_widths.iter().enumerate().take(rcols) {
+                    strip.push(rc);
+                    used_w += w;
+                }
             }
             let mut added = 0usize;
             while next_c < ncols {
@@ -613,24 +723,25 @@ impl CrossTabPlan {
         strips
     }
 
-    /// Partition logical rows into vertical page chunks, always repeating the column-header row
-    /// (`0`) at the top of each chunk. `first_avail_h` is the vertical space left on the starting
-    /// page; `page_avail_h` is the full body height of each continuation page.
+    /// Partition logical rows into vertical page chunks, always repeating the column-header rows
+    /// (`0..col_header_rows`) at the top of each chunk. `first_avail_h` is the vertical space left
+    /// on the starting page; `page_avail_h` is the full body height of each continuation page.
     pub(crate) fn row_chunks(&self, first_avail_h: i32, page_avail_h: i32) -> Vec<Vec<usize>> {
         let nrows = self.row_heights.len();
-        if nrows <= 1 {
+        let crows = self.col_header_rows.min(nrows);
+        if nrows <= crows {
             return vec![(0..nrows).collect()];
         }
-        let hdr_h = self.row_heights[0];
+        let hdr_h: i32 = self.row_heights[..crows].iter().sum();
         let mut chunks: Vec<Vec<usize>> = Vec::new();
-        let mut next_r = 1usize;
+        let mut next_r = crows;
         while next_r < nrows {
             let avail_h = if chunks.is_empty() {
                 first_avail_h
             } else {
                 page_avail_h
             };
-            let mut chunk = vec![0];
+            let mut chunk: Vec<usize> = (0..crows).collect();
             let mut used_h = hdr_h;
             let mut added = 0usize;
             while next_r < nrows {
@@ -722,24 +833,26 @@ impl CrossTabPlan {
                     source: src(),
                 }));
             };
-            let open_corner = row_indices.first() == Some(&0)
-                && col_indices.first() == Some(&0)
-                && self.matrix[0][0].text.is_empty()
-                && col_indices.len() > 1
-                && row_indices.len() > 1;
+            let crows = self.col_header_rows;
+            let rcols = self.row_header_cols;
+            let open_corner = row_indices.len() > crows
+                && col_indices.len() > rcols
+                && (0..crows).all(|r| row_indices[r] == r)
+                && (0..rcols).all(|c| col_indices[c] == c)
+                && (0..crows).all(|r| (0..rcols).all(|c| self.matrix[r][c].text.is_empty()));
             let right = *col_x.last().expect("non-empty col_x");
             let bottom = *row_y.last().expect("non-empty row_y");
             for (ri, &yy) in row_y.iter().enumerate() {
-                let x_start = if open_corner && ri == 0 {
-                    col_x[1]
+                let x_start = if open_corner && ri < crows {
+                    col_x[rcols]
                 } else {
                     left
                 };
                 line(&mut ops, x_start, yy, right, yy);
             }
             for (ci, &xx) in col_x.iter().enumerate() {
-                let y_start = if open_corner && ci == 0 {
-                    row_y[1]
+                let y_start = if open_corner && ci < rcols {
+                    row_y[crows]
                 } else {
                     top
                 };
@@ -850,11 +963,81 @@ impl CrossTabPlan {
     }
 }
 
+/// One flattened row or column entry on a multi-level cross-tab axis.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AxisSlot {
+    /// Formatted label at each axis level (`len == axis_levels`, outer-to-inner).
+    pub labels: Vec<String>,
+    /// `true` when this slot is an intermediate subtotal rather than a leaf bucket.
+    pub is_subtotal: bool,
+    /// Zero-based outer axis level being subtotaled (`Some(d)` where `d < levels - 1`), or `None`
+    /// for a leaf slot.
+    pub subtotal_level: Option<usize>,
+}
+
+/// Compute per-slot display labels across `levels` header tracks, suppressing repeated outer-level
+/// labels within contiguous parent groups so each outer group prints once at its first entry (and
+/// intermediate subtotals display `"Total"` in their `subtotal_level + 1` track).
+fn axis_display_labels(
+    slots: &[AxisSlot],
+    fallback_headers: &[String],
+    levels: usize,
+) -> Vec<Vec<String>> {
+    let levels = levels.max(1);
+    if slots.len() != fallback_headers.len() || slots.is_empty() {
+        return fallback_headers
+            .iter()
+            .map(|h| {
+                let mut row = vec![String::new(); levels];
+                row[levels - 1] = h.clone();
+                row
+            })
+            .collect();
+    }
+    let mut out = Vec::with_capacity(slots.len());
+    for (idx, slot) in slots.iter().enumerate() {
+        let mut labels = vec![String::new(); levels];
+        for (l, dst) in labels.iter_mut().enumerate() {
+            let cur = slot.labels.get(l).map(String::as_str).unwrap_or("");
+            if cur.is_empty() {
+                continue;
+            }
+            let suppress_repeat = if idx > 0 {
+                let prev = &slots[idx - 1];
+                // Suppress repeated outer labels on levels above the leaf (or at/above the
+                // subtotaled level on a subtotal slot) whenever the full outer prefix `0..=l`
+                // matches the immediately preceding slot.
+                let is_outer = match slot.subtotal_level {
+                    Some(sub_l) => l <= sub_l,
+                    None => l + 1 < levels,
+                };
+                is_outer
+                    && prev.labels.len() > l
+                    && slot.labels.len() > l
+                    && prev.labels[..=l] == slot.labels[..=l]
+            } else {
+                false
+            };
+            if !suppress_repeat {
+                *dst = cur.to_string();
+            }
+        }
+        out.push(labels);
+    }
+    out
+}
+
 /// The computed pivot to draw: the corner label, the column headers (across the top), the row
 /// headers (down the left), and `cells[r][c]` = the formatted measure for (row r, column c). The
 /// grand totals are the measure re-aggregated across a whole axis: [`row_totals`](Self::row_totals)
 /// one per row (drawn as the grand-total column), [`col_totals`](Self::col_totals) one per column
 /// (drawn as the grand-total row), and [`grand_total`](Self::grand_total) over everything.
+///
+/// For multi-level cross-tabs (`row_levels > 1` or `col_levels > 1`), [`row_slots`](Self::row_slots)
+/// and [`col_slots`](Self::col_slots) carry the per-level header labels and intermediate-subtotal
+/// flags alongside the flat summary labels in [`row_headers`](Self::row_headers) /
+/// [`col_headers`](Self::col_headers).
+#[derive(Default)]
 pub(crate) struct Grid {
     pub corner: String,
     pub col_headers: Vec<String>,
@@ -866,6 +1049,32 @@ pub(crate) struct Grid {
     pub col_totals: Vec<String>,
     /// The grand grand-total, over every row and column.
     pub grand_total: String,
+    /// Number of nested row dimensions (`0` or `1` means single-level).
+    pub row_levels: usize,
+    /// Number of nested column dimensions (`0` or `1` means single-level).
+    pub col_levels: usize,
+    /// Per-row multi-level axis slots (empty when constructed via legacy 1-level literals).
+    pub row_slots: Vec<AxisSlot>,
+    /// Per-column multi-level axis slots (empty when constructed via legacy 1-level literals).
+    pub col_slots: Vec<AxisSlot>,
+}
+
+impl Grid {
+    pub(crate) fn effective_row_levels(&self) -> usize {
+        self.row_levels.max(1)
+    }
+
+    pub(crate) fn effective_col_levels(&self) -> usize {
+        self.col_levels.max(1)
+    }
+
+    pub(crate) fn is_row_subtotal(&self, r: usize) -> bool {
+        self.row_slots.get(r).is_some_and(|s| s.is_subtotal)
+    }
+
+    pub(crate) fn is_col_subtotal(&self, c: usize) -> bool {
+        self.col_slots.get(c).is_some_and(|s| s.is_subtotal)
+    }
 }
 
 /// One logical grid cell: its text, alignment, weight, and background fill.
@@ -899,13 +1108,15 @@ pub(crate) fn grid_ops(
     if grid.col_headers.is_empty() || grid.row_headers.is_empty() {
         return Vec::new();
     }
+    let row_levels = grid.effective_row_levels();
+    let col_levels = grid.effective_col_levels();
     // Which grand-total bands are drawn, and the fixed indices they occupy (right after the labels).
     let has_gt_col = !grid.row_totals.is_empty() && !opts.suppress_row_grand_totals;
     let has_gt_row = !grid.col_totals.is_empty() && !opts.suppress_column_grand_totals;
-    let gt_col = 1usize;
-    let gt_row = 1usize;
-    let data_c0 = 1 + has_gt_col as usize;
-    let data_r0 = 1 + has_gt_row as usize;
+    let gt_col = row_levels;
+    let gt_row = col_levels;
+    let data_c0 = row_levels + has_gt_col as usize;
+    let data_r0 = col_levels + has_gt_row as usize;
     let ncols = data_c0 + grid.col_headers.len();
     let nrows = data_r0 + grid.row_headers.len();
 
@@ -926,13 +1137,18 @@ pub(crate) fn grid_ops(
             m[r][c].bold = bold;
         };
 
-    // Header labels: corner, the grand-total column header, and the column headers.
+    // Header labels: corner, the grand-total column header, and the nested column headers.
     put(&mut m, 0, 0, &grid.corner, TextAlign::Left, true);
     if has_gt_col {
         put(&mut m, 0, gt_col, "Total", TextAlign::Center, true);
     }
-    for (c, h) in grid.col_headers.iter().enumerate() {
-        put(&mut m, 0, data_c0 + c, h, TextAlign::Center, true);
+    let col_display = axis_display_labels(&grid.col_slots, &grid.col_headers, col_levels);
+    for (c, labels) in col_display.iter().enumerate() {
+        for (l, label) in labels.iter().enumerate() {
+            if !label.is_empty() {
+                put(&mut m, l, data_c0 + c, label, TextAlign::Center, true);
+            }
+        }
     }
     // Grand-total row (per-column totals) and its label + the corner grand total.
     if has_gt_row {
@@ -951,13 +1167,19 @@ pub(crate) fn grid_ops(
             put(&mut m, gt_row, data_c0 + c, v, TextAlign::Right, false);
         }
     }
-    // Row labels, the grand-total column (per-row totals), and the data cells.
-    for (r, rh) in grid.row_headers.iter().enumerate() {
+    // Nested row labels, the grand-total column (per-row totals), and the data/subtotal cells.
+    let row_display = axis_display_labels(&grid.row_slots, &grid.row_headers, row_levels);
+    for (r, labels) in row_display.iter().enumerate() {
         let rr = data_r0 + r;
-        put(&mut m, rr, 0, rh, TextAlign::Left, true);
+        let row_sub = grid.is_row_subtotal(r);
+        for (l, label) in labels.iter().enumerate() {
+            if !label.is_empty() {
+                put(&mut m, rr, l, label, TextAlign::Left, true);
+            }
+        }
         if has_gt_col {
             let v = grid.row_totals.get(r).map(String::as_str).unwrap_or("");
-            put(&mut m, rr, gt_col, v, TextAlign::Right, false);
+            put(&mut m, rr, gt_col, v, TextAlign::Right, row_sub);
         }
         for c in 0..grid.col_headers.len() {
             let v = grid
@@ -966,7 +1188,14 @@ pub(crate) fn grid_ops(
                 .and_then(|row| row.get(c))
                 .map(String::as_str)
                 .unwrap_or("");
-            put(&mut m, rr, data_c0 + c, v, TextAlign::Right, false);
+            put(
+                &mut m,
+                rr,
+                data_c0 + c,
+                v,
+                TextAlign::Right,
+                row_sub || grid.is_col_subtotal(c),
+            );
         }
     }
 
@@ -974,7 +1203,7 @@ pub(crate) fn grid_ops(
     // own band). The grand-total colors are cross-wired to the drawn axis — see the fn doc.
     for (r, row) in m.iter_mut().enumerate() {
         for (c, cell) in row.iter_mut().enumerate() {
-            let mut fill = (r == 0 || c == 0).then_some(HEADER_FILL);
+            let mut fill = (r < col_levels || c < row_levels).then_some(HEADER_FILL);
             if has_gt_col && c == gt_col {
                 fill = opts.row_grand_total_color.or(fill);
             }
@@ -1118,18 +1347,26 @@ impl crate::Formatter<'_> {
                     return None;
                 }
                 let tpl = CrossTabTemplate::from_section(section, obj, ct, &self.locale)?;
-                let row_field = ct.rows.iter().find(|d| !d.field_ref.is_empty())?;
-                let col_field = ct.columns.iter().find(|d| !d.field_ref.is_empty())?;
+                let row_dims: Vec<&rpt_model::CrossTabDimension> =
+                    ct.rows.iter().filter(|d| !d.field_ref.is_empty()).collect();
+                let col_dims: Vec<&rpt_model::CrossTabDimension> = ct
+                    .columns
+                    .iter()
+                    .filter(|d| !d.field_ref.is_empty())
+                    .collect();
+                if row_dims.is_empty() || col_dims.is_empty() {
+                    return None;
+                }
                 let measures = rpt_model::crosstab_measures(self.report);
                 if measures.is_empty() {
                     return None;
                 }
-                let grid = crate::aggregate::crosstab_pivot_formatted(
+                let grid = crate::aggregate::crosstab_pivot_multilevel(
                     self.dataset,
                     self.formulas,
                     &self.locale,
-                    row_field,
-                    col_field,
+                    &row_dims,
+                    &col_dims,
                     &measures,
                     &tpl.measure_specs,
                     Some((&self.diagnostics, &obj.name)),
@@ -1236,9 +1473,14 @@ impl crate::Formatter<'_> {
             self.emit_crosstab_strips(plan, &all_rows, rect.left.0, rect.top.0);
             return;
         }
-        let row_field = ct.rows.iter().find(|d| !d.field_ref.is_empty());
-        let col_field = ct.columns.iter().find(|d| !d.field_ref.is_empty());
-        let (Some(row_field), Some(col_field)) = (row_field, col_field) else {
+        let row_dims: Vec<&rpt_model::CrossTabDimension> =
+            ct.rows.iter().filter(|d| !d.field_ref.is_empty()).collect();
+        let col_dims: Vec<&rpt_model::CrossTabDimension> = ct
+            .columns
+            .iter()
+            .filter(|d| !d.field_ref.is_empty())
+            .collect();
+        if row_dims.is_empty() || col_dims.is_empty() {
             crate::push_diag(
                 &self.diagnostics,
                 rpt_pages::Diagnostic::warn(
@@ -1249,7 +1491,7 @@ impl crate::Formatter<'_> {
             );
             self.placeholder_box(rect, section_name, obj, ObjectKind::CrossTab);
             return;
-        };
+        }
         // The measures are the report's summary definitions, attributed to the cross-tab: the file
         // records no link from a summary back to the grid that aggregates it.
         let measures = rpt_model::crosstab_measures(self.report);
@@ -1266,13 +1508,14 @@ impl crate::Formatter<'_> {
             return;
         }
         // Every measure is drawn stacked in each data cell (the engine renders all of them).
-        let grid = crate::aggregate::crosstab_pivot(
+        let grid = crate::aggregate::crosstab_pivot_multilevel(
             self.dataset,
             self.formulas,
             &self.locale,
-            row_field,
-            col_field,
+            &row_dims,
+            &col_dims,
             &measures,
+            &[],
             Some((&self.diagnostics, &obj.name)),
         );
         if grid.col_headers.is_empty() || grid.row_headers.is_empty() {
@@ -1330,6 +1573,7 @@ mod tests {
             row_totals: vec!["RTa".into(), "RTb".into()],
             col_totals: vec!["CTa".into(), "CTb".into()],
             grand_total: "GG".into(),
+            ..Grid::default()
         }
     }
 
@@ -1382,12 +1626,7 @@ mod tests {
     fn empty_grid_yields_no_ops() {
         let g = Grid {
             corner: "x".into(),
-            col_headers: vec![],
-            row_headers: vec![],
-            cells: vec![],
-            row_totals: vec![],
-            col_totals: vec![],
-            grand_total: String::new(),
+            ..Grid::default()
         };
         assert!(grid_ops(rect(), &g, &opts_show_grid(), "S", "CT", 0).is_empty());
     }

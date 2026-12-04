@@ -641,6 +641,13 @@ pub struct CrossTabMeasure {
     pub operation: SummaryOperation,
     /// The summarized field reference (`Table.field` for a database field, `@name` for a formula).
     pub field: String,
+    /// SDK `ISummaryField.IsPercentageSummary` — display the cell's aggregate as a percentage of
+    /// the cross-tab grand total (`PercentOf<Op>`, e.g. `% of Sum`).
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "std::ops::Not::not")
+    )]
+    pub is_percentage: bool,
 }
 
 /// One dimension level of a cross-tab grid — its bound dimension field reference (a `Table.field` or

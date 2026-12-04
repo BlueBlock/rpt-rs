@@ -18,8 +18,10 @@ type ChartSeries = (String, Vec<f64>);
 /// A chart's category-axis labels paired with its series — `(categories, series)`.
 type CategorySeries = (Vec<String>, Vec<ChartSeries>);
 
-/// Compute the cross-tab pivot using default numeric formatting (2 decimals for amounts, whole
-/// numbers for counts). See [`crosstab_pivot_formatted`] for per-measure format overrides.
+/// Compute the cross-tab pivot for a single row × column dimension using default numeric
+/// formatting (2 decimals for amounts, whole numbers for counts). See [`crosstab_pivot_multilevel`]
+/// for multi-level nested axes and per-measure format overrides.
+#[cfg(test)]
 pub(crate) fn crosstab_pivot(
     dataset: &Dataset,
     formulas: &FormulaRegistry,
@@ -29,111 +31,263 @@ pub(crate) fn crosstab_pivot(
     measures: &[m::CrossTabMeasure],
     diag: Option<(&crate::DiagSink, &str)>,
 ) -> crosstab::Grid {
-    crosstab_pivot_formatted(
+    crosstab_pivot_multilevel(
         dataset,
         formulas,
         locale,
-        row_dim,
-        col_dim,
+        &[row_dim],
+        &[col_dim],
         measures,
         &[],
         diag,
     )
 }
 
-/// Compute the cross-tab pivot: for each detail row, evaluate the row/column dimension refs and
-/// the measure, accumulating the aggregate for each (row, column) cell. Both axes are ordered
-/// ascending by value (matching Crystal's default cross-tab axis sort; a temporal dimension is
-/// bucketed by its [`period`](m::CrossTabDimension::period) first and ordered by period start).
-/// When `measure_specs` supplies a [`FormatSpec`](rpt_format_value::FormatSpec) for measure `i`
-/// (from the cross-tab's decomposed summary field template), each cell value is formatted through
-/// it (preserving currency symbols, decimals, and negative styles); otherwise it falls back to
-/// the locale default.
+/// One node in a hierarchical cross-tab axis tree (used to sort siblings ascending at every level
+/// and emit depth-first leaf + intermediate-subtotal [`crosstab::AxisSlot`]s).
+struct AxisNode {
+    key: String,
+    value: Value,
+    children: Vec<AxisNode>,
+}
+
+impl AxisNode {
+    fn insert(&mut self, keys: &[String], values: &[Value]) {
+        let Some((head_k, rest_k)) = keys.split_first() else {
+            return;
+        };
+        let (head_v, rest_v) = values
+            .split_first()
+            .expect("axis keys and values have equal length");
+        let child = match self.children.iter_mut().find(|c| &c.key == head_k) {
+            Some(existing) => existing,
+            None => {
+                self.children.push(AxisNode {
+                    key: head_k.clone(),
+                    value: head_v.clone(),
+                    children: Vec::new(),
+                });
+                self.children.last_mut().expect("child just pushed")
+            }
+        };
+        child.insert(rest_k, rest_v);
+    }
+
+    fn sort_recursive(&mut self) {
+        self.children
+            .sort_by(|a, b| compare_values(&a.value, &b.value));
+        for child in &mut self.children {
+            child.sort_recursive();
+        }
+    }
+
+    /// Depth-first flatten into `(key_prefix, AxisSlot)` entries: each leaf emits a full-depth
+    /// path, and each non-leaf level `d < L - 1` appends a subtotal slot after its children unless
+    /// `dims[d].suppress_subtotal` is set.
+    fn flatten(
+        &self,
+        dims: &[&m::CrossTabDimension],
+        periods: &[LabelPeriod],
+        locale: &Locale,
+        key_path: &mut Vec<String>,
+        label_path: &mut Vec<String>,
+        out: &mut Vec<(Vec<String>, crosstab::AxisSlot)>,
+    ) {
+        let levels = dims.len();
+        let depth = key_path.len();
+        for child in &self.children {
+            let label = if dims[depth].suppress_label {
+                String::new()
+            } else {
+                format_period_label(&child.value, locale, periods[depth])
+            };
+            key_path.push(child.key.clone());
+            label_path.push(label);
+            if depth + 1 == levels {
+                out.push((
+                    key_path.clone(),
+                    crosstab::AxisSlot {
+                        labels: label_path.clone(),
+                        is_subtotal: false,
+                        subtotal_level: None,
+                    },
+                ));
+            } else {
+                child.flatten(dims, periods, locale, key_path, label_path, out);
+                if !dims[depth].suppress_subtotal {
+                    let mut sub_labels = vec![String::new(); levels];
+                    sub_labels[..=depth].clone_from_slice(&label_path[..=depth]);
+                    sub_labels[depth + 1] = "Total".to_string();
+                    out.push((
+                        key_path.clone(),
+                        crosstab::AxisSlot {
+                            labels: sub_labels,
+                            is_subtotal: true,
+                            subtotal_level: Some(depth),
+                        },
+                    ));
+                }
+            }
+            key_path.pop();
+            label_path.pop();
+        }
+    }
+}
+
+/// Compute an `N`-row × `M`-column nested cross-tab pivot with intermediate subtotals and
+/// `% of Sum` percentage measures.
+///
+/// For each detail row, every row and column dimension is evaluated (and temporally bucketed by
+/// its [`period`](m::CrossTabDimension::period)) and folded into every `(row_prefix, col_prefix)`
+/// accumulator (`0..=N` × `0..=M`) so every leaf cell, intermediate subtotal, and grand total
+/// re-aggregates raw rows (exact for `Average`/`DistinctCount`, not just `Sum`). Sibling groups
+/// at every axis level sort ascending by value. For single-level `1 × 1` cross-tabs, no
+/// intermediate subtotals are emitted and the resulting [`crosstab::Grid`] is identical to the
+/// single-dimension path.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn crosstab_pivot_formatted(
+pub(crate) fn crosstab_pivot_multilevel(
     dataset: &Dataset,
     formulas: &FormulaRegistry,
     locale: &Locale,
-    row_dim: &m::CrossTabDimension,
-    col_dim: &m::CrossTabDimension,
+    row_dims: &[&m::CrossTabDimension],
+    col_dims: &[&m::CrossTabDimension],
     measures: &[m::CrossTabMeasure],
     measure_specs: &[Option<rpt_format_value::FormatSpec>],
     diag: Option<(&crate::DiagSink, &str)>,
 ) -> crosstab::Grid {
     use std::collections::HashMap;
 
-    // A cross-tab draws every measure stacked in each data cell (e.g. a `Sum` line over a
-    // `DistinctCount` line), so each intersection accumulates one reducer per measure. The reducer
-    // is the same one group summaries use, so a cross-tab cell and a group summary of the same
-    // field/op agree.
+    let r_levels = row_dims.len();
+    let c_levels = col_dims.len();
+    if r_levels == 0 || c_levels == 0 {
+        return crosstab::Grid::default();
+    }
+
     let nm = measures.len().max(1);
     let new_accs = || vec![rpt_data::SummaryAccumulator::new(); nm];
-    let mut row_keys: Vec<(String, Value)> = Vec::new();
-    let mut col_keys: Vec<(String, Value)> = Vec::new();
-    let mut cells: HashMap<(String, String), Vec<rpt_data::SummaryAccumulator>> = HashMap::new();
-    // Grand-total accumulators, kept alongside the per-cell ones so a total re-aggregates the raw
-    // rows (correct for Average/DistinctCount, not just Sum) rather than summing formatted cells.
-    let mut row_acc: HashMap<String, Vec<rpt_data::SummaryAccumulator>> = HashMap::new();
-    let mut col_acc: HashMap<String, Vec<rpt_data::SummaryAccumulator>> = HashMap::new();
-    let mut grand_acc = new_accs();
 
-    // One resolver for every reference this pivot reads, so a failure in a dimension or a measure is
-    // reported rather than quietly becoming an empty cell.
+    let mut row_tree = AxisNode {
+        key: String::new(),
+        value: Value::Null,
+        children: Vec::new(),
+    };
+    let mut col_tree = AxisNode {
+        key: String::new(),
+        value: Value::Null,
+        children: Vec::new(),
+    };
+    // Accumulators indexed by `(row_key_prefix, col_key_prefix)`.
+    // Prefix length 0 is the grand total on that axis; `1..L` are intermediate subtotals; `L` is a
+    // leaf bucket.
+    let mut agg: HashMap<(Vec<String>, Vec<String>), Vec<rpt_data::SummaryAccumulator>> =
+        HashMap::new();
+
     let resolve = |reference: &str, ctx: &rpt_data::DataContext| match diag {
         Some((sink, label)) => eval_field_ref_reported(reference, ctx, sink, label),
         None => eval_field_ref(reference, ctx),
     };
     for row in dataset.iter_detail_rows() {
         let ctx = rpt_data::DataContext::new(row, formulas);
-        let rk = rpt_data::date_bucket(resolve(&row_dim.field_ref, &ctx), row_dim.period);
-        let ck = rpt_data::date_bucket(resolve(&col_dim.field_ref, &ctx), col_dim.period);
+        let r_vals: Vec<Value> = row_dims
+            .iter()
+            .map(|d| rpt_data::date_bucket(resolve(&d.field_ref, &ctx), d.period))
+            .collect();
+        let c_vals: Vec<Value> = col_dims
+            .iter()
+            .map(|d| rpt_data::date_bucket(resolve(&d.field_ref, &ctx), d.period))
+            .collect();
+        let r_keys: Vec<String> = r_vals.iter().map(value_key).collect();
+        let c_keys: Vec<String> = c_vals.iter().map(value_key).collect();
         let mvs: Vec<Value> = measures.iter().map(|m| resolve(&m.field, &ctx)).collect();
-        let (rks, cks) = (value_key(&rk), value_key(&ck));
-        if !row_keys.iter().any(|(k, _)| k == &rks) {
-            row_keys.push((rks.clone(), rk));
-        }
-        if !col_keys.iter().any(|(k, _)| k == &cks) {
-            col_keys.push((cks.clone(), ck));
-        }
-        let fold_all = |accs: &mut Vec<rpt_data::SummaryAccumulator>| {
-            for (a, mv) in accs.iter_mut().zip(&mvs) {
-                a.fold(mv);
+
+        row_tree.insert(&r_keys, &r_vals);
+        col_tree.insert(&c_keys, &c_vals);
+
+        for rl in 0..=r_levels {
+            let rp = r_keys[..rl].to_vec();
+            for cl in 0..=c_levels {
+                let cp = c_keys[..cl].to_vec();
+                let accs = agg.entry((rp.clone(), cp)).or_insert_with(new_accs);
+                for (a, mv) in accs.iter_mut().zip(&mvs) {
+                    a.fold(mv);
+                }
             }
-        };
-        fold_all(
-            cells
-                .entry((rks.clone(), cks.clone()))
-                .or_insert_with(new_accs),
-        );
-        fold_all(row_acc.entry(rks).or_insert_with(new_accs));
-        fold_all(col_acc.entry(cks).or_insert_with(new_accs));
-        fold_all(&mut grand_acc);
+        }
     }
 
-    // Crystal cross-tab dimensions default to ascending value order (both temporal period-start
-    // instants and discrete text/numeric labels).
-    row_keys.sort_by(|(_, a), (_, b)| compare_values(a, b));
-    col_keys.sort_by(|(_, a), (_, b)| compare_values(a, b));
+    row_tree.sort_recursive();
+    col_tree.sort_recursive();
+
+    let row_periods: Vec<LabelPeriod> = row_dims
+        .iter()
+        .map(|d| LabelPeriod::from_group(d.period))
+        .collect();
+    let col_periods: Vec<LabelPeriod> = col_dims
+        .iter()
+        .map(|d| LabelPeriod::from_group(d.period))
+        .collect();
+
+    let mut row_flat: Vec<(Vec<String>, crosstab::AxisSlot)> = Vec::new();
+    row_tree.flatten(
+        row_dims,
+        &row_periods,
+        locale,
+        &mut Vec::new(),
+        &mut Vec::new(),
+        &mut row_flat,
+    );
+    let mut col_flat: Vec<(Vec<String>, crosstab::AxisSlot)> = Vec::new();
+    col_tree.flatten(
+        col_dims,
+        &col_periods,
+        locale,
+        &mut Vec::new(),
+        &mut Vec::new(),
+        &mut col_flat,
+    );
+
+    let empty = new_accs();
+    let grand_accs = agg.get(&(Vec::new(), Vec::new())).unwrap_or(&empty);
+    let grand_nums: Vec<f64> = grand_accs
+        .iter()
+        .zip(measures)
+        .map(|(a, meas)| {
+            a.value(meas.operation)
+                .and_then(|v| v.as_number())
+                .unwrap_or(0.0)
+        })
+        .collect();
 
     let nf = locale.number_format();
-    let row_period = LabelPeriod::from_group(row_dim.period);
-    let col_period = LabelPeriod::from_group(col_dim.period);
-    let row_label = |v: &Value| format_period_label(v, locale, row_period);
-    let col_label = |v: &Value| format_period_label(v, locale, col_period);
-    // Format every measure for one cell, stacked as `\n`-joined lines (drawn as separate lines by the
-    // grid renderer) — matching the engine's stacked measure values in each cross-tab cell. Each
-    // measure uses its template `FormatSpec` when available, else its operation's natural format.
     let fmt = move |accs: &[rpt_data::SummaryAccumulator]| -> String {
         accs.iter()
             .zip(measures)
             .enumerate()
             .map(|(idx, (a, meas))| {
-                let n = a
+                let raw = a
                     .value(meas.operation)
                     .and_then(|v| v.as_number())
                     .unwrap_or(0.0);
+                if meas.is_percentage {
+                    let denom = grand_nums.get(idx).copied().unwrap_or(0.0);
+                    let pct = if denom.abs() > f64::EPSILON {
+                        (raw / denom) * 100.0
+                    } else {
+                        0.0
+                    };
+                    if let Some(Some(spec)) = measure_specs.get(idx) {
+                        let rendered =
+                            crate::format::render_value(&Value::Number(pct), spec, locale);
+                        return if rendered.ends_with('%') {
+                            rendered
+                        } else {
+                            format!("{rendered}%")
+                        };
+                    }
+                    return format!("{}%", rpt_format_value::format_number(pct, &nf));
+                }
                 if let Some(Some(spec)) = measure_specs.get(idx) {
-                    return crate::format::render_value(&Value::Number(n), spec, locale);
+                    return crate::format::render_value(&Value::Number(raw), spec, locale);
                 }
                 let mut f = nf.clone();
                 if matches!(
@@ -142,43 +296,73 @@ pub(crate) fn crosstab_pivot_formatted(
                 ) {
                     f.decimals = 0;
                 }
-                rpt_format_value::format_number(n, &f)
+                rpt_format_value::format_number(raw, &f)
             })
             .collect::<Vec<_>>()
             .join("\n")
     };
-    // An empty (row, column) intersection is each measure over zero rows — the engine draws it as the
-    // formatted zero value (e.g. `0.00`), not a blank cell.
-    let empty = new_accs();
-    let cell_rows = row_keys
+
+    let cell_rows = row_flat
         .iter()
-        .map(|(rk, _)| {
-            col_keys
+        .map(|(rp, _)| {
+            col_flat
                 .iter()
-                .map(|(ck, _)| fmt(cells.get(&(rk.clone(), ck.clone())).unwrap_or(&empty)))
+                .map(|(cp, _)| fmt(agg.get(&(rp.clone(), cp.clone())).unwrap_or(&empty)))
                 .collect()
         })
         .collect();
-    // Per-row totals (across every column) are drawn as the grand-total column; per-column totals
-    // (across every row) as the grand-total row; `grand_total` is the corner of both.
-    let row_totals = row_keys
+
+    let row_totals = row_flat
         .iter()
-        .map(|(rk, _)| row_acc.get(rk).map(|a| fmt(a)).unwrap_or_default())
+        .map(|(rp, _)| fmt(agg.get(&(rp.clone(), Vec::new())).unwrap_or(&empty)))
         .collect();
-    let col_totals = col_keys
+    let col_totals = col_flat
         .iter()
-        .map(|(ck, _)| col_acc.get(ck).map(|a| fmt(a)).unwrap_or_default())
+        .map(|(cp, _)| fmt(agg.get(&(Vec::new(), cp.clone())).unwrap_or(&empty)))
         .collect();
-    let grand_total = fmt(&grand_acc);
+    let grand_total = fmt(grand_accs);
+
+    let slot_summary_label = |slot: &crosstab::AxisSlot| -> String {
+        if let Some(level) = slot.subtotal_level {
+            let prefix = slot.labels[..=level]
+                .iter()
+                .filter(|s| !s.is_empty())
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" / ");
+            if prefix.is_empty() {
+                "Total".to_string()
+            } else {
+                format!("{prefix} Total")
+            }
+        } else {
+            slot.labels.last().cloned().unwrap_or_default()
+        }
+    };
+
+    let row_headers = row_flat
+        .iter()
+        .map(|(_, s)| slot_summary_label(s))
+        .collect();
+    let col_headers = col_flat
+        .iter()
+        .map(|(_, s)| slot_summary_label(s))
+        .collect();
+    let row_slots = row_flat.into_iter().map(|(_, s)| s).collect();
+    let col_slots = col_flat.into_iter().map(|(_, s)| s).collect();
 
     crosstab::Grid {
         corner: String::new(),
-        col_headers: col_keys.iter().map(|(_, v)| col_label(v)).collect(),
-        row_headers: row_keys.iter().map(|(_, v)| row_label(v)).collect(),
+        col_headers,
+        row_headers,
         cells: cell_rows,
         row_totals,
         col_totals,
         grand_total,
+        row_levels: r_levels,
+        col_levels: c_levels,
+        row_slots,
+        col_slots,
     }
 }
 
@@ -971,6 +1155,7 @@ mod tests {
         let measure = m::CrossTabMeasure {
             operation: m::SummaryOperation::Sum,
             field: "amt".to_string(),
+            is_percentage: false,
         };
         let grid = crosstab_pivot(
             &ds,
@@ -1006,6 +1191,7 @@ mod tests {
         let measure = m::CrossTabMeasure {
             operation: m::SummaryOperation::Sum,
             field: "amt".to_string(),
+            is_percentage: false,
         };
         let grid = crosstab_pivot(
             &ds,
@@ -1053,10 +1239,12 @@ mod tests {
             m::CrossTabMeasure {
                 operation: m::SummaryOperation::Sum,
                 field: "amt".to_string(),
+                is_percentage: false,
             },
             m::CrossTabMeasure {
                 operation: m::SummaryOperation::DistinctCount,
                 field: "id".to_string(),
+                is_percentage: false,
             },
         ];
         let grid = crosstab_pivot(
@@ -1073,5 +1261,187 @@ mod tests {
         assert_eq!(grid.cells[1], vec!["20.00\n1"], "B: sum 20, 1 distinct id");
         // Grand total re-aggregates the raw rows: sum 50, 3 distinct ids (1,2,3).
         assert_eq!(grid.grand_total, "50.00\n3");
+    }
+
+    #[test]
+    fn crosstab_pivot_multilevel_nested_rows_and_cols_with_subtotals() {
+        let details: Vec<Row> = [
+            ("East", "Boston", "2024", "Q1", 10.0, 1.0),
+            ("East", "Boston", "2024", "Q2", 20.0, 2.0),
+            ("East", "New York", "2024", "Q1", 30.0, 1.0),
+            ("West", "Seattle", "2025", "Q1", 40.0, 3.0),
+        ]
+        .iter()
+        .map(|(reg, city, yr, q, amt, id)| {
+            let mut r = Row::default();
+            r.insert("reg", Value::Str((*reg).to_string()));
+            r.insert("city", Value::Str((*city).to_string()));
+            r.insert("yr", Value::Str((*yr).to_string()));
+            r.insert("q", Value::Str((*q).to_string()));
+            r.insert("amt", Value::Number(*amt));
+            r.insert("id", Value::Number(*id));
+            r
+        })
+        .collect();
+        let ds = Dataset {
+            columns: Vec::new(),
+            row_count: details.len(),
+            groups: Vec::new(),
+            details,
+            grand_total: Vec::new(),
+            params: Default::default(),
+        };
+        let r0 = dim("reg", None);
+        let r1 = dim("city", None);
+        let c0 = dim("yr", None);
+        let c1 = dim("q", None);
+        let measures = [
+            m::CrossTabMeasure {
+                operation: m::SummaryOperation::Sum,
+                field: "amt".to_string(),
+                is_percentage: false,
+            },
+            m::CrossTabMeasure {
+                operation: m::SummaryOperation::DistinctCount,
+                field: "id".to_string(),
+                is_percentage: false,
+            },
+        ];
+        let grid = crosstab_pivot_multilevel(
+            &ds,
+            &FormulaRegistry::new(),
+            &Locale::default(),
+            &[&r0, &r1],
+            &[&c0, &c1],
+            &measures,
+            &[],
+            None,
+        );
+        assert_eq!(grid.row_levels, 2);
+        assert_eq!(grid.col_levels, 2);
+        // Rows: Boston, New York, East Total, Seattle, West Total (5 slots).
+        assert_eq!(
+            grid.row_headers,
+            vec!["Boston", "New York", "East Total", "Seattle", "West Total"]
+        );
+        assert!(!grid.is_row_subtotal(0));
+        assert!(grid.is_row_subtotal(2));
+        assert!(grid.is_row_subtotal(4));
+        // Cols: Q1(2024), Q2(2024), 2024 Total, Q1(2025), 2025 Total (5 slots).
+        assert_eq!(
+            grid.col_headers,
+            vec!["Q1", "Q2", "2024 Total", "Q1", "2025 Total"]
+        );
+        // East subtotal × 2024 subtotal: Boston(10, id=1; 20, id=2) + NY(30, id=1) => Sum=60, DistinctCount=2!
+        assert_eq!(grid.cells[2][2], "60.00\n2");
+        assert_eq!(grid.row_totals[2], "60.00\n2");
+        assert_eq!(grid.col_totals[2], "60.00\n2");
+        assert_eq!(grid.grand_total, "100.00\n3");
+    }
+
+    #[test]
+    fn crosstab_pivot_multilevel_honors_suppress_subtotal_and_suppress_label() {
+        let details: Vec<Row> = [
+            ("East", "Boston", "Q1", 10.0),
+            ("East", "New York", "Q1", 20.0),
+        ]
+        .iter()
+        .map(|(reg, city, q, amt)| {
+            let mut r = Row::default();
+            r.insert("reg", Value::Str((*reg).to_string()));
+            r.insert("city", Value::Str((*city).to_string()));
+            r.insert("q", Value::Str((*q).to_string()));
+            r.insert("amt", Value::Number(*amt));
+            r
+        })
+        .collect();
+        let ds = Dataset {
+            columns: Vec::new(),
+            row_count: details.len(),
+            groups: Vec::new(),
+            details,
+            grand_total: Vec::new(),
+            params: Default::default(),
+        };
+        let mut r0 = dim("reg", None);
+        r0.suppress_subtotal = true;
+        r0.suppress_label = true;
+        let r1 = dim("city", None);
+        let c0 = dim("q", None);
+        let measures = [m::CrossTabMeasure {
+            operation: m::SummaryOperation::Sum,
+            field: "amt".to_string(),
+            is_percentage: false,
+        }];
+        let grid = crosstab_pivot_multilevel(
+            &ds,
+            &FormulaRegistry::new(),
+            &Locale::default(),
+            &[&r0, &r1],
+            &[&c0],
+            &measures,
+            &[],
+            None,
+        );
+        // No "East Total" row emitted because suppress_subtotal = true.
+        assert_eq!(grid.row_headers, vec!["Boston", "New York"]);
+        // Outer label suppressed to "".
+        assert_eq!(grid.row_slots[0].labels, vec!["", "Boston"]);
+        assert_eq!(grid.row_slots[1].labels, vec!["", "New York"]);
+    }
+
+    #[test]
+    fn crosstab_pivot_percentage_of_sum_measure() {
+        let details: Vec<Row> = [
+            ("East", "Q1", 25.0),
+            ("East", "Q2", 25.0),
+            ("West", "Q1", 50.0),
+        ]
+        .iter()
+        .map(|(reg, q, amt)| {
+            let mut r = Row::default();
+            r.insert("reg", Value::Str((*reg).to_string()));
+            r.insert("q", Value::Str((*q).to_string()));
+            r.insert("amt", Value::Number(*amt));
+            r
+        })
+        .collect();
+        let ds = Dataset {
+            columns: Vec::new(),
+            row_count: details.len(),
+            groups: Vec::new(),
+            details,
+            grand_total: Vec::new(),
+            params: Default::default(),
+        };
+        let r0 = dim("reg", None);
+        let c0 = dim("q", None);
+        let measures = [
+            m::CrossTabMeasure {
+                operation: m::SummaryOperation::Sum,
+                field: "amt".to_string(),
+                is_percentage: false,
+            },
+            m::CrossTabMeasure {
+                operation: m::SummaryOperation::Sum,
+                field: "amt".to_string(),
+                is_percentage: true,
+            },
+        ];
+        let grid = crosstab_pivot_multilevel(
+            &ds,
+            &FormulaRegistry::new(),
+            &Locale::default(),
+            &[&r0],
+            &[&c0],
+            &measures,
+            &[],
+            None,
+        );
+        assert_eq!(grid.cells[0], vec!["25.00\n25.00%", "25.00\n25.00%"]);
+        assert_eq!(grid.cells[1], vec!["50.00\n50.00%", "0.00\n0.00%"]);
+        assert_eq!(grid.row_totals, vec!["50.00\n50.00%", "50.00\n50.00%"]);
+        assert_eq!(grid.col_totals, vec!["75.00\n75.00%", "25.00\n25.00%"]);
+        assert_eq!(grid.grand_total, "100.00\n100.00%");
     }
 }

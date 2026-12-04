@@ -31,6 +31,7 @@ pub fn crosstab_measures(report: &Report) -> Vec<CrossTabMeasure> {
                 true => s.summarized_field.clone(),
                 false => String::new(),
             },
+            is_percentage: s.is_percentage_summary,
         })
         .collect()
 }
