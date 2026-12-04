@@ -639,12 +639,20 @@ pub enum FormatSpec {
     String,
 }
 
+/// Scale `abs_value` by `scale` and round half away from zero, compensating for 1–2 ULP
+/// IEEE-754 representation shortfall on exact decimal midpoints (e.g. `53.90 * 0.75 = 40.425`,
+/// whose scaled `f64` is `4042.4999999999995`). Multiplicative tolerance keeps `0.0` exact
+/// and never nudges values genuinely below half (e.g. `0.49999999`).
+fn round_scaled(abs_value: f64, scale: f64) -> f64 {
+    (abs_value * scale * (1.0 + 1e-12)).round()
+}
+
 /// Format a number per `spec`. Rounds half away from zero (the engine's rule).
 pub fn format_number(value: f64, spec: &NumberFormat) -> String {
     let value = apply_reverse_sign(value, spec);
     let neg = value < 0.0;
     let scale = 10f64.powi(spec.decimals as i32);
-    let scaled = (value.abs() * scale).round();
+    let scaled = round_scaled(value.abs(), scale);
     if let Some(text) = zero_override(scaled, spec) {
         return text;
     }
@@ -682,7 +690,7 @@ pub fn format_currency(value: f64, spec: &CurrencyFormat) -> String {
     let scale = 10f64.powi(spec.number.decimals as i32);
     // A zero override replaces the whole rendering, symbol included, so it is resolved before the
     // amount is built rather than substituted into it.
-    if let Some(text) = zero_override((value.abs() * scale).round(), &spec.number) {
+    if let Some(text) = zero_override(round_scaled(value.abs(), scale), &spec.number) {
         return text;
     }
     let magnitude = format_number(
@@ -1337,5 +1345,27 @@ mod tests {
             ),
             "2004 year"
         );
+    }
+
+    #[test]
+    fn decimal_midpoints_round_half_away_despite_ieee754_shortfall() {
+        let spec = NumberFormat::default();
+        assert_eq!(format_number(53.90 * 0.75, &spec), "40.43");
+        assert_eq!(format_number(33.90 * 0.75, &spec), "25.43");
+        assert_eq!(format_number(41.90 * 0.75, &spec), "31.43");
+        assert_eq!(format_number(21.90 * 0.75, &spec), "16.43");
+        assert_eq!(format_number(37.90 * 0.75, &spec), "28.43");
+        assert_eq!(format_number(1.005, &spec), "1.01");
+        assert_eq!(format_number(35.855, &spec), "35.86");
+        assert_eq!(format_number(-(53.90 * 0.75), &spec), "-40.43");
+
+        let cur = CurrencyFormat::default();
+        assert_eq!(format_currency(53.90 * 0.75, &cur), "$40.43");
+
+        // Negative controls: genuinely below half and exact zero stay unchanged.
+        let int_spec = NumberFormat::integer();
+        assert_eq!(format_number(0.49999999, &int_spec), "0");
+        assert_eq!(format_number(0.0049999, &spec), "0.00");
+        assert_eq!(format_number(0.0, &spec), "0.00");
     }
 }
