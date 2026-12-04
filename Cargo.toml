@@ -14,6 +14,7 @@ members = [
     "crates/rpt-query",
     "crates/rpt-layout",
     "crates/rpt-text",
+    "crates/rpt-text-directwrite",
     "crates/rpt-render",
     "apps/rpt-render-cli",
     "crates/rpt-render-pdf",
@@ -125,6 +126,8 @@ tiberius = { version = "0.13", default-features = false, features = ["rustls", "
 tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
 tokio-util = { version = "0.7", default-features = false, features = ["compat"] }
 sea-query = { version = "0.32", default-features = false }
+# Official Win32 / DirectWrite bindings for optional Windows-native crates (target-gated per crate).
+windows = { version = "0.61", default-features = false }
 similar = "3"
 
 [profile.release]

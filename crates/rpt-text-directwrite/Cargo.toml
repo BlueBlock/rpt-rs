@@ -1,0 +1,39 @@
+[package]
+name = "rpt-text-directwrite"
+description = "Native Windows DirectWrite TextLayout implementation for rpt-layout — measures, wraps, and reports glyph coverage using the Windows font stack"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rpt-pages = { workspace = true }
+thiserror = { workspace = true }
+
+# DirectWrite lives in Windows `dwrite.dll`; target-gating keeps Linux/macOS CI (`--all-features`)
+# compiling cleanly with zero Windows SDK dependency.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Graphics_DirectWrite"] }
+
+[dev-dependencies]
+rpt-text = { workspace = true, features = ["cosmic"] }
+
+# Isolate COM FFI (`unsafe_code`) inside this optional Windows-native crate while preserving every
+# other workspace lint (`missing_docs`, `broken_intra_doc_links`, `missing_errors_doc`, etc.).
+[lints.rust]
+unsafe_code = "allow"
+missing_debug_implementations = "warn"
+missing_docs = "deny"
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
