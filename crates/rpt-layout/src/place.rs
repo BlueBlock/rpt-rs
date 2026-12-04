@@ -845,6 +845,7 @@ impl Formatter<'_> {
             // bands, so op-bottoms cluster at row edges); a slice breaks at one of these.
             let mut boundaries: Vec<i32> =
                 chunk.ops.iter().map(|op| op.bounds().bottom().0).collect();
+            boundaries.push(chunk.height);
             boundaries.sort_unstable();
             boundaries.dedup();
             let mut y_lo = 0;
@@ -881,9 +882,12 @@ impl Formatter<'_> {
                 }
                 let slice_start = y_lo;
                 y_lo = y_break;
-                if y_lo >= chunk.height {
-                    // The last slice's parent-space bottom becomes the flow cursor.
-                    self.cursor_y = parent_top + (chunk.height - slice_start);
+                let has_more_ops = chunk.ops.iter().any(|op| op.bounds().bottom().0 > y_lo);
+                if y_lo >= chunk.height || !has_more_ops {
+                    // The last slice's parent-space bottom becomes the flow cursor (clamped to
+                    // `body_bottom` so trailing empty footer whitespace never spawns a blank page).
+                    self.cursor_y =
+                        (parent_top + (chunk.height - slice_start)).min(self.body_bottom);
                     break;
                 }
                 // Soft break: the chunk overflows this page, so continue it on the next.
@@ -984,7 +988,7 @@ impl Formatter<'_> {
         if flow {
             sub_fmt.set_flow_mode();
         }
-        let (mut sub_doc, sub_currency) = sub_fmt.run();
+        let (mut sub_doc, sub_currency, sub_page_heights) = sub_fmt.run();
         // Fold the subreport's data-pipeline diagnostics in ahead of its layout ones, so both get the
         // subreport-name tagging below and a selection failure is read before its consequences.
         let mut sub_diags = crate::diagnostics::from_evals(&sub_sink.into_diagnostics());
@@ -1004,12 +1008,11 @@ impl Formatter<'_> {
         // the two reports disagree about is dropped rather than guessed (see `SectionMap`).
         self.sections.borrow_mut().merge(&sub_doc.sections);
 
-        // Map the subreport's printable origin (its margins) to box-local `0,0`. Flow mode paginates
-        // only on the subreport's own forced `NewPage` breaks (the body is unbounded), so it yields
-        // one chunk per such break — the interior boundaries become forced parent page breaks. The
-        // non-flow path (fixed / multi-column bands) takes only the first page.
-        let mx = sub_report.print_options.margins.left.0;
-        let my = sub_report.print_options.margins.top.0;
+        // Subreport draw-ops are already printable-relative (`0`-based — page margins live on
+        // `Page::origin`, not on draw-op coordinates), so no margin subtraction is needed. Flow
+        // mode paginates only on the subreport's own forced `NewPage` breaks (the body is
+        // unbounded), yielding one chunk per such break — interior boundaries become forced parent
+        // page breaks. The non-flow path (fixed / multi-column bands) takes only the first page.
         if sub_doc.pages.is_empty() {
             return None;
         }
@@ -1020,15 +1023,17 @@ impl Formatter<'_> {
             .take(take)
             .enumerate()
             .map(|(pi, page)| {
-                let ops: Vec<DrawOp> = page.ops.iter().map(|op| op.translate(-mx, -my)).collect();
-                // Height = the deepest op bottom below the box top; a chunk shorter than the box keeps
-                // the box height so the band never shrinks.
-                let height = ops
+                let ops: Vec<DrawOp> = page.ops.clone();
+                // Height = the maximum of the formatted vertical cursor (preserving trailing
+                // unsuppressed bands such as empty ReportHeader/ReportFooter sections), the deepest
+                // op bottom, and the design-time box height (so the band never shrinks).
+                let content_h = sub_page_heights.get(pi).copied().unwrap_or(0);
+                let ops_h = ops
                     .iter()
                     .map(|op| op.bounds().bottom().0)
                     .max()
-                    .unwrap_or(0)
-                    .max(box_height);
+                    .unwrap_or(0);
+                let height = ops_h.max(content_h).max(box_height);
                 // The chunk's ops are index-for-index with the child page's, so a child fixup's own
                 // op index carries over. The object key is namespaced with the subreport's name: two
                 // reports may each hold a field of the same name, and they are separate objects. The

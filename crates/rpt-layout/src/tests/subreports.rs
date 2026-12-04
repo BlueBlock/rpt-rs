@@ -121,7 +121,8 @@ fn subreport_taller_than_its_box_grows_the_detail_band() {
     let doc = layout(&main, &ds, &formulas);
 
     // Every DEEP label renders (would be clipped at box height 240 without growth), and the second
-    // row's label sits a full grown-band height (~1240) below the first — the band grew to fit.
+    // row's label sits a full grown-band height (1400 = the subreport's SubRH section height) below
+    // the first — the band grew to fit the entire subreport section, including trailing height.
     let mut tops: Vec<i32> = doc
         .pages
         .iter()
@@ -143,8 +144,8 @@ fn subreport_taller_than_its_box_grows_the_detail_band() {
     );
     assert_eq!(
         tops[1] - tops[0],
-        1240,
-        "row 2 pushed below row 1's grown band (band grew from 240 to 1240)"
+        1400,
+        "row 2 pushed below row 1's grown band (band grew from 240 to 1400)"
     );
 }
 
@@ -603,5 +604,100 @@ fn flowed_subreport_shared_total_runs_once() {
     assert!(
         !texts.iter().any(|t| t == "200.00"),
         "the subreport must not run twice (would double the Shared total): {texts:?}"
+    );
+}
+
+/// An inline subreport with trailing empty unsuppressed sections (like Crystal's default 600-twip
+/// ReportHeader/ReportFooter bands) reserves their full formatted height so the next parent row
+/// does not overlap it, and does not double-subtract its own `print_options.margins` from already
+/// printable-relative draw-ops.
+#[test]
+fn subreport_preserves_trailing_section_height_and_ignores_subreport_margins() {
+    use rpt_model::{Subreport, SubreportObject};
+
+    let mut nested = Report::default();
+    nested.print_options.margins.left = Twips(360);
+    nested.print_options.margins.top = Twips(360);
+    nested.report_definition.areas = vec![
+        area(
+            AreaSectionKind::ReportHeader,
+            vec![section(AreaSectionKind::ReportHeader, "SubRH", 600, vec![])],
+        ),
+        area(
+            AreaSectionKind::Detail,
+            vec![section(
+                AreaSectionKind::Detail,
+                "SubD",
+                220,
+                vec![text_object("Item", "SUBROW", 0)],
+            )],
+        ),
+        area(
+            AreaSectionKind::ReportFooter,
+            vec![section(AreaSectionKind::ReportFooter, "SubRF", 600, vec![])],
+        ),
+    ];
+    nested.saved_data = Some(saved_data(&[("s.id", FieldValueType::Number)], &[&["1"]]));
+
+    let mut sub_obj = ReportObject::default();
+    sub_obj.name = "Sub1".into();
+    sub_obj.bounds = Rect {
+        left: Twips(2000),
+        top: Twips(0),
+        width: Twips(3000),
+        height: Twips(240),
+    };
+    let mut so = SubreportObject::default();
+    so.subreport_name = "Sub".into();
+    sub_obj.kind = ReportObjectKind::Subreport(so);
+
+    let mut main = Report::default();
+    main.print_options.content_width = Twips(12240);
+    main.print_options.content_height = Twips(15840);
+    main.report_definition.areas = vec![area(
+        AreaSectionKind::Detail,
+        vec![section(
+            AreaSectionKind::Detail,
+            "D",
+            240,
+            vec![db_field_object("Parent", "t.name", 0), sub_obj],
+        )],
+    )];
+    let mut sr = Subreport::default();
+    sr.name = "Sub".into();
+    sr.report = Box::new(nested);
+    main.subreports = vec![sr];
+
+    let saved = saved_data(
+        &[("t.name", FieldValueType::String)],
+        &[&["Row1"], &["Row2"]],
+    );
+    let ds = build_dataset(&SavedDataSource::new(&saved), &main.data_definition);
+    let formulas = rpt_data::compile_formulas(&main.data_definition);
+    let doc = layout(&main, &ds, &formulas);
+
+    let pos_of = |label: &str| -> Vec<(i32, i32)> {
+        doc.pages
+            .iter()
+            .flat_map(|p| &p.ops)
+            .filter_map(|op| match op {
+                DrawOp::Text(t) if t.text == label => Some((t.bounds.left.0, t.bounds.top.0)),
+                _ => None,
+            })
+            .collect()
+    };
+    // Subreport's own margins (360) must NOT shift `SUBROW` left or up: left = box(2000) + obj(100) = 2100,
+    // top = SubRH(600) + obj(0) = 600.
+    let subs = pos_of("SUBROW");
+    assert_eq!(
+        subs[0],
+        (2100, 600),
+        "subreport ops keep printable-relative origin"
+    );
+    // Total subreport height = SubRH(600) + SubD(220) + SubRF(600) = 1420, so Row2 starts at y=1420.
+    let r2 = pos_of("Row2");
+    assert_eq!(
+        r2[0].1, 1420,
+        "Row2 lands below subreport's trailing ReportFooter (1420)"
     );
 }

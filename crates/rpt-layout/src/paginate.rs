@@ -1087,6 +1087,9 @@ impl<'a> Formatter<'a> {
     }
 
     pub(crate) fn finish_page(&mut self) {
+        // Record the flow body's final vertical cursor before the page footer pins to `body_bottom`,
+        // so inline subreports preserve trailing unsuppressed bands (even empty ones).
+        self.page_content_heights.push(self.cursor_y);
         // Pin the page footer to the bottom. It resolves against the last record printed on this page
         // (Crystal's page-footer record context).
         let page_row = self.current_row;
