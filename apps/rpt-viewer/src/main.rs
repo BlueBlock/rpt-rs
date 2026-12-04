@@ -1,15 +1,17 @@
 //! `rpt-viewer` — interactive native Windows desktop viewer for Crystal Reports (`.rpt`) files.
 //!
-//! Loads a `.rpt` report through [`rpt_render::ReportDocument`], formats its pages into Page IR,
-//! and opens a double-buffered Win32 GDI preview window with page navigation, zoom, text search,
-//! PDF export (`Ctrl+S`), and Windows printing (`Ctrl+P`). Also supports `--export-pdf` and
-//! `--print` headless flags for scripted usage.
+//! Loads a `.rpt` report through [`rpt_render::ReportDocument`] (or opens an interactive welcome
+//! screen when launched with no file argument), formats its pages into Page IR, and renders them
+//! inside a HiDPI dark-chrome Win32 GDI viewer with page thumbnails, Crystal-style Group Tree
+//! outline, click-to-inspect object panel, Fit Width / Fit Page zoom, live Find bar, native File
+//! Open / Save PDF / Print dialogs, and drag-and-drop `.rpt` loading.
 
+#[cfg(windows)]
+mod dialogs;
 mod state;
 #[cfg(windows)]
 mod win32;
 
-use rpt_render::{Locale, RenderOptions, ReportDocument};
 use state::{parse_args, usage_text, CliAction, ViewerError, ViewerState};
 use std::process::ExitCode;
 
@@ -27,14 +29,14 @@ fn run() -> Result<(), ViewerError> {
         CliAction::Run(a) => a,
     };
 
-    let report_doc =
-        ReportDocument::load(&args.file).map_err(|e| ViewerError::Load(e.to_string()))?;
-    let mut render_opts = RenderOptions::default();
-    if let Some(tag) = &args.locale {
-        render_opts.locale = Locale::from_tag(tag);
+    let mut viewer = ViewerState::empty(&args);
+    if let Some(ref file) = args.file {
+        viewer.load_file(file)?;
+        viewer.goto_page(args.initial_page);
+        if let Some(ref q) = args.find {
+            viewer.search(q);
+        }
     }
-    let paged = report_doc.render_with(render_opts);
-    let mut viewer = ViewerState::new(args.file.clone(), paged, &args);
 
     if let Some(dest) = &args.export_pdf {
         let bytes = viewer.export_pdf(dest)?;
@@ -46,7 +48,7 @@ fn run() -> Result<(), ViewerError> {
         return Ok(());
     }
     if args.print {
-        let summary = viewer.print_document()?;
+        let summary = viewer.print_document(None, 1, None)?;
         eprintln!(
             "Printed {} page(s) ({} copy/copies) to {} ({}x{} DPI)",
             summary.pages_printed,

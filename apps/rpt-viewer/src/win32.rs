@@ -1,43 +1,605 @@
-//! Native Win32 desktop window for interactive `.rpt` page preview, zoom, scrolling, search
-//! highlighting, PDF export (`Ctrl+S`), and Windows printing (`Ctrl+P`).
+//! Modern dark-chrome Win32 desktop report viewer:
+//!
+//! - Per-Monitor DPI v2 crisp scaling (`SetProcessDpiAwarenessContext`)
+//! - Custom-drawn dark toolbar (`Open`, `PDF`, `Print`, page navigation, zoom, `Fit Width` /
+//!   `Fit Page`, live inline `Find` input box with match counter + prev/next)
+//! - Collapsible left sidebar with 3 tabs:
+//!   - **Pages** — cached live GDI-rendered miniature page thumbnails
+//!   - **Outline** — Crystal-style Group Tree outline with click-to-jump
+//!   - **Inspect** — report metadata, diagnostics list, and live click-to-inspect object panel
+//! - Double-buffered GDI viewport with drop-shadowed paper sheet, real scrollbars, drag-to-pan,
+//!   hover inspection, amber search highlights, cyan selected-object outline, drag-and-drop `.rpt`
+//!   files, and an empty-state welcome screen.
 
 #![cfg(windows)]
 
-use crate::state::{ViewerError, ViewerState};
-use rpt_render_winprint::{paint_page_to_hdc, DeviceMetrics};
+use crate::dialogs;
+use crate::state::{SidebarTab, ViewerError, ViewerState, ZoomMode};
+use rpt_render_winprint::{paint_page_to_hdc, render_page_to_rgba, DeviceMetrics, RgbaPage};
+use std::collections::HashMap;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows::Win32::Graphics::Gdi::{
-    BeginPaint, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, CreatePen, CreateSolidBrush,
-    DeleteDC, DeleteObject, EndPaint, FillRect, GetStockObject, InvalidateRect, Rectangle,
-    SelectObject, UpdateWindow, HGDIOBJ, NULL_BRUSH, PAINTSTRUCT, PS_SOLID, SRCCOPY,
+    BeginPaint, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontW, CreatePen,
+    CreateSolidBrush, DeleteDC, DeleteObject, DrawTextW, EndPaint, FillRect, GetStockObject,
+    InvalidateRect, LineTo, MoveToEx, Rectangle, RestoreDC, RoundRect, SaveDC, SelectObject,
+    SetBkColor, SetBkMode, SetTextAlign, SetTextColor, StretchDIBits, UpdateWindow, BITMAPINFO,
+    BITMAPINFOHEADER, BI_RGB, CLEARTYPE_QUALITY, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET,
+    DEFAULT_PITCH, DIB_RGB_COLORS, DT_CENTER, DT_END_ELLIPSIS, DT_LEFT, DT_NOPREFIX, DT_RIGHT,
+    DT_SINGLELINE, DT_VCENTER, DT_WORDBREAK, FF_SWISS, FW_NORMAL, FW_SEMIBOLD, HDC, HFONT, HGDIOBJ,
+    NULL_BRUSH, OUT_DEFAULT_PRECIS, PAINTSTRUCT, PS_SOLID, SRCCOPY, TA_LEFT, TA_TOP, TRANSPARENT,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, VIRTUAL_KEY, VK_CONTROL, VK_DOWN, VK_END, VK_ESCAPE, VK_F3, VK_HOME, VK_LEFT,
-    VK_NEXT, VK_OEM_MINUS, VK_OEM_PLUS, VK_PRIOR, VK_RIGHT, VK_SHIFT, VK_UP,
+use windows::Win32::UI::Controls::SetScrollInfo;
+use windows::Win32::UI::HiDpi::{
+    GetDpiForWindow, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetFocus, GetKeyState, ReleaseCapture, SetCapture, SetFocus, VIRTUAL_KEY, VK_CONTROL, VK_DOWN,
+    VK_END, VK_ESCAPE, VK_F3, VK_HOME, VK_LEFT, VK_NEXT, VK_OEM_MINUS, VK_OEM_PLUS, VK_PRIOR,
+    VK_RETURN, VK_RIGHT, VK_SHIFT, VK_UP,
+};
+use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetClientRect, GetMessageW,
-    GetWindowLongPtrW, LoadCursorW, MessageBoxW, PostQuitMessage, RegisterClassExW,
-    SetForegroundWindow, SetWindowLongPtrW, SetWindowTextW, ShowWindow, TranslateMessage,
-    CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, GWLP_USERDATA, IDC_ARROW, MB_ICONERROR, MB_OK, MSG,
-    SW_SHOWNORMAL, WINDOW_EX_STYLE, WM_DESTROY, WM_ERASEBKGND, WM_KEYDOWN, WM_MOUSEWHEEL,
-    WM_NCCREATE, WM_PAINT, WNDCLASSEXW, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+    GetSystemMetrics, GetWindowLongPtrW, GetWindowTextLengthW, GetWindowTextW, LoadCursorW,
+    MessageBoxW, MoveWindow, PostQuitMessage, RegisterClassExW, SendMessageW, SetForegroundWindow,
+    SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, TranslateMessage, CREATESTRUCTW,
+    CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, EN_CHANGE, ES_AUTOHSCROLL, GWLP_USERDATA, HMENU,
+    IDC_ARROW, IDC_HAND, MB_ICONERROR, MB_OK, MSG, SB_BOTTOM, SB_HORZ, SB_LINEDOWN, SB_LINEUP,
+    SB_PAGEDOWN, SB_PAGEUP, SB_THUMBTRACK, SB_TOP, SB_VERT, SCROLLINFO, SIF_ALL, SM_CXSCREEN,
+    SM_CYSCREEN, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER, SW_HIDE, SW_SHOWNORMAL, WINDOW_EX_STYLE,
+    WINDOW_STYLE, WM_COMMAND, WM_CTLCOLOREDIT, WM_DESTROY, WM_DROPFILES, WM_ERASEBKGND, WM_HSCROLL,
+    WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCREATE, WM_PAINT,
+    WM_SETFONT, WM_SIZE, WM_VSCROLL, WNDCLASSEXW, WS_BORDER, WS_CHILD, WS_CLIPCHILDREN, WS_HSCROLL,
+    WS_OVERLAPPEDWINDOW, WS_VISIBLE, WS_VSCROLL,
 };
 
-const CANVAS_BG: COLORREF = COLORREF(0x003A_302B); // #2b303a dark slate
-const SHADOW_COLOR: COLORREF = COLORREF(0x001D_1815);
-const PAPER_WHITE: COLORREF = COLORREF(0x00FF_FFFF);
-const HIGHLIGHT_AMBER: COLORREF = COLORREF(0x0000_A6F5); // #f5a600 in BGR
-const PAGE_MARGIN_PX: i32 = 24;
+// Modern dark UI color palette (Win32 COLORREF = 0x00BBGGRR).
+const fn rgb(r: u8, g: u8, b: u8) -> COLORREF {
+    COLORREF((r as u32) | ((g as u32) << 8) | ((b as u32) << 16))
+}
+
+const C_TOOLBAR_BG: COLORREF = rgb(0x18, 0x1c, 0x24);
+const C_SIDEBAR_BG: COLORREF = rgb(0x15, 0x19, 0x21);
+const C_CANVAS_BG: COLORREF = rgb(0x0f, 0x12, 0x18);
+const C_STATUS_BG: COLORREF = rgb(0x12, 0x15, 0x1c);
+const C_BORDER: COLORREF = rgb(0x2a, 0x31, 0x40);
+const C_BTN_BG: COLORREF = rgb(0x22, 0x28, 0x36);
+const C_BTN_HOVER: COLORREF = rgb(0x2f, 0x38, 0x4c);
+const C_ACCENT: COLORREF = rgb(0x3b, 0x82, 0xf6);
+const C_ACCENT_DARK: COLORREF = rgb(0x1e, 0x3a, 0x5f);
+const C_TEXT: COLORREF = rgb(0xe6, 0xeb, 0xf5);
+const C_MUTED: COLORREF = rgb(0x8f, 0x9b, 0xb3);
+const C_EDIT_BG: COLORREF = rgb(0x0e, 0x11, 0x17);
+const C_PAPER: COLORREF = rgb(0xff, 0xff, 0xff);
+const C_SHADOW: COLORREF = rgb(0x06, 0x08, 0x0c);
+const C_AMBER: COLORREF = rgb(0xf5, 0x9e, 0x0b);
+const C_AMBER_DIM: COLORREF = rgb(0xb4, 0x69, 0x0e);
+const C_CYAN: COLORREF = rgb(0x38, 0xbd, 0xf8);
+
+const EDIT_FIND_ID: usize = 1001;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ButtonId {
+    ToggleSidebar,
+    Open,
+    ExportPdf,
+    Print,
+    FirstPage,
+    PrevPage,
+    NextPage,
+    LastPage,
+    ZoomOut,
+    ZoomIn,
+    FitWidth,
+    FitPage,
+    FindPrev,
+    FindNext,
+    TabPages,
+    TabOutline,
+    TabInspect,
+    WelcomeOpen,
+}
+
+#[derive(Debug, Clone)]
+struct UiButton {
+    id: ButtonId,
+    rect: RECT,
+    label: String,
+    active: bool,
+}
+
+/// Cached geometry of the rendered page sheet for mouse hit-testing & scrolling.
+#[derive(Debug, Clone, Copy, Default)]
+struct SheetGeom {
+    valid: bool,
+    vp_left: i32,
+    vp_top: i32,
+    vp_w: i32,
+    vp_h: i32,
+    sheet_x: i32,
+    sheet_y: i32,
+    sheet_w: i32,
+    sheet_h: i32,
+    dpi: u32,
+}
+
+struct CachedThumb {
+    width: u32,
+    height: u32,
+    bgra: Vec<u8>,
+}
+
+/// Full runtime controller attached to `GWLP_USERDATA`.
+struct WindowApp {
+    state: ViewerState,
+    dpi: u32,
+    find_edit: HWND,
+    edit_bg_brush: windows::Win32::Graphics::Gdi::HBRUSH,
+    ui_font: HFONT,
+    ui_font_bold: HFONT,
+    ui_font_small: HFONT,
+    ui_font_title: HFONT,
+    buttons: Vec<UiButton>,
+    hovered_btn: Option<ButtonId>,
+    sheet: SheetGeom,
+    /// Clickable sidebar item hitboxes `(rect, page_index, y_twips)` rebuilt on each paint.
+    sidebar_hits: Vec<(RECT, usize, i32)>,
+    hovered_sidebar_idx: Option<usize>,
+    /// Thumbnail cache keyed by `(doc_generation, page_index)`.
+    thumbs: HashMap<(u64, usize), CachedThumb>,
+    /// Drag-to-pan state.
+    dragging: bool,
+    drag_moved: bool,
+    drag_start_x: i32,
+    drag_start_y: i32,
+    drag_origin_scroll_x: i32,
+    drag_origin_scroll_y: i32,
+    /// Prevents recursive `EN_CHANGE` when updating the Find box programmatically.
+    suppress_find_event: bool,
+}
+
+impl WindowApp {
+    fn new(state: ViewerState, dpi: u32) -> Self {
+        let edit_bg_brush = unsafe { CreateSolidBrush(C_EDIT_BG) };
+        let ui_font = make_ui_font(dpi, 13, false);
+        let ui_font_bold = make_ui_font(dpi, 13, true);
+        let ui_font_small = make_ui_font(dpi, 11, false);
+        let ui_font_title = make_ui_font(dpi, 22, true);
+        Self {
+            state,
+            dpi,
+            find_edit: HWND::default(),
+            edit_bg_brush,
+            ui_font,
+            ui_font_bold,
+            ui_font_small,
+            ui_font_title,
+            buttons: Vec::new(),
+            hovered_btn: None,
+            sheet: SheetGeom::default(),
+            sidebar_hits: Vec::new(),
+            hovered_sidebar_idx: None,
+            thumbs: HashMap::new(),
+            dragging: false,
+            drag_moved: false,
+            drag_start_x: 0,
+            drag_start_y: 0,
+            drag_origin_scroll_x: 0,
+            drag_origin_scroll_y: 0,
+            suppress_find_event: false,
+        }
+    }
+
+    fn sc(&self, logical_px: i32) -> i32 {
+        ((logical_px as f64 * self.dpi as f64) / 96.0).round() as i32
+    }
+
+    fn toolbar_h(&self) -> i32 {
+        self.sc(46)
+    }
+
+    fn status_h(&self) -> i32 {
+        self.sc(26)
+    }
+
+    fn sidebar_w(&self) -> i32 {
+        if self.state.sidebar_open && self.state.source_path.is_some() {
+            self.sc(248)
+        } else {
+            0
+        }
+    }
+
+    fn get_or_build_thumb(&mut self, page_index: usize) -> Option<&CachedThumb> {
+        let key = (self.state.doc_generation, page_index);
+        if !self.thumbs.contains_key(&key) {
+            // Keep thumbnail cache bounded to 40 pages to stay light on memory.
+            if self.thumbs.len() >= 40 {
+                self.thumbs.clear();
+            }
+            if let Ok(RgbaPage {
+                width,
+                height,
+                rgba,
+            }) = render_page_to_rgba(&self.state.doc, page_index, 24)
+            {
+                let mut bgra = Vec::with_capacity(rgba.len());
+                for px in rgba.as_chunks::<4>().0 {
+                    bgra.push(px[2]);
+                    bgra.push(px[1]);
+                    bgra.push(px[0]);
+                    bgra.push(255);
+                }
+                self.thumbs.insert(
+                    key,
+                    CachedThumb {
+                        width,
+                        height,
+                        bgra,
+                    },
+                );
+            }
+        }
+        self.thumbs.get(&key)
+    }
+
+    fn layout_chrome(&mut self, cw: i32, ch: i32) {
+        self.buttons.clear();
+        let tb_h = self.toolbar_h();
+        let pad = self.sc(8);
+        let btn_h = self.sc(28);
+        let btn_y = (tb_h - btn_h) / 2;
+        let gap = self.sc(4);
+        let sep_gap = self.sc(12);
+
+        let dpi = self.dpi as i32;
+        let sc = |px: i32| (px * dpi + 48) / 96;
+        let sidebar_active = self.state.sidebar_open && self.state.source_path.is_some();
+        let fit_width_active = self.state.zoom_mode == ZoomMode::FitWidth;
+        let fit_page_active = self.state.zoom_mode == ZoomMode::FitPage;
+
+        let mut x = pad;
+        let push_btn = |buttons: &mut Vec<UiButton>,
+                        x: &mut i32,
+                        id: ButtonId,
+                        w: i32,
+                        label: &str,
+                        active: bool| {
+            let bw = sc(w);
+            buttons.push(UiButton {
+                id,
+                rect: RECT {
+                    left: *x,
+                    top: btn_y,
+                    right: *x + bw,
+                    bottom: btn_y + btn_h,
+                },
+                label: label.to_string(),
+                active,
+            });
+            *x += bw + gap;
+        };
+
+        // Left action cluster.
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::ToggleSidebar,
+            28,
+            "\u{2630}",
+            sidebar_active,
+        );
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::Open,
+            56,
+            "Open\u{2026}",
+            false,
+        );
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::ExportPdf,
+            48,
+            "PDF\u{2026}",
+            false,
+        );
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::Print,
+            52,
+            "Print\u{2026}",
+            false,
+        );
+        x += sep_gap;
+
+        // Navigation cluster.
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::FirstPage,
+            26,
+            "|<",
+            false,
+        );
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::PrevPage,
+            26,
+            "<",
+            false,
+        );
+        x += sc(76); // space reserved for "Page X / Y" pill
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::NextPage,
+            26,
+            ">",
+            false,
+        );
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::LastPage,
+            26,
+            ">|",
+            false,
+        );
+        x += sep_gap;
+
+        // Zoom cluster.
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::ZoomOut,
+            24,
+            "\u{2212}",
+            false,
+        );
+        x += sc(44); // space reserved for "100%" readout
+        push_btn(&mut self.buttons, &mut x, ButtonId::ZoomIn, 24, "+", false);
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::FitWidth,
+            60,
+            "Fit Width",
+            fit_width_active,
+        );
+        push_btn(
+            &mut self.buttons,
+            &mut x,
+            ButtonId::FitPage,
+            56,
+            "Fit Page",
+            fit_page_active,
+        );
+
+        // Right-aligned Find cluster (Edit control + prev/next buttons).
+        let nav_w = self.sc(24);
+        let edit_w = self.sc(140);
+        let right_edge = cw - pad;
+        let next_left = right_edge - nav_w;
+        let prev_left = next_left - gap - nav_w;
+        let edit_left = prev_left - gap - edit_w;
+
+        if edit_left > x + self.sc(12) {
+            if !self.find_edit.is_invalid() {
+                let edit_h = self.sc(24);
+                let edit_y = (tb_h - edit_h) / 2;
+                unsafe {
+                    let _ = MoveWindow(self.find_edit, edit_left, edit_y, edit_w, edit_h, true);
+                    let _ = ShowWindow(self.find_edit, SW_SHOWNORMAL);
+                }
+            }
+            self.buttons.push(UiButton {
+                id: ButtonId::FindPrev,
+                rect: RECT {
+                    left: prev_left,
+                    top: btn_y,
+                    right: prev_left + nav_w,
+                    bottom: btn_y + btn_h,
+                },
+                label: "\u{25B2}".into(),
+                active: false,
+            });
+            self.buttons.push(UiButton {
+                id: ButtonId::FindNext,
+                rect: RECT {
+                    left: next_left,
+                    top: btn_y,
+                    right: next_left + nav_w,
+                    bottom: btn_y + btn_h,
+                },
+                label: "\u{25BC}".into(),
+                active: false,
+            });
+        } else if !self.find_edit.is_invalid() {
+            unsafe {
+                let _ = ShowWindow(self.find_edit, SW_HIDE);
+            }
+        }
+
+        // Sidebar 3-tab segmented header.
+        let sb_w = self.sidebar_w();
+        if sb_w > 0 {
+            let tab_y = tb_h + self.sc(8);
+            let tab_h = self.sc(26);
+            let tab_pad = self.sc(8);
+            let each_w = (sb_w - 2 * tab_pad - 2 * gap) / 3;
+            let tabs = [
+                (ButtonId::TabPages, "Pages", SidebarTab::Pages),
+                (ButtonId::TabOutline, "Outline", SidebarTab::Outline),
+                (ButtonId::TabInspect, "Inspect", SidebarTab::Inspect),
+            ];
+            for (i, (id, lbl, tab)) in tabs.into_iter().enumerate() {
+                let l = tab_pad + i as i32 * (each_w + gap);
+                self.buttons.push(UiButton {
+                    id,
+                    rect: RECT {
+                        left: l,
+                        top: tab_y,
+                        right: l + each_w,
+                        bottom: tab_y + tab_h,
+                    },
+                    label: lbl.into(),
+                    active: self.state.sidebar_tab == tab,
+                });
+            }
+        }
+
+        // Welcome screen centered Open button when no report is loaded.
+        if self.state.source_path.is_none() {
+            let bw = self.sc(184);
+            let bh = self.sc(38);
+            let vp_top = tb_h;
+            let vp_h = (ch - tb_h - self.status_h()).max(1);
+            let cx = cw / 2;
+            let cy = vp_top + vp_h / 2 + self.sc(32);
+            self.buttons.push(UiButton {
+                id: ButtonId::WelcomeOpen,
+                rect: RECT {
+                    left: cx - bw / 2,
+                    top: cy - bh / 2,
+                    right: cx + bw / 2,
+                    bottom: cy + bh / 2,
+                },
+                label: "Open .rpt Report\u{2026}".into(),
+                active: false,
+            });
+        }
+    }
+
+    fn hit_button(&self, x: i32, y: i32) -> Option<ButtonId> {
+        self.buttons.iter().find_map(|b| {
+            (x >= b.rect.left && x < b.rect.right && y >= b.rect.top && y < b.rect.bottom)
+                .then_some(b.id)
+        })
+    }
+
+    fn client_to_page_twips(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        if !self.sheet.valid || self.sheet.dpi == 0 {
+            return None;
+        }
+        if x < self.sheet.sheet_x
+            || x >= self.sheet.sheet_x + self.sheet.sheet_w
+            || y < self.sheet.sheet_y
+            || y >= self.sheet.sheet_y + self.sheet.sheet_h
+        {
+            return None;
+        }
+        let page = self.state.doc.pages.get(self.state.page_index)?;
+        let phys_x_tw =
+            ((x - self.sheet.sheet_x) as f64 * 1440.0 / self.sheet.dpi as f64).round() as i32;
+        let phys_y_tw =
+            ((y - self.sheet.sheet_y) as f64 * 1440.0 / self.sheet.dpi as f64).round() as i32;
+        Some((phys_x_tw - page.origin.x.0, phys_y_tw - page.origin.y.0))
+    }
+
+    fn sync_scrollbars(&mut self, hwnd: HWND) {
+        if !self.sheet.valid {
+            let empty = SCROLLINFO {
+                cbSize: std::mem::size_of::<SCROLLINFO>() as u32,
+                fMask: SIF_ALL,
+                nMin: 0,
+                nMax: 0,
+                nPage: 1,
+                nPos: 0,
+                nTrackPos: 0,
+            };
+            unsafe {
+                SetScrollInfo(hwnd, SB_VERT, &empty, true);
+                SetScrollInfo(hwnd, SB_HORZ, &empty, true);
+            }
+            return;
+        }
+        let margin = self.sc(24);
+        let max_y = (self.sheet.sheet_h + 2 * margin - self.sheet.vp_h).max(0);
+        let max_x = (self.sheet.sheet_w + 2 * margin - self.sheet.vp_w).max(0);
+        self.state.scroll_y = self.state.scroll_y.clamp(0, max_y);
+        self.state.scroll_x = self.state.scroll_x.clamp(0, max_x);
+
+        let v_info = SCROLLINFO {
+            cbSize: std::mem::size_of::<SCROLLINFO>() as u32,
+            fMask: SIF_ALL,
+            nMin: 0,
+            nMax: (self.sheet.sheet_h + 2 * margin).max(1),
+            nPage: self.sheet.vp_h.max(1) as u32,
+            nPos: self.state.scroll_y,
+            nTrackPos: 0,
+        };
+        let h_info = SCROLLINFO {
+            cbSize: std::mem::size_of::<SCROLLINFO>() as u32,
+            fMask: SIF_ALL,
+            nMin: 0,
+            nMax: (self.sheet.sheet_w + 2 * margin).max(1),
+            nPage: self.sheet.vp_w.max(1) as u32,
+            nPos: self.state.scroll_x,
+            nTrackPos: 0,
+        };
+        unsafe {
+            SetScrollInfo(hwnd, SB_VERT, &v_info, true);
+            SetScrollInfo(hwnd, SB_HORZ, &h_info, true);
+        }
+    }
+}
+
+impl Drop for WindowApp {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = DeleteObject(HGDIOBJ(self.edit_bg_brush.0));
+            let _ = DeleteObject(HGDIOBJ(self.ui_font.0));
+            let _ = DeleteObject(HGDIOBJ(self.ui_font_bold.0));
+            let _ = DeleteObject(HGDIOBJ(self.ui_font_small.0));
+            let _ = DeleteObject(HGDIOBJ(self.ui_font_title.0));
+        }
+    }
+}
 
 fn to_wide_null(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
+fn make_ui_font(dpi: u32, px_at_96: i32, bold: bool) -> HFONT {
+    let h = -((px_at_96 as f64 * dpi as f64) / 96.0).round() as i32;
+    let face = to_wide_null("Segoe UI");
+    unsafe {
+        CreateFontW(
+            h,
+            0,
+            0,
+            0,
+            if bold { FW_SEMIBOLD.0 } else { FW_NORMAL.0 } as i32,
+            0,
+            0,
+            0,
+            DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            CLEARTYPE_QUALITY,
+            (DEFAULT_PITCH.0 | FF_SWISS.0) as u32,
+            PCWSTR(face.as_ptr()),
+        )
+    }
+}
+
 fn is_key_down(vk: VIRTUAL_KEY) -> bool {
     (unsafe { GetKeyState(vk.0 as i32) } as u16 & 0x8000) != 0
+}
+
+fn lo_i16(lparam: LPARAM) -> i32 {
+    (lparam.0 as i16) as i32
+}
+
+fn hi_i16(lparam: LPARAM) -> i32 {
+    ((lparam.0 >> 16) as i16) as i32
 }
 
 /// Launch the interactive Win32 report viewer window and run its message loop until closed.
@@ -46,6 +608,11 @@ fn is_key_down(vk: VIRTUAL_KEY) -> bool {
 ///
 /// Returns [`ViewerError::Window`] if the Win32 window class cannot be registered or created.
 pub fn run_window(state: ViewerState) -> Result<(), ViewerError> {
+    // Enable Per-Monitor DPI v2 before creating any window so fonts & chrome stay razor-sharp.
+    unsafe {
+        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
+
     let hmodule = unsafe { GetModuleHandleW(None) }
         .map_err(|e| ViewerError::Window(format!("GetModuleHandleW failed: {e}")))?;
     let hinstance = HINSTANCE(hmodule.0);
@@ -61,25 +628,25 @@ pub fn run_window(state: ViewerState) -> Result<(), ViewerError> {
         lpszClassName: PCWSTR(class_name.as_ptr()),
         ..Default::default()
     };
-    let atom = unsafe { RegisterClassExW(&wc) };
-    if atom == 0 {
+    if unsafe { RegisterClassExW(&wc) } == 0 {
         return Err(ViewerError::Window("RegisterClassExW failed".into()));
     }
 
-    let title = to_wide_null(&state.window_title());
-    let boxed = Box::new(state);
-    let raw_ptr = Box::into_raw(boxed);
+    let initial_title = to_wide_null(&state.window_title());
+    let initial_query = state.search_query.clone();
+    let app = Box::new(WindowApp::new(state, 96));
+    let raw_ptr = Box::into_raw(app);
 
     let hwnd = unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
             PCWSTR(class_name.as_ptr()),
-            PCWSTR(title.as_ptr()),
-            WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+            PCWSTR(initial_title.as_ptr()),
+            WS_OVERLAPPEDWINDOW | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL | WS_CLIPCHILDREN,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
-            1080,
-            840,
+            1280,
+            880,
             None,
             None,
             Some(hinstance),
@@ -87,15 +654,107 @@ pub fn run_window(state: ViewerState) -> Result<(), ViewerError> {
         )
     };
     let Ok(hwnd) = hwnd else {
-        // Reclaim state if CreateWindowExW failed before WM_NCCREATE attached it.
         unsafe {
             drop(Box::from_raw(raw_ptr));
         }
         return Err(ViewerError::Window("CreateWindowExW failed".into()));
     };
 
-    // Explicitly show, paint, and focus the window so launching from a non-interactive/hidden
-    // console host still brings the viewer cleanly onto the desktop.
+    // Opt into native Windows 11/10 dark title bar to match the dark viewer chrome.
+    let dark_mode: i32 = 1;
+    unsafe {
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            std::ptr::from_ref(&dark_mode).cast(),
+            std::mem::size_of::<i32>() as u32,
+        );
+    }
+
+    // Enable drag-and-drop `.rpt` files directly onto the window.
+    unsafe {
+        DragAcceptFiles(hwnd, true);
+    }
+
+    // Create the inline Find `EDIT` control inside the toolbar and apply real monitor DPI.
+    let ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut WindowApp;
+    if let Some(app) = unsafe { ptr.as_mut() } {
+        let win_dpi = unsafe { GetDpiForWindow(hwnd) };
+        if win_dpi >= 72 && win_dpi != app.dpi {
+            app.dpi = win_dpi;
+            unsafe {
+                let _ = DeleteObject(HGDIOBJ(app.ui_font.0));
+                let _ = DeleteObject(HGDIOBJ(app.ui_font_bold.0));
+                let _ = DeleteObject(HGDIOBJ(app.ui_font_small.0));
+                let _ = DeleteObject(HGDIOBJ(app.ui_font_title.0));
+            }
+            app.ui_font = make_ui_font(win_dpi, 13, false);
+            app.ui_font_bold = make_ui_font(win_dpi, 13, true);
+            app.ui_font_small = make_ui_font(win_dpi, 11, false);
+            app.ui_font_title = make_ui_font(win_dpi, 22, true);
+
+            // Resize window for HiDPI monitors so toolbar + sidebar + paper fit comfortably.
+            let scr_w = unsafe { GetSystemMetrics(SM_CXSCREEN) }.max(800);
+            let scr_h = unsafe { GetSystemMetrics(SM_CYSCREEN) }.max(600);
+            let target_w = ((1320 * win_dpi as i32) / 96).min(scr_w - 80);
+            let target_h = ((880 * win_dpi as i32) / 96).min(scr_h - 80);
+            unsafe {
+                let _ = SetWindowPos(
+                    hwnd,
+                    None,
+                    0,
+                    0,
+                    target_w,
+                    target_h,
+                    SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+        }
+        app.suppress_find_event = true;
+        let edit_cls = to_wide_null("EDIT");
+        let init_text = to_wide_null(initial_query.as_deref().unwrap_or(""));
+        if let Ok(edit_hwnd) = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                PCWSTR(edit_cls.as_ptr()),
+                PCWSTR(init_text.as_ptr()),
+                WINDOW_STYLE(WS_CHILD.0 | WS_BORDER.0 | ES_AUTOHSCROLL as u32),
+                0,
+                0,
+                140,
+                24,
+                Some(hwnd),
+                Some(HMENU(EDIT_FIND_ID as *mut _)),
+                Some(hinstance),
+                None,
+            )
+        } {
+            app.find_edit = edit_hwnd;
+            let cue = to_wide_null("Find in report\u{2026}");
+            const EM_SETCUEBANNER: u32 = 0x1501;
+            unsafe {
+                SendMessageW(
+                    edit_hwnd,
+                    WM_SETFONT,
+                    Some(WPARAM(app.ui_font.0 as usize)),
+                    Some(LPARAM(1)),
+                );
+                SendMessageW(
+                    edit_hwnd,
+                    EM_SETCUEBANNER,
+                    Some(WPARAM(1)),
+                    Some(LPARAM(cue.as_ptr() as isize)),
+                );
+            }
+        }
+        app.suppress_find_event = false;
+        let mut cr = RECT::default();
+        unsafe {
+            let _ = GetClientRect(hwnd, &mut cr);
+        }
+        app.layout_chrome(cr.right - cr.left, cr.bottom - cr.top);
+    }
+
     unsafe {
         let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
         let _ = UpdateWindow(hwnd);
@@ -104,14 +763,35 @@ pub fn run_window(state: ViewerState) -> Result<(), ViewerError> {
 
     let mut msg = MSG::default();
     while unsafe { GetMessageW(&mut msg, None, 0, 0) }.as_bool() {
+        // Intercept Enter/Esc when typing in the Find box.
+        if msg.message == WM_KEYDOWN {
+            if let Some(app) =
+                unsafe { (GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut WindowApp).as_mut() }
+            {
+                if unsafe { GetFocus() } == app.find_edit {
+                    let vk = VIRTUAL_KEY(msg.wParam.0 as u16);
+                    if vk == VK_RETURN {
+                        if is_key_down(VK_SHIFT) {
+                            app.state.prev_match();
+                        } else {
+                            app.state.next_match();
+                        }
+                        refresh_window(hwnd, app);
+                        continue;
+                    } else if vk == VK_ESCAPE {
+                        let _ = unsafe { SetFocus(Some(hwnd)) };
+                        continue;
+                    }
+                }
+            }
+        }
         unsafe {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
     }
 
-    // Reclaim the ViewerState attached via GWLP_USERDATA.
-    let ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut ViewerState;
+    let ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut WindowApp;
     if !ptr.is_null() {
         unsafe {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
@@ -121,8 +801,15 @@ pub fn run_window(state: ViewerState) -> Result<(), ViewerError> {
     Ok(())
 }
 
-fn update_title_and_redraw(hwnd: HWND, state: &ViewerState) {
-    let title = to_wide_null(&state.window_title());
+fn refresh_window(hwnd: HWND, app: &mut WindowApp) {
+    let mut cr = RECT::default();
+    unsafe {
+        let _ = GetClientRect(hwnd, &mut cr);
+    }
+    let cw = (cr.right - cr.left).max(1);
+    let ch = (cr.bottom - cr.top).max(1);
+    app.layout_chrome(cw, ch);
+    let title = to_wide_null(&app.state.window_title());
     unsafe {
         let _ = SetWindowTextW(hwnd, PCWSTR(title.as_ptr()));
         let _ = InvalidateRect(Some(hwnd), None, false);
@@ -142,6 +829,118 @@ fn show_error_box(hwnd: HWND, caption: &str, text: &str) {
     }
 }
 
+fn trigger_open(hwnd: HWND, app: &mut WindowApp) {
+    if let Some(path) = dialogs::open_rpt_dialog(hwnd) {
+        if let Err(e) = app.state.load_file(&path) {
+            show_error_box(hwnd, "Open Report Error", &e.to_string());
+        } else {
+            app.thumbs.clear();
+            app.suppress_find_event = true;
+            let empty = to_wide_null("");
+            if !app.find_edit.is_invalid() {
+                let _ = unsafe { SetWindowTextW(app.find_edit, PCWSTR(empty.as_ptr())) };
+            }
+            app.suppress_find_event = false;
+        }
+        refresh_window(hwnd, app);
+    }
+}
+
+fn trigger_export_pdf(hwnd: HWND, app: &mut WindowApp) {
+    if app.state.source_path.is_none() {
+        return;
+    }
+    let suggested = app.state.default_pdf_path();
+    if let Some(dest) = dialogs::save_pdf_dialog(hwnd, &suggested) {
+        if let Err(e) = app.state.export_pdf(&dest) {
+            show_error_box(hwnd, "Export PDF Error", &e.to_string());
+        }
+        refresh_window(hwnd, app);
+    }
+}
+
+fn trigger_print(hwnd: HWND, app: &mut WindowApp) {
+    if app.state.source_path.is_none() || app.state.page_count() == 0 {
+        return;
+    }
+    if let Some(choice) = dialogs::print_dialog(hwnd, app.state.page_count()) {
+        if let Err(e) =
+            app.state
+                .print_document(choice.printer_name, choice.copies, choice.page_range)
+        {
+            show_error_box(hwnd, "Print Error", &e.to_string());
+        }
+        refresh_window(hwnd, app);
+    }
+}
+
+fn handle_button_click(hwnd: HWND, app: &mut WindowApp, id: ButtonId) {
+    match id {
+        ButtonId::ToggleSidebar => {
+            app.state.sidebar_open = !app.state.sidebar_open;
+            refresh_window(hwnd, app);
+        }
+        ButtonId::Open | ButtonId::WelcomeOpen => trigger_open(hwnd, app),
+        ButtonId::ExportPdf => trigger_export_pdf(hwnd, app),
+        ButtonId::Print => trigger_print(hwnd, app),
+        ButtonId::FirstPage => {
+            app.state.first_page();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::PrevPage => {
+            app.state.prev_page();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::NextPage => {
+            app.state.next_page();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::LastPage => {
+            app.state.last_page();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::ZoomOut => {
+            app.state.zoom_out();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::ZoomIn => {
+            app.state.zoom_in();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::FitWidth => {
+            app.state.set_fit_width();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::FitPage => {
+            app.state.set_fit_page();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::FindPrev => {
+            app.state.prev_match();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::FindNext => {
+            app.state.next_match();
+            refresh_window(hwnd, app);
+        }
+        ButtonId::TabPages => {
+            app.state.sidebar_tab = SidebarTab::Pages;
+            app.state.sidebar_scroll = 0;
+            refresh_window(hwnd, app);
+        }
+        ButtonId::TabOutline => {
+            app.state.sidebar_tab = SidebarTab::Outline;
+            app.state.sidebar_scroll = 0;
+            refresh_window(hwnd, app);
+        }
+        ButtonId::TabInspect => {
+            app.state.sidebar_tab = SidebarTab::Inspect;
+            app.state.sidebar_scroll = 0;
+            refresh_window(hwnd, app);
+        }
+    }
+}
+
 unsafe extern "system" fn wnd_proc(
     hwnd: HWND,
     msg: u32,
@@ -149,7 +948,7 @@ unsafe extern "system" fn wnd_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     if msg == WM_NCCREATE {
-        let cs = lparam.0 as *const windows::Win32::UI::WindowsAndMessaging::CREATESTRUCTW;
+        let cs = lparam.0 as *const CREATESTRUCTW;
         if let Some(cs) = unsafe { cs.as_ref() } {
             unsafe {
                 SetWindowLongPtrW(hwnd, GWLP_USERDATA, cs.lpCreateParams as isize);
@@ -158,29 +957,250 @@ unsafe extern "system" fn wnd_proc(
         return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
     }
 
-    let state_ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut ViewerState;
-    let Some(state) = (unsafe { state_ptr.as_mut() }) else {
+    let app_ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut WindowApp;
+    let Some(app) = (unsafe { app_ptr.as_mut() }) else {
         return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
     };
 
     match msg {
         WM_ERASEBKGND => LRESULT(1),
+        WM_CTLCOLOREDIT => {
+            let edit_hdc = HDC(wparam.0 as *mut _);
+            unsafe {
+                let _ = SetTextColor(edit_hdc, C_TEXT);
+                let _ = SetBkColor(edit_hdc, C_EDIT_BG);
+            }
+            LRESULT(app.edit_bg_brush.0 as isize)
+        }
+        WM_SIZE => {
+            let cw = lo_i16(lparam).max(1);
+            let ch = hi_i16(lparam).max(1);
+            app.layout_chrome(cw, ch);
+            unsafe {
+                let _ = InvalidateRect(Some(hwnd), None, false);
+            }
+            LRESULT(0)
+        }
+        WM_COMMAND => {
+            let ctrl_id = wparam.0 & 0xFFFF;
+            let code = ((wparam.0 >> 16) & 0xFFFF) as u32;
+            if ctrl_id == EDIT_FIND_ID && code == EN_CHANGE && !app.suppress_find_event {
+                let len = unsafe { GetWindowTextLengthW(app.find_edit) }.max(0) as usize;
+                let mut buf = vec![0u16; len + 1];
+                let got = unsafe { GetWindowTextW(app.find_edit, &mut buf) } as usize;
+                let query = String::from_utf16_lossy(&buf[..got.min(len)]);
+                app.state.search(&query);
+                refresh_window(hwnd, app);
+            }
+            LRESULT(0)
+        }
+        WM_DROPFILES => {
+            let hdrop = HDROP(wparam.0 as *mut _);
+            let mut path_buf = vec![0u16; 1024];
+            let len = unsafe { DragQueryFileW(hdrop, 0, Some(&mut path_buf)) } as usize;
+            unsafe { DragFinish(hdrop) };
+            if len > 0 {
+                let path = std::path::PathBuf::from(String::from_utf16_lossy(&path_buf[..len]));
+                if let Err(e) = app.state.load_file(&path) {
+                    show_error_box(hwnd, "Open Dropped Report Error", &e.to_string());
+                } else {
+                    app.thumbs.clear();
+                }
+                refresh_window(hwnd, app);
+            }
+            LRESULT(0)
+        }
         WM_PAINT => {
-            paint_client(hwnd, state);
+            paint_all(hwnd, app);
+            LRESULT(0)
+        }
+        WM_MOUSEMOVE => {
+            let x = lo_i16(lparam);
+            let y = hi_i16(lparam);
+            if app.dragging {
+                let dx = x - app.drag_start_x;
+                let dy = y - app.drag_start_y;
+                if dx.abs() > 4 || dy.abs() > 4 {
+                    app.drag_moved = true;
+                }
+                if app.drag_moved {
+                    app.state.scroll_x = (app.drag_origin_scroll_x - dx).max(0);
+                    app.state.scroll_y = (app.drag_origin_scroll_y - dy).max(0);
+                    app.sync_scrollbars(hwnd);
+                    unsafe {
+                        let _ = InvalidateRect(Some(hwnd), None, false);
+                    }
+                }
+                return LRESULT(0);
+            }
+
+            let new_btn = app.hit_button(x, y);
+            let new_sb = app
+                .sidebar_hits
+                .iter()
+                .position(|(r, ..)| x >= r.left && x < r.right && y >= r.top && y < r.bottom);
+            let new_hover = app
+                .client_to_page_twips(x, y)
+                .and_then(|(tx, ty)| app.state.hover_at(tx, ty));
+
+            let cursor_id = if new_btn.is_some() || new_sb.is_some() {
+                IDC_HAND
+            } else {
+                IDC_ARROW
+            };
+            if let Ok(cur) = unsafe { LoadCursorW(None, cursor_id) } {
+                unsafe {
+                    windows::Win32::UI::WindowsAndMessaging::SetCursor(Some(cur));
+                }
+            }
+
+            let changed = new_btn != app.hovered_btn
+                || new_sb != app.hovered_sidebar_idx
+                || new_hover != app.state.hover_summary;
+            app.hovered_btn = new_btn;
+            app.hovered_sidebar_idx = new_sb;
+            app.state.hover_summary = new_hover;
+            if changed {
+                unsafe {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
+            }
+            LRESULT(0)
+        }
+        WM_LBUTTONDOWN => {
+            let x = lo_i16(lparam);
+            let y = hi_i16(lparam);
+            // Return keyboard focus to main window when clicking outside the Find box.
+            let _ = unsafe { SetFocus(Some(hwnd)) };
+
+            if let Some(id) = app.hit_button(x, y) {
+                handle_button_click(hwnd, app, id);
+                return LRESULT(0);
+            }
+            if let Some((_, page_idx, y_tw)) = app
+                .sidebar_hits
+                .iter()
+                .find(|(r, ..)| x >= r.left && x < r.right && y >= r.top && y < r.bottom)
+                .copied()
+            {
+                app.state.goto_page(page_idx + 1);
+                if y_tw > 0 {
+                    let dpi = app.state.effective_dpi(app.dpi);
+                    let py = ((y_tw as f64 / 1440.0) * dpi as f64).round() as i32;
+                    app.state.scroll_y = (py - app.sc(40)).max(0);
+                }
+                refresh_window(hwnd, app);
+                return LRESULT(0);
+            }
+            if x >= app.sheet.vp_left && y >= app.sheet.vp_top && app.state.source_path.is_some() {
+                app.dragging = true;
+                app.drag_moved = false;
+                app.drag_start_x = x;
+                app.drag_start_y = y;
+                app.drag_origin_scroll_x = app.state.scroll_x;
+                app.drag_origin_scroll_y = app.state.scroll_y;
+                unsafe {
+                    SetCapture(hwnd);
+                }
+            }
+            LRESULT(0)
+        }
+        WM_LBUTTONUP => {
+            let x = lo_i16(lparam);
+            let y = hi_i16(lparam);
+            if app.dragging {
+                app.dragging = false;
+                let _ = unsafe { ReleaseCapture() };
+                if !app.drag_moved {
+                    // Single click on the report sheet inspects the clicked draw-op.
+                    if let Some((tx, ty)) = app.client_to_page_twips(x, y) {
+                        if app.state.inspect_at(tx, ty).is_some() {
+                            app.state.sidebar_open = true;
+                            app.state.sidebar_tab = SidebarTab::Inspect;
+                            refresh_window(hwnd, app);
+                        }
+                    }
+                }
+            }
             LRESULT(0)
         }
         WM_MOUSEWHEEL => {
             let delta = ((wparam.0 >> 16) as i16) as i32;
-            if is_key_down(VK_CONTROL) {
+            let mut pt = windows::Win32::Foundation::POINT {
+                x: lo_i16(lparam),
+                y: hi_i16(lparam),
+            };
+            unsafe {
+                let _ = windows::Win32::Graphics::Gdi::ScreenToClient(hwnd, &mut pt);
+            }
+            let sb_w = app.sidebar_w();
+            if pt.x < sb_w && pt.y >= app.toolbar_h() {
+                app.state.sidebar_scroll = (app.state.sidebar_scroll - delta / 2).max(0);
+                unsafe {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
+            } else if is_key_down(VK_CONTROL) {
                 if delta > 0 {
-                    state.zoom_in();
+                    app.state.zoom_in();
                 } else {
-                    state.zoom_out();
+                    app.state.zoom_out();
+                }
+                refresh_window(hwnd, app);
+            } else if is_key_down(VK_SHIFT) {
+                app.state.scroll_x = (app.state.scroll_x - delta).max(0);
+                app.sync_scrollbars(hwnd);
+                unsafe {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
                 }
             } else {
-                state.scroll_y = (state.scroll_y - delta).max(0);
+                app.state.scroll_y = (app.state.scroll_y - delta).max(0);
+                app.sync_scrollbars(hwnd);
+                unsafe {
+                    let _ = InvalidateRect(Some(hwnd), None, false);
+                }
             }
-            update_title_and_redraw(hwnd, state);
+            LRESULT(0)
+        }
+        WM_VSCROLL => {
+            let code = (wparam.0 & 0xFFFF) as i32;
+            let pos = ((wparam.0 >> 16) & 0xFFFF) as i32;
+            let step = app.sc(48);
+            match windows::Win32::UI::WindowsAndMessaging::SCROLLBAR_COMMAND(code) {
+                SB_LINEUP => app.state.scroll_y = (app.state.scroll_y - step).max(0),
+                SB_LINEDOWN => app.state.scroll_y += step,
+                SB_PAGEUP => {
+                    app.state.scroll_y = (app.state.scroll_y - app.sheet.vp_h.max(100)).max(0)
+                }
+                SB_PAGEDOWN => app.state.scroll_y += app.sheet.vp_h.max(100),
+                SB_TOP => app.state.scroll_y = 0,
+                SB_BOTTOM => app.state.scroll_y = i32::MAX / 2,
+                SB_THUMBTRACK => app.state.scroll_y = pos,
+                _ => {}
+            }
+            app.sync_scrollbars(hwnd);
+            unsafe {
+                let _ = InvalidateRect(Some(hwnd), None, false);
+            }
+            LRESULT(0)
+        }
+        WM_HSCROLL => {
+            let code = (wparam.0 & 0xFFFF) as i32;
+            let pos = ((wparam.0 >> 16) & 0xFFFF) as i32;
+            let step = app.sc(48);
+            match windows::Win32::UI::WindowsAndMessaging::SCROLLBAR_COMMAND(code) {
+                SB_LINEUP => app.state.scroll_x = (app.state.scroll_x - step).max(0),
+                SB_LINEDOWN => app.state.scroll_x += step,
+                SB_PAGEUP => {
+                    app.state.scroll_x = (app.state.scroll_x - app.sheet.vp_w.max(100)).max(0)
+                }
+                SB_PAGEDOWN => app.state.scroll_x += app.sheet.vp_w.max(100),
+                SB_THUMBTRACK => app.state.scroll_x = pos,
+                _ => {}
+            }
+            app.sync_scrollbars(hwnd);
+            unsafe {
+                let _ = InvalidateRect(Some(hwnd), None, false);
+            }
             LRESULT(0)
         }
         WM_KEYDOWN => {
@@ -190,70 +1210,82 @@ unsafe extern "system" fn wnd_proc(
             match vk {
                 VK_ESCAPE => unsafe { PostQuitMessage(0) },
                 VK_NEXT | VK_RIGHT => {
-                    state.next_page();
-                    update_title_and_redraw(hwnd, state);
+                    app.state.next_page();
+                    refresh_window(hwnd, app);
                 }
                 VK_PRIOR | VK_LEFT => {
-                    state.prev_page();
-                    update_title_and_redraw(hwnd, state);
+                    app.state.prev_page();
+                    refresh_window(hwnd, app);
                 }
                 VK_HOME => {
-                    state.first_page();
-                    update_title_and_redraw(hwnd, state);
+                    app.state.first_page();
+                    refresh_window(hwnd, app);
                 }
                 VK_END => {
-                    state.last_page();
-                    update_title_and_redraw(hwnd, state);
+                    app.state.last_page();
+                    refresh_window(hwnd, app);
                 }
                 VK_DOWN => {
-                    state.scroll_y += 60;
-                    update_title_and_redraw(hwnd, state);
+                    app.state.scroll_y += app.sc(64);
+                    app.sync_scrollbars(hwnd);
+                    unsafe {
+                        let _ = InvalidateRect(Some(hwnd), None, false);
+                    }
                 }
                 VK_UP => {
-                    state.scroll_y = (state.scroll_y - 60).max(0);
-                    update_title_and_redraw(hwnd, state);
+                    app.state.scroll_y = (app.state.scroll_y - app.sc(64)).max(0);
+                    app.sync_scrollbars(hwnd);
+                    unsafe {
+                        let _ = InvalidateRect(Some(hwnd), None, false);
+                    }
                 }
                 VK_F3 => {
                     if shift {
-                        state.prev_match();
+                        app.state.prev_match();
                     } else {
-                        state.next_match();
+                        app.state.next_match();
                     }
-                    update_title_and_redraw(hwnd, state);
+                    refresh_window(hwnd, app);
                 }
                 VK_OEM_PLUS if ctrl => {
-                    state.zoom_in();
-                    update_title_and_redraw(hwnd, state);
+                    app.state.zoom_in();
+                    refresh_window(hwnd, app);
                 }
                 VK_OEM_MINUS if ctrl => {
-                    state.zoom_out();
-                    update_title_and_redraw(hwnd, state);
+                    app.state.zoom_out();
+                    refresh_window(hwnd, app);
                 }
-                // '0' resets zoom; 'N'/'P' navigate; Ctrl+P prints; Ctrl+S exports PDF.
                 VIRTUAL_KEY(0x30) if ctrl => {
-                    state.reset_zoom();
-                    update_title_and_redraw(hwnd, state);
+                    app.state.reset_zoom();
+                    refresh_window(hwnd, app);
                 }
+                VIRTUAL_KEY(0x31) if ctrl => {
+                    app.state.set_fit_width();
+                    refresh_window(hwnd, app);
+                }
+                VIRTUAL_KEY(0x32) if ctrl => {
+                    app.state.set_fit_page();
+                    refresh_window(hwnd, app);
+                }
+                VIRTUAL_KEY(0x42) if ctrl => {
+                    app.state.sidebar_open = !app.state.sidebar_open;
+                    refresh_window(hwnd, app);
+                }
+                VIRTUAL_KEY(0x46) if ctrl => {
+                    if !app.find_edit.is_invalid() {
+                        let _ = unsafe { SetFocus(Some(app.find_edit)) };
+                    }
+                }
+                VIRTUAL_KEY(0x4F) if ctrl => trigger_open(hwnd, app),
+                VIRTUAL_KEY(0x50) if ctrl => trigger_print(hwnd, app),
+                VIRTUAL_KEY(0x53) if ctrl => trigger_export_pdf(hwnd, app),
                 VIRTUAL_KEY(0x4E) if !ctrl => {
-                    state.next_page();
-                    update_title_and_redraw(hwnd, state);
+                    app.state.next_page();
+                    refresh_window(hwnd, app);
                 }
                 VIRTUAL_KEY(0x50) if !ctrl => {
-                    state.prev_page();
-                    update_title_and_redraw(hwnd, state);
-                }
-                VIRTUAL_KEY(0x50) if ctrl => {
-                    if let Err(e) = state.print_document() {
-                        show_error_box(hwnd, "Print Error", &e.to_string());
-                    }
-                    update_title_and_redraw(hwnd, state);
-                }
-                VIRTUAL_KEY(0x53) if ctrl => {
-                    let dest = state.default_pdf_path();
-                    if let Err(e) = state.export_pdf(&dest) {
-                        show_error_box(hwnd, "Export PDF Error", &e.to_string());
-                    }
-                    update_title_and_redraw(hwnd, state);
+                    app.state.prev_page();
+                    refresh_window(hwnd, app);
                 }
                 _ => {}
             }
@@ -267,7 +1299,97 @@ unsafe extern "system" fn wnd_proc(
     }
 }
 
-fn paint_client(hwnd: HWND, state: &mut ViewerState) {
+fn fill_solid(hdc: HDC, r: RECT, color: COLORREF) {
+    let b = unsafe { CreateSolidBrush(color) };
+    unsafe {
+        let _ = FillRect(hdc, &r, b);
+        let _ = DeleteObject(HGDIOBJ(b.0));
+    }
+}
+
+fn draw_hline(hdc: HDC, x0: i32, x1: i32, y: i32, color: COLORREF) {
+    let p = unsafe { CreatePen(PS_SOLID, 1, color) };
+    unsafe {
+        let prev = SelectObject(hdc, HGDIOBJ(p.0));
+        let _ = MoveToEx(hdc, x0, y, None);
+        let _ = LineTo(hdc, x1, y);
+        let _ = SelectObject(hdc, prev);
+        let _ = DeleteObject(HGDIOBJ(p.0));
+    }
+}
+
+fn draw_vline(hdc: HDC, x: i32, y0: i32, y1: i32, color: COLORREF) {
+    let p = unsafe { CreatePen(PS_SOLID, 1, color) };
+    unsafe {
+        let prev = SelectObject(hdc, HGDIOBJ(p.0));
+        let _ = MoveToEx(hdc, x, y0, None);
+        let _ = LineTo(hdc, x, y1);
+        let _ = SelectObject(hdc, prev);
+        let _ = DeleteObject(HGDIOBJ(p.0));
+    }
+}
+
+#[derive(Clone, Copy)]
+struct PillStyle {
+    radius: i32,
+    fill: COLORREF,
+    border: COLORREF,
+    text_color: COLORREF,
+}
+
+fn draw_pill(hdc: HDC, r: RECT, text: &str, font: HFONT, style: PillStyle) {
+    let b = unsafe { CreateSolidBrush(style.fill) };
+    let p = unsafe { CreatePen(PS_SOLID, 1, style.border) };
+    unsafe {
+        let prev_b = SelectObject(hdc, HGDIOBJ(b.0));
+        let prev_p = SelectObject(hdc, HGDIOBJ(p.0));
+        let _ = RoundRect(
+            hdc,
+            r.left,
+            r.top,
+            r.right,
+            r.bottom,
+            style.radius,
+            style.radius,
+        );
+        let _ = SelectObject(hdc, prev_b);
+        let _ = SelectObject(hdc, prev_p);
+        let _ = DeleteObject(HGDIOBJ(b.0));
+        let _ = DeleteObject(HGDIOBJ(p.0));
+    }
+    draw_label(
+        hdc,
+        r,
+        text,
+        font,
+        style.text_color,
+        DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+    );
+}
+
+fn draw_label(
+    hdc: HDC,
+    mut r: RECT,
+    text: &str,
+    font: HFONT,
+    color: COLORREF,
+    flags: windows::Win32::Graphics::Gdi::DRAW_TEXT_FORMAT,
+) {
+    if text.is_empty() {
+        return;
+    }
+    let mut wide: Vec<u16> = text.encode_utf16().collect();
+    unsafe {
+        let prev_f = SelectObject(hdc, HGDIOBJ(font.0));
+        let _ = SetTextAlign(hdc, TA_LEFT | TA_TOP);
+        let _ = SetBkMode(hdc, TRANSPARENT);
+        let _ = SetTextColor(hdc, color);
+        let _ = DrawTextW(hdc, &mut wide, &mut r, flags);
+        let _ = SelectObject(hdc, prev_f);
+    }
+}
+
+fn paint_all(hwnd: HWND, app: &mut WindowApp) {
     let mut ps = PAINTSTRUCT::default();
     let hdc = unsafe { BeginPaint(hwnd, &mut ps) };
     let mut client = RECT::default();
@@ -276,82 +1398,49 @@ fn paint_client(hwnd: HWND, state: &mut ViewerState) {
     }
     let cw = (client.right - client.left).max(1);
     let ch = (client.bottom - client.top).max(1);
+    app.layout_chrome(cw, ch);
 
-    // Double-buffer in an offscreen compatible DC for flicker-free scrolling & zooming.
     let mem_dc = unsafe { CreateCompatibleDC(Some(hdc)) };
     let bmp = unsafe { CreateCompatibleBitmap(hdc, cw, ch) };
     let prev_bmp = unsafe { SelectObject(mem_dc, HGDIOBJ(bmp.0)) };
 
-    // Fill canvas background.
-    let bg_brush = unsafe { CreateSolidBrush(CANVAS_BG) };
-    unsafe {
-        let _ = FillRect(mem_dc, &client, bg_brush);
-        let _ = DeleteObject(HGDIOBJ(bg_brush.0));
+    let tb_h = app.toolbar_h();
+    let st_h = app.status_h();
+    let sb_w = app.sidebar_w();
+    let vp_top = tb_h;
+    let vp_bottom = (ch - st_h).max(vp_top + 1);
+    let vp_h = (vp_bottom - vp_top).max(1);
+    let vp_w = (cw - sb_w).max(1);
+
+    // 1. Canvas viewport (rendered first so toolbar & sidebar clip cleanly over any overhang).
+    let canvas_rect = RECT {
+        left: sb_w,
+        top: vp_top,
+        right: cw,
+        bottom: vp_bottom,
+    };
+    fill_solid(mem_dc, canvas_rect, C_CANVAS_BG);
+
+    if app.state.source_path.is_some() {
+        paint_report_sheet(hwnd, mem_dc, app, sb_w, vp_top, vp_w, vp_h);
+    } else {
+        app.sheet = SheetGeom::default();
+        app.sync_scrollbars(hwnd);
+        paint_welcome(mem_dc, app, sb_w, vp_top, vp_w, vp_h);
     }
 
-    if let Some(page) = state.doc.pages.get(state.page_index) {
-        let dpi = state.effective_dpi();
-        let page_w = ((page.size.width.0 as f64 / 1440.0) * dpi as f64).round() as i32;
-        let page_h = ((page.size.height.0 as f64 / 1440.0) * dpi as f64).round() as i32;
-        let max_scroll_y = (page_h + 2 * PAGE_MARGIN_PX - ch).max(0);
-        state.scroll_y = state.scroll_y.clamp(0, max_scroll_y);
-
-        let sheet_x = ((cw - page_w) / 2).max(PAGE_MARGIN_PX) - state.scroll_x;
-        let sheet_y = PAGE_MARGIN_PX - state.scroll_y;
-
-        // Drop shadow + white sheet.
-        let shadow_rect = RECT {
-            left: sheet_x + 6,
-            top: sheet_y + 6,
-            right: sheet_x + page_w + 6,
-            bottom: sheet_y + page_h + 6,
-        };
-        let shadow_brush = unsafe { CreateSolidBrush(SHADOW_COLOR) };
-        unsafe {
-            let _ = FillRect(mem_dc, &shadow_rect, shadow_brush);
-            let _ = DeleteObject(HGDIOBJ(shadow_brush.0));
-        }
-        let sheet_rect = RECT {
-            left: sheet_x,
-            top: sheet_y,
-            right: sheet_x + page_w,
-            bottom: sheet_y + page_h,
-        };
-        let paper_brush = unsafe { CreateSolidBrush(PAPER_WHITE) };
-        unsafe {
-            let _ = FillRect(mem_dc, &sheet_rect, paper_brush);
-            let _ = DeleteObject(HGDIOBJ(paper_brush.0));
-        }
-
-        // Paint Page IR primitives onto the sheet.
-        let metrics = DeviceMetrics {
-            dpi_x: dpi,
-            dpi_y: dpi,
-            offset_x: -sheet_x,
-            offset_y: -sheet_y,
-        };
-        paint_page_to_hdc(mem_dc, page, &state.doc.assets, metrics);
-
-        // Highlight active search match if on this page.
-        if let Some(m) = state.active_match_on_page() {
-            let ox = page.origin.x.0;
-            let oy = page.origin.y.0;
-            let x0 = metrics.x_px(ox + m.bounds.left.0) - 2;
-            let y0 = metrics.y_px(oy + m.bounds.top.0) - 2;
-            let x1 = metrics.x_px(ox + m.bounds.left.0 + m.bounds.width.0) + 2;
-            let y1 = metrics.y_px(oy + m.bounds.top.0 + m.bounds.height.0) + 2;
-            let pen = unsafe { CreatePen(PS_SOLID, 2, HIGHLIGHT_AMBER) };
-            let null_brush = unsafe { GetStockObject(NULL_BRUSH) };
-            unsafe {
-                let prev_p = SelectObject(mem_dc, HGDIOBJ(pen.0));
-                let prev_b = SelectObject(mem_dc, null_brush);
-                let _ = Rectangle(mem_dc, x0, y0, x1, y1);
-                let _ = SelectObject(mem_dc, prev_p);
-                let _ = SelectObject(mem_dc, prev_b);
-                let _ = DeleteObject(HGDIOBJ(pen.0));
-            }
-        }
+    // 2. Left collapsible sidebar.
+    if sb_w > 0 {
+        paint_sidebar(mem_dc, app, sb_w, vp_top, vp_bottom);
+    } else {
+        app.sidebar_hits.clear();
     }
+
+    // 3. Top toolbar.
+    paint_toolbar(mem_dc, app, cw, tb_h);
+
+    // 4. Bottom status bar.
+    paint_status_bar(mem_dc, app, cw, vp_bottom, ch);
 
     unsafe {
         let _ = BitBlt(hdc, 0, 0, cw, ch, Some(mem_dc), 0, 0, SRCCOPY);
@@ -360,4 +1449,788 @@ fn paint_client(hwnd: HWND, state: &mut ViewerState) {
         let _ = DeleteDC(mem_dc);
         let _ = EndPaint(hwnd, &ps);
     }
+}
+
+fn paint_report_sheet(
+    hwnd: HWND,
+    mem_dc: HDC,
+    app: &mut WindowApp,
+    vp_left: i32,
+    vp_top: i32,
+    vp_w: i32,
+    vp_h: i32,
+) {
+    let margin = app.sc(24);
+    let prev_zoom = app.state.zoom_pct;
+    app.state
+        .resolve_zoom_for_viewport(vp_w, vp_h, app.dpi, margin);
+    if app.state.zoom_pct != prev_zoom {
+        let title = to_wide_null(&app.state.window_title());
+        unsafe {
+            let _ = SetWindowTextW(hwnd, PCWSTR(title.as_ptr()));
+        }
+    }
+    let Some(page) = app.state.doc.pages.get(app.state.page_index).cloned() else {
+        app.sheet = SheetGeom::default();
+        return;
+    };
+    let dpi = app.state.effective_dpi(app.dpi);
+    let sheet_w = ((page.size.width.0 as f64 / 1440.0) * dpi as f64).round() as i32;
+    let sheet_h = ((page.size.height.0 as f64 / 1440.0) * dpi as f64).round() as i32;
+
+    app.sheet = SheetGeom {
+        valid: true,
+        vp_left,
+        vp_top,
+        vp_w,
+        vp_h,
+        sheet_x: 0,
+        sheet_y: 0,
+        sheet_w,
+        sheet_h,
+        dpi,
+    };
+    app.sync_scrollbars(hwnd);
+
+    let sheet_x = vp_left + ((vp_w - sheet_w) / 2).max(margin) - app.state.scroll_x;
+    let sheet_y = vp_top + ((vp_h - sheet_h) / 2).max(margin) - app.state.scroll_y;
+    app.sheet.sheet_x = sheet_x;
+    app.sheet.sheet_y = sheet_y;
+
+    // Crisp drop shadow + white sheet.
+    let sh = app.sc(6);
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: sheet_x + sh,
+            top: sheet_y + sh,
+            right: sheet_x + sheet_w + sh,
+            bottom: sheet_y + sheet_h + sh,
+        },
+        C_SHADOW,
+    );
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: sheet_x,
+            top: sheet_y,
+            right: sheet_x + sheet_w,
+            bottom: sheet_y + sheet_h,
+        },
+        C_PAPER,
+    );
+
+    let metrics = DeviceMetrics {
+        dpi_x: dpi,
+        dpi_y: dpi,
+        offset_x: -sheet_x,
+        offset_y: -sheet_y,
+    };
+    let saved_dc = unsafe { SaveDC(mem_dc) };
+    paint_page_to_hdc(mem_dc, &page, &app.state.doc.assets, metrics);
+    if saved_dc != 0 {
+        unsafe {
+            let _ = RestoreDC(mem_dc, saved_dc);
+        }
+    }
+
+    // Paint search match outlines (all matches on this page, active match thicker bright amber).
+    let ox = page.origin.x.0;
+    let oy = page.origin.y.0;
+    for (idx, m) in app.state.matches.iter().enumerate() {
+        if m.page_index != app.state.page_index {
+            continue;
+        }
+        let is_active = app.state.active_match == Some(idx);
+        let color = if is_active { C_AMBER } else { C_AMBER_DIM };
+        let width = if is_active { 3 } else { 1 };
+        draw_outline_box(
+            mem_dc,
+            metrics.x_px(ox + m.bounds.left.0) - 2,
+            metrics.y_px(oy + m.bounds.top.0) - 2,
+            metrics.x_px(ox + m.bounds.left.0 + m.bounds.width.0) + 2,
+            metrics.y_px(oy + m.bounds.top.0 + m.bounds.height.0) + 2,
+            color,
+            width,
+        );
+    }
+
+    // Paint cyan inspector selection outline around the clicked object.
+    if let Some(ref insp) = app.state.inspected {
+        if insp.page_index == app.state.page_index {
+            draw_outline_box(
+                mem_dc,
+                metrics.x_px(ox + insp.bounds.left.0) - 1,
+                metrics.y_px(oy + insp.bounds.top.0) - 1,
+                metrics.x_px(ox + insp.bounds.left.0 + insp.bounds.width.0) + 1,
+                metrics.y_px(oy + insp.bounds.top.0 + insp.bounds.height.0) + 1,
+                C_CYAN,
+                2,
+            );
+        }
+    }
+}
+
+fn draw_outline_box(hdc: HDC, x0: i32, y0: i32, x1: i32, y1: i32, color: COLORREF, width: i32) {
+    let pen = unsafe { CreatePen(PS_SOLID, width, color) };
+    let null_b = unsafe { GetStockObject(NULL_BRUSH) };
+    unsafe {
+        let prev_p = SelectObject(hdc, HGDIOBJ(pen.0));
+        let prev_b = SelectObject(hdc, null_b);
+        let _ = Rectangle(hdc, x0, y0, x1, y1);
+        let _ = SelectObject(hdc, prev_p);
+        let _ = SelectObject(hdc, prev_b);
+        let _ = DeleteObject(HGDIOBJ(pen.0));
+    }
+}
+
+fn paint_welcome(mem_dc: HDC, app: &WindowApp, left: i32, top: i32, w: i32, h: i32) {
+    let card_w = app.sc(420);
+    let card_h = app.sc(210);
+    let cx = left + w / 2;
+    let cy = top + h / 2;
+    let card = RECT {
+        left: cx - card_w / 2,
+        top: cy - card_h / 2,
+        right: cx + card_w / 2,
+        bottom: cy + card_h / 2,
+    };
+    let b = unsafe { CreateSolidBrush(C_TOOLBAR_BG) };
+    let p = unsafe { CreatePen(PS_SOLID, 1, C_BORDER) };
+    unsafe {
+        let pb = SelectObject(mem_dc, HGDIOBJ(b.0));
+        let pp = SelectObject(mem_dc, HGDIOBJ(p.0));
+        let _ = RoundRect(
+            mem_dc,
+            card.left,
+            card.top,
+            card.right,
+            card.bottom,
+            app.sc(12),
+            app.sc(12),
+        );
+        let _ = SelectObject(mem_dc, pb);
+        let _ = SelectObject(mem_dc, pp);
+        let _ = DeleteObject(HGDIOBJ(b.0));
+        let _ = DeleteObject(HGDIOBJ(p.0));
+    }
+    draw_label(
+        mem_dc,
+        RECT {
+            left: card.left,
+            top: card.top + app.sc(28),
+            right: card.right,
+            bottom: card.top + app.sc(64),
+        },
+        "rpt-viewer",
+        app.ui_font_title,
+        C_TEXT,
+        DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+    );
+    draw_label(
+        mem_dc,
+        RECT {
+            left: card.left + app.sc(20),
+            top: card.top + app.sc(66),
+            right: card.right - app.sc(20),
+            bottom: card.top + app.sc(104),
+        },
+        "Drop any Crystal Reports (.rpt) file here, or press Ctrl+O",
+        app.ui_font,
+        C_MUTED,
+        DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+    );
+    if let Some(btn) = app.buttons.iter().find(|b| b.id == ButtonId::WelcomeOpen) {
+        let hovered = app.hovered_btn == Some(ButtonId::WelcomeOpen);
+        let fill = if hovered {
+            rgb(0x25, 0x63, 0xeb)
+        } else {
+            C_ACCENT
+        };
+        draw_pill(
+            mem_dc,
+            btn.rect,
+            &btn.label,
+            app.ui_font_bold,
+            PillStyle {
+                radius: app.sc(8),
+                fill,
+                border: fill,
+                text_color: C_PAPER,
+            },
+        );
+    }
+}
+
+fn paint_toolbar(mem_dc: HDC, app: &WindowApp, cw: i32, tb_h: i32) {
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: 0,
+            top: 0,
+            right: cw,
+            bottom: tb_h,
+        },
+        C_TOOLBAR_BG,
+    );
+    draw_hline(mem_dc, 0, cw, tb_h - 1, C_BORDER);
+
+    for btn in &app.buttons {
+        // Skip sidebar tabs & welcome button (painted in their own panels).
+        if matches!(
+            btn.id,
+            ButtonId::TabPages
+                | ButtonId::TabOutline
+                | ButtonId::TabInspect
+                | ButtonId::WelcomeOpen
+        ) {
+            continue;
+        }
+        let hovered = app.hovered_btn == Some(btn.id);
+        let (fill, border, fg) = if btn.active {
+            (C_ACCENT_DARK, C_ACCENT, C_TEXT)
+        } else if hovered {
+            (C_BTN_HOVER, C_BORDER, C_TEXT)
+        } else {
+            (C_BTN_BG, C_BORDER, C_TEXT)
+        };
+        draw_pill(
+            mem_dc,
+            btn.rect,
+            &btn.label,
+            app.ui_font,
+            PillStyle {
+                radius: app.sc(6),
+                fill,
+                border,
+                text_color: fg,
+            },
+        );
+    }
+
+    // Draw "Page X / Y" indicator between PrevPage and NextPage buttons.
+    if let (Some(prev_b), Some(next_b)) = (
+        app.buttons.iter().find(|b| b.id == ButtonId::PrevPage),
+        app.buttons.iter().find(|b| b.id == ButtonId::NextPage),
+    ) {
+        let total = app.state.page_count();
+        let cur = if total == 0 {
+            0
+        } else {
+            app.state.page_index + 1
+        };
+        let label = format!("Page {cur} / {total}");
+        draw_label(
+            mem_dc,
+            RECT {
+                left: prev_b.rect.right,
+                top: 0,
+                right: next_b.rect.left,
+                bottom: tb_h,
+            },
+            &label,
+            app.ui_font_bold,
+            C_TEXT,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+
+    // Draw "100%" indicator between ZoomOut and ZoomIn buttons.
+    if let (Some(zo), Some(zi)) = (
+        app.buttons.iter().find(|b| b.id == ButtonId::ZoomOut),
+        app.buttons.iter().find(|b| b.id == ButtonId::ZoomIn),
+    ) {
+        let label = format!("{}%", app.state.zoom_pct);
+        draw_label(
+            mem_dc,
+            RECT {
+                left: zo.rect.right,
+                top: 0,
+                right: zi.rect.left,
+                bottom: tb_h,
+            },
+            &label,
+            app.ui_font,
+            C_TEXT,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+
+    // Draw search match counter next to the Find edit box when searching.
+    if let (Some(_), Some(fp)) = (
+        &app.state.search_query,
+        app.buttons.iter().find(|b| b.id == ButtonId::FindPrev),
+    ) {
+        let badge = if let Some(idx) = app.state.active_match {
+            format!("{}/{}", idx + 1, app.state.matches.len())
+        } else {
+            "0/0".to_string()
+        };
+        let edit_w = app.sc(140);
+        let badge_r = RECT {
+            left: fp.rect.left - edit_w - app.sc(60),
+            top: 0,
+            right: fp.rect.left - edit_w - app.sc(8),
+            bottom: tb_h,
+        };
+        draw_label(
+            mem_dc,
+            badge_r,
+            &badge,
+            app.ui_font_small,
+            if app.state.matches.is_empty() {
+                C_MUTED
+            } else {
+                C_AMBER
+            },
+            DT_RIGHT | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+}
+
+fn paint_sidebar(mem_dc: HDC, app: &mut WindowApp, sb_w: i32, top: i32, bottom: i32) {
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: 0,
+            top,
+            right: sb_w,
+            bottom,
+        },
+        C_SIDEBAR_BG,
+    );
+    draw_vline(mem_dc, sb_w - 1, top, bottom, C_BORDER);
+
+    // Draw the 3 tab pills.
+    for btn in &app.buttons {
+        if !matches!(
+            btn.id,
+            ButtonId::TabPages | ButtonId::TabOutline | ButtonId::TabInspect
+        ) {
+            continue;
+        }
+        let hovered = app.hovered_btn == Some(btn.id);
+        let (fill, border, fg) = if btn.active {
+            (C_ACCENT_DARK, C_ACCENT, C_TEXT)
+        } else if hovered {
+            (C_BTN_HOVER, C_BORDER, C_TEXT)
+        } else {
+            (C_BTN_BG, C_BORDER, C_MUTED)
+        };
+        draw_pill(
+            mem_dc,
+            btn.rect,
+            &btn.label,
+            app.ui_font_small,
+            PillStyle {
+                radius: app.sc(5),
+                fill,
+                border,
+                text_color: fg,
+            },
+        );
+    }
+
+    let body_top = top + app.sc(42);
+    draw_hline(mem_dc, 0, sb_w - 1, body_top - 1, C_BORDER);
+    app.sidebar_hits.clear();
+
+    match app.state.sidebar_tab {
+        SidebarTab::Pages => paint_sidebar_thumbs(mem_dc, app, sb_w, body_top, bottom),
+        SidebarTab::Outline => paint_sidebar_outline(mem_dc, app, sb_w, body_top, bottom),
+        SidebarTab::Inspect => paint_sidebar_inspect(mem_dc, app, sb_w, body_top, bottom),
+    }
+}
+
+fn paint_sidebar_thumbs(mem_dc: HDC, app: &mut WindowApp, sb_w: i32, body_top: i32, bottom: i32) {
+    let total = app.state.page_count();
+    let pad = app.sc(14);
+    let max_tw = sb_w - 2 * pad - app.sc(6);
+    let slot_h = app.sc(176);
+    let cap_h = app.sc(20);
+    let max_scroll = ((total as i32) * slot_h - (bottom - body_top) + pad).max(0);
+    app.state.sidebar_scroll = app.state.sidebar_scroll.clamp(0, max_scroll);
+    let scroll = app.state.sidebar_scroll;
+
+    for pi in 0..total {
+        let card_top = body_top + app.sc(10) + pi as i32 * slot_h - scroll;
+        let card_bot = card_top + slot_h - app.sc(10);
+        if card_bot < body_top || card_top > bottom {
+            continue;
+        }
+        let thumb_h_max = card_bot - card_top - cap_h - app.sc(8);
+        let (dw, dh) = if let Some(th) = app.get_or_build_thumb(pi) {
+            let scale = (max_tw as f64 / th.width.max(1) as f64)
+                .min(thumb_h_max.max(20) as f64 / th.height.max(1) as f64);
+            (
+                (th.width as f64 * scale).round() as i32,
+                (th.height as f64 * scale).round() as i32,
+            )
+        } else {
+            (app.sc(110), app.sc(140))
+        };
+        let tx = (sb_w - dw) / 2;
+        let ty = card_top + app.sc(4);
+
+        let hit_r = RECT {
+            left: app.sc(8),
+            top: card_top,
+            right: sb_w - app.sc(9),
+            bottom: card_bot,
+        };
+        let hit_idx = app.sidebar_hits.len();
+        app.sidebar_hits.push((hit_r, pi, 0));
+
+        let is_cur = pi == app.state.page_index;
+        let is_hov = app.hovered_sidebar_idx == Some(hit_idx);
+        if is_cur || is_hov {
+            fill_solid(mem_dc, hit_r, if is_cur { C_ACCENT_DARK } else { C_BTN_BG });
+        }
+
+        // White paper rect + thumbnail blit.
+        fill_solid(
+            mem_dc,
+            RECT {
+                left: tx,
+                top: ty,
+                right: tx + dw,
+                bottom: ty + dh,
+            },
+            C_PAPER,
+        );
+        if let Some(th) = app.get_or_build_thumb(pi) {
+            let bmi = BITMAPINFO {
+                bmiHeader: BITMAPINFOHEADER {
+                    biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                    biWidth: th.width as i32,
+                    biHeight: -(th.height as i32),
+                    biPlanes: 1,
+                    biBitCount: 32,
+                    biCompression: BI_RGB.0,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            unsafe {
+                let _ = StretchDIBits(
+                    mem_dc,
+                    tx,
+                    ty,
+                    dw,
+                    dh,
+                    0,
+                    0,
+                    th.width as i32,
+                    th.height as i32,
+                    Some(th.bgra.as_ptr().cast()),
+                    &bmi,
+                    DIB_RGB_COLORS,
+                    SRCCOPY,
+                );
+            }
+        }
+        draw_outline_box(
+            mem_dc,
+            tx,
+            ty,
+            tx + dw,
+            ty + dh,
+            if is_cur { C_ACCENT } else { C_BORDER },
+            if is_cur { 2 } else { 1 },
+        );
+        draw_label(
+            mem_dc,
+            RECT {
+                left: hit_r.left,
+                top: ty + dh + app.sc(2),
+                right: hit_r.right,
+                bottom: card_bot,
+            },
+            &format!("Page {}", pi + 1),
+            if is_cur {
+                app.ui_font_bold
+            } else {
+                app.ui_font_small
+            },
+            if is_cur { C_TEXT } else { C_MUTED },
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+}
+
+fn paint_sidebar_outline(mem_dc: HDC, app: &mut WindowApp, sb_w: i32, body_top: i32, bottom: i32) {
+    let row_h = app.sc(26);
+    let count = app.state.outline.len();
+    let max_scroll = ((count as i32) * row_h - (bottom - body_top) + app.sc(12)).max(0);
+    app.state.sidebar_scroll = app.state.sidebar_scroll.clamp(0, max_scroll);
+    let scroll = app.state.sidebar_scroll;
+
+    for idx in 0..count {
+        let entry = &app.state.outline[idx];
+        let y0 = body_top + app.sc(6) + idx as i32 * row_h - scroll;
+        let y1 = y0 + row_h;
+        if y1 < body_top || y0 > bottom {
+            continue;
+        }
+        let hit_r = RECT {
+            left: app.sc(6),
+            top: y0,
+            right: sb_w - app.sc(7),
+            bottom: y1,
+        };
+        let hit_idx = app.sidebar_hits.len();
+        app.sidebar_hits
+            .push((hit_r, entry.page_index, entry.y_twips));
+
+        let is_cur = entry.page_index == app.state.page_index;
+        let is_hov = app.hovered_sidebar_idx == Some(hit_idx);
+        if is_hov {
+            fill_solid(mem_dc, hit_r, C_BTN_HOVER);
+        } else if is_cur {
+            fill_solid(mem_dc, hit_r, C_ACCENT_DARK);
+        }
+        let indent = app.sc(10 + (entry.level.min(4) as i32) * 14);
+        let pg_w = app.sc(34);
+        draw_label(
+            mem_dc,
+            RECT {
+                left: hit_r.left + indent,
+                top: y0,
+                right: hit_r.right - pg_w,
+                bottom: y1,
+            },
+            &entry.label,
+            if entry.level == 0 {
+                app.ui_font
+            } else {
+                app.ui_font_small
+            },
+            if is_cur { C_TEXT } else { C_MUTED },
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+        );
+        draw_label(
+            mem_dc,
+            RECT {
+                left: hit_r.right - pg_w,
+                top: y0,
+                right: hit_r.right - app.sc(6),
+                bottom: y1,
+            },
+            &format!("p{}", entry.page_index + 1),
+            app.ui_font_small,
+            C_MUTED,
+            DT_RIGHT | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
+}
+
+fn paint_sidebar_inspect(mem_dc: HDC, app: &WindowApp, sb_w: i32, body_top: i32, bottom: i32) {
+    let pad = app.sc(12);
+    let mut y = body_top + app.sc(10);
+    let line = app.sc(19);
+    let r_full = |y0: i32, h: i32| RECT {
+        left: pad,
+        top: y0,
+        right: sb_w - pad,
+        bottom: (y0 + h).min(bottom),
+    };
+
+    draw_label(
+        mem_dc,
+        r_full(y, line),
+        "REPORT SUMMARY",
+        app.ui_font_small,
+        C_ACCENT,
+        DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+    );
+    y += line + app.sc(4);
+
+    let total_ops: usize = app.state.doc.pages.iter().map(|p| p.ops.len()).sum();
+    let cur_ops = app
+        .state
+        .doc
+        .pages
+        .get(app.state.page_index)
+        .map_or(0, |p| p.ops.len());
+    let summary_lines = [
+        format!("File: {}", app.state.file_display_name()),
+        format!("Pages: {}", app.state.page_count()),
+        format!("Paper: {}", app.state.paper_label()),
+        format!("Draw ops: {cur_ops} on page ({total_ops} total)"),
+        format!("Images: {} asset(s)", app.state.doc.assets.len()),
+        format!("Warnings: {}", app.state.doc.diagnostics.len()),
+    ];
+    for s in &summary_lines {
+        draw_label(
+            mem_dc,
+            r_full(y, line),
+            s,
+            app.ui_font_small,
+            C_TEXT,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+        );
+        y += line;
+    }
+
+    y += app.sc(10);
+    draw_hline(mem_dc, pad, sb_w - pad, y, C_BORDER);
+    y += app.sc(10);
+
+    draw_label(
+        mem_dc,
+        r_full(y, line),
+        "SELECTED OBJECT",
+        app.ui_font_small,
+        C_CYAN,
+        DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+    );
+    y += line + app.sc(4);
+
+    if let Some(ref insp) = app.state.inspected {
+        let info = [
+            format!("Section: {}", insp.section),
+            format!("Object:  {}", insp.object_name),
+            format!("Kind:    {}", insp.kind),
+            format!(
+                "Bounds:  ({},{}) {}×{} tw",
+                insp.bounds.left.0, insp.bounds.top.0, insp.bounds.width.0, insp.bounds.height.0
+            ),
+        ];
+        for s in &info {
+            draw_label(
+                mem_dc,
+                r_full(y, line),
+                s,
+                app.ui_font_small,
+                C_TEXT,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+            );
+            y += line;
+        }
+        y += app.sc(4);
+        draw_label(
+            mem_dc,
+            r_full(y, app.sc(72)),
+            &insp.detail,
+            app.ui_font_small,
+            C_MUTED,
+            DT_LEFT | DT_WORDBREAK | DT_NOPREFIX,
+        );
+        y += app.sc(76);
+    } else {
+        draw_label(
+            mem_dc,
+            r_full(y, app.sc(36)),
+            "Click any object on the report sheet to inspect its section, name, bounds, and font.",
+            app.ui_font_small,
+            C_MUTED,
+            DT_LEFT | DT_WORDBREAK,
+        );
+        y += app.sc(42);
+    }
+
+    if !app.state.doc.diagnostics.is_empty() && y + line < bottom {
+        draw_hline(mem_dc, pad, sb_w - pad, y, C_BORDER);
+        y += app.sc(8);
+        draw_label(
+            mem_dc,
+            r_full(y, line),
+            "DIAGNOSTICS",
+            app.ui_font_small,
+            C_AMBER,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE,
+        );
+        y += line + app.sc(2);
+        for d in app.state.doc.diagnostics.iter().take(6) {
+            if y + line > bottom {
+                break;
+            }
+            draw_label(
+                mem_dc,
+                r_full(y, line),
+                &d.message,
+                app.ui_font_small,
+                C_MUTED,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+            );
+            y += line;
+        }
+    }
+}
+
+fn paint_status_bar(mem_dc: HDC, app: &WindowApp, cw: i32, top: i32, bottom: i32) {
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: 0,
+            top,
+            right: cw,
+            bottom,
+        },
+        C_STATUS_BG,
+    );
+    draw_hline(mem_dc, 0, cw, top, C_BORDER);
+    let pad = app.sc(10);
+
+    let mut left_parts = Vec::new();
+    left_parts.push(app.state.file_display_name().to_string());
+    let paper = app.state.paper_label();
+    if !paper.is_empty() {
+        left_parts.push(paper);
+    }
+    if let Some(ref hov) = app.state.hover_summary {
+        left_parts.push(hov.clone());
+    } else if let Some(ref status) = app.state.status_banner {
+        left_parts.push(status.clone());
+    }
+    let left_text = left_parts.join("  \u{00B7}  ");
+
+    let zoom_tag = match app.state.zoom_mode {
+        ZoomMode::FitWidth => format!("{}% (Fit Width)", app.state.zoom_pct),
+        ZoomMode::FitPage => format!("{}% (Fit Page)", app.state.zoom_pct),
+        ZoomMode::Custom(p) => format!("{p}%"),
+    };
+    let right_text = if app.state.source_path.is_some() {
+        let diag_n = app.state.doc.diagnostics.len();
+        let warn_part = if diag_n > 0 {
+            format!("  \u{00B7}  {diag_n} warning(s)")
+        } else {
+            String::new()
+        };
+        format!(
+            "Page {} of {}  \u{00B7}  {zoom_tag}{warn_part}",
+            app.state.page_index + 1,
+            app.state.page_count()
+        )
+    } else {
+        "Ready — Ctrl+O to open".to_string()
+    };
+
+    let split = (cw * 62) / 100;
+    draw_label(
+        mem_dc,
+        RECT {
+            left: pad,
+            top,
+            right: split,
+            bottom,
+        },
+        &left_text,
+        app.ui_font_small,
+        C_MUTED,
+        DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+    );
+    draw_label(
+        mem_dc,
+        RECT {
+            left: split,
+            top,
+            right: cw - pad,
+            bottom,
+        },
+        &right_text,
+        app.ui_font_small,
+        C_MUTED,
+        DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+    );
 }

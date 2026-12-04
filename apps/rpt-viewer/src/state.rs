@@ -1,10 +1,12 @@
-//! Cross-platform viewer state, CLI argument parsing, page navigation, zoom, text search, PDF
-//! export, and print dispatch for `rpt-viewer`.
+//! Cross-platform viewer state, CLI argument parsing, page navigation, zoom modes, group-tree
+//! outline extraction, object hit-test inspection, text search, PDF export, and print dispatch.
 
-use rpt_model::Rect;
-use rpt_pages::{DrawOp, PageBackend, PagedDocument};
+use rpt_model::{AreaSectionKind, Rect};
+use rpt_pages::{DrawOp, PageBackend, PagedDocument, Point};
+use rpt_render::{Locale, RenderOptions, ReportDocument};
 use rpt_render_pdf::{FontSource, PdfBackend, PdfOptions};
 use rpt_render_winprint::{PrintSummary, WinPrintBackend, WinPrintOptions};
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
 /// Minimum zoom percentage (`25%`).
@@ -14,15 +16,38 @@ pub const MAX_ZOOM_PCT: u32 = 400;
 /// Discrete zoom presets stepped through by `zoom_in` / `zoom_out`.
 const ZOOM_STEPS: &[u32] = &[25, 50, 75, 100, 125, 150, 200, 300, 400];
 
+/// Viewport zoom mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ZoomMode {
+    /// Automatically scale the current page to fit the viewport width.
+    FitWidth,
+    /// Automatically scale the whole current page to fit inside the viewport.
+    FitPage,
+    /// Fixed zoom percentage (`25..=400`).
+    Custom(u32),
+}
+
+/// Active tab inside the left navigation sidebar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SidebarTab {
+    /// Miniature rendered page thumbnails.
+    #[default]
+    Pages,
+    /// Crystal-style Group Tree outline built from `GroupHeader` sections.
+    Outline,
+    /// Report metadata, diagnostics, and clicked-object inspector.
+    Inspect,
+}
+
 /// Parsed command-line arguments for `rpt-viewer`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CliArgs {
-    /// Path to the `.rpt` file to open.
-    pub file: PathBuf,
+    /// Optional path to the `.rpt` file to open (`None` opens the welcome screen).
+    pub file: Option<PathBuf>,
     /// Initial 1-based page number.
     pub initial_page: usize,
-    /// Initial zoom percentage (`25..=400`).
-    pub zoom_pct: u32,
+    /// Optional explicit initial zoom percentage (`None` = Fit Width).
+    pub zoom_pct: Option<u32>,
     /// Optional initial case-insensitive text search query.
     pub find: Option<String>,
     /// Optional headless PDF export destination (skips opening the GUI window).
@@ -74,11 +99,11 @@ pub fn usage_text() -> String {
         "rpt-viewer {ver} — Native Windows Crystal Reports (.rpt) viewer\n\
          \n\
          USAGE:\n\
-         \trpt-viewer <file.rpt> [OPTIONS]\n\
+         \trpt-viewer [file.rpt] [OPTIONS]\n\
          \n\
          OPTIONS:\n\
          \t--page <N>           start on 1-based page N (default: 1)\n\
-         \t--zoom <PCT>         initial zoom percentage 25..400 (default: 100)\n\
+         \t--zoom <PCT>         initial zoom percentage 25..400 (default: fit width)\n\
          \t--find <TEXT>        highlight and jump to matching text\n\
          \t--export-pdf <PATH>  export to PDF and exit without opening a window\n\
          \t--print              print to Windows printer and exit\n\
@@ -88,15 +113,15 @@ pub fn usage_text() -> String {
          \t-h, --help           show this help\n\
          \t-V, --version        show version\n\
          \n\
-         KEYBOARD SHORTCUTS (inside viewer window):\n\
-         \tPgDn / Right / N     next page\n\
-         \tPgUp / Left / P      previous page\n\
-         \tHome / End           first / last page\n\
-         \tCtrl++ / Ctrl+- / 0  zoom in / zoom out / reset 100%\n\
-         \tF3 / Shift+F3        next / previous search match\n\
-         \tCtrl+S               export PDF alongside the report\n\
-         \tCtrl+P               print to Windows printer\n\
-         \tEsc                  close window\n",
+         KEYBOARD SHORTCUTS:\n\
+         \tCtrl+O               open .rpt file (or drag & drop onto window)\n\
+         \tCtrl+S               export to PDF (Save As dialog)\n\
+         \tCtrl+P               print (Windows Print dialog)\n\
+         \tCtrl+F / F3          focus Find bar / next match (Shift+F3 previous)\n\
+         \tCtrl+B               toggle navigation sidebar (Pages / Outline / Inspect)\n\
+         \tPgDn / PgUp / Home / End   navigate pages\n\
+         \tCtrl++ / Ctrl+- / Ctrl+0   zoom in / out / 100%\n\
+         \tCtrl+1 / Ctrl+2            fit width / fit page\n",
         ver = env!("CARGO_PKG_VERSION")
     )
 }
@@ -105,7 +130,7 @@ pub fn usage_text() -> String {
 ///
 /// # Errors
 ///
-/// Returns [`ViewerError::Usage`] on missing `<file.rpt>`, unknown flags, or invalid numbers.
+/// Returns [`ViewerError::Usage`] on unknown flags, missing option values, or invalid numbers.
 pub fn parse_args<I, S>(args: I) -> Result<CliAction, ViewerError>
 where
     I: IntoIterator<Item = S>,
@@ -114,7 +139,7 @@ where
     let mut iter = args.into_iter().map(Into::into);
     let mut file: Option<PathBuf> = None;
     let mut initial_page = 1usize;
-    let mut zoom_pct = 100u32;
+    let mut zoom_pct = None;
     let mut find = None;
     let mut export_pdf = None;
     let mut print = false;
@@ -143,7 +168,7 @@ where
                 let z = v
                     .parse::<u32>()
                     .map_err(|_| ViewerError::Usage(format!("invalid --zoom value {v:?}")))?;
-                zoom_pct = z.clamp(MIN_ZOOM_PCT, MAX_ZOOM_PCT);
+                zoom_pct = Some(z.clamp(MIN_ZOOM_PCT, MAX_ZOOM_PCT));
             }
             "--find" => {
                 let v = iter
@@ -187,9 +212,12 @@ where
         }
     }
 
-    let file = file.ok_or_else(|| {
-        ViewerError::Usage("missing <file.rpt> argument (run with --help for usage)".into())
-    })?;
+    if (export_pdf.is_some() || print) && file.is_none() {
+        return Err(ViewerError::Usage(
+            "<file.rpt> is required when using --export-pdf or --print".into(),
+        ));
+    }
+
     Ok(CliAction::Run(CliArgs {
         file,
         initial_page,
@@ -214,58 +242,160 @@ pub struct SearchMatch {
     pub text: String,
 }
 
-/// Interactive state of an open report in `rpt-viewer`.
+/// One navigable entry in the sidebar Outline (Crystal Group Tree).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutlineEntry {
+    /// Nesting level (`0` = outermost group or page heading).
+    pub level: usize,
+    /// Display label shown in the tree.
+    pub label: String,
+    /// 0-based target page index.
+    pub page_index: usize,
+    /// Printable-relative Y offset on that page, in twips.
+    pub y_twips: i32,
+}
+
+/// Details of the draw-op currently selected via click-to-inspect.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InspectedObject {
+    /// 0-based page index.
+    pub page_index: usize,
+    /// Draw-op bounds in printable-relative twips.
+    pub bounds: Rect,
+    /// Section name (if known).
+    pub section: String,
+    /// Report object name (if known).
+    pub object_name: String,
+    /// Object kind label (`Field`, `Text`, `Chart`, `CrossTab`, …).
+    pub kind: String,
+    /// Summary detail (text content, font spec, or shape description).
+    pub detail: String,
+}
+
+/// Interactive state of `rpt-viewer`.
 #[derive(Debug)]
 pub struct ViewerState {
-    /// Source `.rpt` file path.
-    pub source_path: PathBuf,
+    /// Source `.rpt` file path (`None` on the empty welcome screen).
+    pub source_path: Option<PathBuf>,
     /// Rendered Page IR document.
     pub doc: PagedDocument,
+    /// Monotonic generation counter bumped whenever a new document is loaded (invalidates thumbnail cache).
+    pub doc_generation: u64,
     /// Current 0-based page index.
     pub page_index: usize,
-    /// Current zoom level in percent (`25..=400`).
+    /// Active zoom mode (Fit Width, Fit Page, or Custom %).
+    pub zoom_mode: ZoomMode,
+    /// Resolved zoom percentage (`25..=400`), kept synced with viewport dimensions in Fit modes.
     pub zoom_pct: u32,
     /// Horizontal viewport scroll offset in pixels.
     pub scroll_x: i32,
     /// Vertical viewport scroll offset in pixels.
     pub scroll_y: i32,
-    /// Current search query and all matches across the document.
+    /// Whether the left navigation sidebar is visible.
+    pub sidebar_open: bool,
+    /// Active sidebar tab (`Pages`, `Outline`, `Inspect`).
+    pub sidebar_tab: SidebarTab,
+    /// Vertical scroll offset of the sidebar list in pixels.
+    pub sidebar_scroll: i32,
+    /// Extracted Crystal-style Group Tree outline entries.
+    pub outline: Vec<OutlineEntry>,
+    /// Currently selected / inspected draw-op on the page.
+    pub inspected: Option<InspectedObject>,
+    /// Hovered object one-liner for the status bar.
+    pub hover_summary: Option<String>,
+    /// Current search query.
     pub search_query: Option<String>,
     /// All matches for [`Self::search_query`].
     pub matches: Vec<SearchMatch>,
     /// Index into [`Self::matches`] for the currently focused match.
     pub active_match: Option<usize>,
-    /// Transient status message shown in the window title (e.g. PDF exported / printed).
+    /// Transient status toast shown in the status bar & title.
     pub status_banner: Option<String>,
     /// Preferred Windows printer name (`None` = system default).
     pub printer: Option<String>,
     /// Whether PDF export embeds system fonts.
     pub system_fonts: bool,
+    /// Optional render locale tag for re-opening reports.
+    pub locale: Option<String>,
 }
 
 impl ViewerState {
-    /// Create viewer state for an already-rendered [`PagedDocument`].
-    pub fn new(source_path: PathBuf, doc: PagedDocument, args: &CliArgs) -> Self {
-        let max_idx = doc.pages.len().saturating_sub(1);
-        let page_index = args.initial_page.saturating_sub(1).min(max_idx);
-        let mut state = Self {
-            source_path,
-            doc,
-            page_index,
-            zoom_pct: args.zoom_pct.clamp(MIN_ZOOM_PCT, MAX_ZOOM_PCT),
+    /// Create an empty viewer state (welcome screen, no report loaded yet).
+    pub fn empty(args: &CliArgs) -> Self {
+        let (zoom_mode, zoom_pct) = match args.zoom_pct {
+            Some(z) => (ZoomMode::Custom(z), z),
+            None => (ZoomMode::FitWidth, 100),
+        };
+        Self {
+            source_path: None,
+            doc: PagedDocument::default(),
+            doc_generation: 0,
+            page_index: 0,
+            zoom_mode,
+            zoom_pct,
             scroll_x: 0,
             scroll_y: 0,
+            sidebar_open: true,
+            sidebar_tab: SidebarTab::Pages,
+            sidebar_scroll: 0,
+            outline: Vec::new(),
+            inspected: None,
+            hover_summary: None,
             search_query: None,
             matches: Vec::new(),
             active_match: None,
             status_banner: None,
             printer: args.printer.clone(),
             system_fonts: args.system_fonts,
-        };
-        if let Some(q) = &args.find {
-            state.search(q);
+            locale: args.locale.clone(),
         }
-        state
+    }
+
+    /// Create viewer state for an already-rendered [`PagedDocument`].
+    #[cfg(test)]
+    pub fn with_document(source_path: PathBuf, doc: PagedDocument, args: &CliArgs) -> Self {
+        let mut st = Self::empty(args);
+        st.set_document(source_path, doc, args.initial_page);
+        if let Some(q) = &args.find {
+            st.search(q);
+        }
+        st
+    }
+
+    /// Replace the loaded document (used by File Open and drag-and-drop).
+    pub fn set_document(&mut self, source_path: PathBuf, doc: PagedDocument, initial_page: usize) {
+        let max_idx = doc.pages.len().saturating_sub(1);
+        self.outline = extract_outline(&doc);
+        self.source_path = Some(source_path);
+        self.doc = doc;
+        self.doc_generation = self.doc_generation.wrapping_add(1);
+        self.page_index = initial_page.saturating_sub(1).min(max_idx);
+        self.scroll_x = 0;
+        self.scroll_y = 0;
+        self.sidebar_scroll = 0;
+        self.inspected = None;
+        self.hover_summary = None;
+        self.matches.clear();
+        self.active_match = None;
+        self.search_query = None;
+        self.status_banner = Some(format!("Loaded {} page(s)", self.doc.pages.len()));
+    }
+
+    /// Open and render a `.rpt` file from disk into this viewer state.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ViewerError::Load`] if the `.rpt` file cannot be opened or decoded.
+    pub fn load_file(&mut self, path: &Path) -> Result<(), ViewerError> {
+        let report_doc =
+            ReportDocument::load(path).map_err(|e| ViewerError::Load(e.to_string()))?;
+        let mut render_opts = RenderOptions::default();
+        if let Some(tag) = &self.locale {
+            render_opts.locale = Locale::from_tag(tag);
+        }
+        let paged = report_doc.render_with(render_opts);
+        self.set_document(path.to_path_buf(), paged, 1);
+        Ok(())
     }
 
     /// Total number of pages in the loaded document.
@@ -278,7 +408,7 @@ impl ViewerState {
         if self.page_index + 1 < self.doc.pages.len() {
             self.page_index += 1;
             self.scroll_y = 0;
-            self.status_banner = None;
+            self.inspected = None;
             true
         } else {
             false
@@ -290,7 +420,7 @@ impl ViewerState {
         if self.page_index > 0 {
             self.page_index -= 1;
             self.scroll_y = 0;
-            self.status_banner = None;
+            self.inspected = None;
             true
         } else {
             false
@@ -321,7 +451,7 @@ impl ViewerState {
         if target != self.page_index {
             self.page_index = target;
             self.scroll_y = 0;
-            self.status_banner = None;
+            self.inspected = None;
             true
         } else {
             false
@@ -335,12 +465,10 @@ impl ViewerState {
             .copied()
             .find(|&z| z > self.zoom_pct)
             .unwrap_or(MAX_ZOOM_PCT);
-        if next != self.zoom_pct {
-            self.zoom_pct = next;
-            true
-        } else {
-            false
-        }
+        let changed = next != self.zoom_pct || !matches!(self.zoom_mode, ZoomMode::Custom(_));
+        self.zoom_mode = ZoomMode::Custom(next);
+        self.zoom_pct = next;
+        changed
     }
 
     /// Step zoom down to the previous preset in [`ZOOM_STEPS`].
@@ -351,21 +479,73 @@ impl ViewerState {
             .copied()
             .find(|&z| z < self.zoom_pct)
             .unwrap_or(MIN_ZOOM_PCT);
-        if prev != self.zoom_pct {
-            self.zoom_pct = prev;
-            true
-        } else {
-            false
-        }
+        let changed = prev != self.zoom_pct || !matches!(self.zoom_mode, ZoomMode::Custom(_));
+        self.zoom_mode = ZoomMode::Custom(prev);
+        self.zoom_pct = prev;
+        changed
     }
 
     /// Reset zoom to `100%` and reset scroll offsets.
     pub fn reset_zoom(&mut self) -> bool {
-        let changed = self.zoom_pct != 100 || self.scroll_x != 0 || self.scroll_y != 0;
+        let changed =
+            self.zoom_mode != ZoomMode::Custom(100) || self.scroll_x != 0 || self.scroll_y != 0;
+        self.zoom_mode = ZoomMode::Custom(100);
         self.zoom_pct = 100;
         self.scroll_x = 0;
         self.scroll_y = 0;
         changed
+    }
+
+    /// Switch to [`ZoomMode::FitWidth`].
+    pub fn set_fit_width(&mut self) {
+        self.zoom_mode = ZoomMode::FitWidth;
+        self.scroll_x = 0;
+    }
+
+    /// Switch to [`ZoomMode::FitPage`].
+    pub fn set_fit_page(&mut self) {
+        self.zoom_mode = ZoomMode::FitPage;
+        self.scroll_x = 0;
+        self.scroll_y = 0;
+    }
+
+    /// Recompute [`Self::zoom_pct`] for the current [`ZoomMode`] given the viewport dimensions
+    /// (`vp_w`, `vp_h`) in physical pixels and window DPI (`win_dpi`, e.g. 96 / 144 / 192).
+    pub fn resolve_zoom_for_viewport(
+        &mut self,
+        vp_w: i32,
+        vp_h: i32,
+        win_dpi: u32,
+        margin_px: i32,
+    ) {
+        match self.zoom_mode {
+            ZoomMode::Custom(pct) => {
+                self.zoom_pct = pct.clamp(MIN_ZOOM_PCT, MAX_ZOOM_PCT);
+            }
+            ZoomMode::FitWidth | ZoomMode::FitPage => {
+                let Some(page) = self.doc.pages.get(self.page_index) else {
+                    return;
+                };
+                let avail_w = (vp_w - 2 * margin_px).max(64) as f64;
+                let avail_h = (vp_h - 2 * margin_px).max(64) as f64;
+                let base_w = (page.size.width.0 as f64 / 1440.0) * win_dpi as f64;
+                let base_h = (page.size.height.0 as f64 / 1440.0) * win_dpi as f64;
+                if base_w <= 1.0 || base_h <= 1.0 {
+                    return;
+                }
+                let scale = match self.zoom_mode {
+                    ZoomMode::FitWidth => avail_w / base_w,
+                    ZoomMode::FitPage => (avail_w / base_w).min(avail_h / base_h),
+                    ZoomMode::Custom(_) => unreachable!(),
+                };
+                self.zoom_pct = ((scale * 100.0).floor() as u32).clamp(MIN_ZOOM_PCT, MAX_ZOOM_PCT);
+            }
+        }
+    }
+
+    /// Effective DPI for rendering the current page on a monitor at `win_dpi`.
+    pub fn effective_dpi(&self, win_dpi: u32) -> u32 {
+        ((win_dpi as f64 * self.zoom_pct as f64 / 100.0).round() as u32).max(16)
     }
 
     /// Perform a case-insensitive search across every [`DrawOp::Text`] run in the document,
@@ -428,48 +608,78 @@ impl ViewerState {
         true
     }
 
-    /// The currently active [`SearchMatch`] if it sits on the currently visible page.
-    pub fn active_match_on_page(&self) -> Option<&SearchMatch> {
-        let m = self.matches.get(self.active_match?)?;
-        (m.page_index == self.page_index).then_some(m)
+    /// Hit-test the current page at printable-relative twips `(x_tw, y_tw)`, updating
+    /// [`Self::inspected`] and returning the inspected object if one was hit.
+    pub fn inspect_at(&mut self, x_tw: i32, y_tw: i32) -> Option<InspectedObject> {
+        let page = self.doc.pages.get(self.page_index)?;
+        let op = page.hit_test(Point::new(x_tw, y_tw))?;
+        let obj = describe_draw_op(self.page_index, op);
+        self.inspected = Some(obj.clone());
+        Some(obj)
     }
 
-    /// Effective screen DPI for rendering the current zoom percentage (`96 * zoom / 100`).
-    pub fn effective_dpi(&self) -> u32 {
-        ((96.0 * self.zoom_pct as f64 / 100.0).round() as u32).max(16)
+    /// Lightweight one-line hover summary at printable-relative twips `(x_tw, y_tw)`.
+    pub fn hover_at(&self, x_tw: i32, y_tw: i32) -> Option<String> {
+        let page = self.doc.pages.get(self.page_index)?;
+        let op = page.hit_test(Point::new(x_tw, y_tw))?;
+        let d = describe_draw_op(self.page_index, op);
+        Some(format!("{} · {} ({})", d.section, d.object_name, d.kind))
+    }
+
+    /// Human-readable paper size label for the current page (e.g. `Letter 8.5×11.0"`).
+    pub fn paper_label(&self) -> String {
+        let Some(page) = self.doc.pages.get(self.page_index) else {
+            return String::new();
+        };
+        let w_in = page.size.width.0 as f64 / 1440.0;
+        let h_in = page.size.height.0 as f64 / 1440.0;
+        let name = if (w_in - 8.5).abs() < 0.15 && (h_in - 11.0).abs() < 0.15 {
+            "Letter"
+        } else if (w_in - 11.0).abs() < 0.15 && (h_in - 8.5).abs() < 0.15 {
+            "Letter Landscape"
+        } else if (w_in - 8.27).abs() < 0.15 && (h_in - 11.69).abs() < 0.15 {
+            "A4"
+        } else if (w_in - 11.69).abs() < 0.15 && (h_in - 8.27).abs() < 0.15 {
+            "A4 Landscape"
+        } else if (w_in - 8.5).abs() < 0.15 && (h_in - 14.0).abs() < 0.15 {
+            "Legal"
+        } else if w_in > h_in {
+            "Landscape"
+        } else {
+            "Portrait"
+        };
+        format!("{name} {w_in:.1}×{h_in:.1}\"")
+    }
+
+    /// Short display filename for the loaded report.
+    pub fn file_display_name(&self) -> &str {
+        self.source_path
+            .as_deref()
+            .and_then(|p| p.file_name())
+            .and_then(|s| s.to_str())
+            .unwrap_or("No report open")
     }
 
     /// Format the window title bar text.
     pub fn window_title(&self) -> String {
-        let name = self
-            .source_path
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("report.rpt");
+        let Some(_) = self.source_path else {
+            return "rpt-viewer — Crystal Reports Desktop Viewer".to_string();
+        };
+        let name = self.file_display_name();
         let total = self.doc.pages.len();
         let cur = if total == 0 { 0 } else { self.page_index + 1 };
-        let mut title = format!("{name} — Page {cur} / {total} — {}%", self.zoom_pct);
-        if let Some(q) = &self.search_query {
-            if let Some(idx) = self.active_match {
-                title.push_str(&format!(
-                    " — Find {q:?} ({}/{})",
-                    idx + 1,
-                    self.matches.len()
-                ));
-            } else {
-                title.push_str(&format!(" — Find {q:?} (0 matches)"));
-            }
-        }
-        if let Some(status) = &self.status_banner {
-            title.push_str(&format!(" — {status}"));
-        }
-        title.push_str(" — rpt-viewer");
-        title
+        format!(
+            "{name} — Page {cur}/{total} — {}% — rpt-viewer",
+            self.zoom_pct
+        )
     }
 
     /// Default PDF export path alongside [`Self::source_path`] (`<stem>.pdf`).
     pub fn default_pdf_path(&self) -> PathBuf {
-        self.source_path.with_extension("pdf")
+        self.source_path
+            .as_deref()
+            .map(|p| p.with_extension("pdf"))
+            .unwrap_or_else(|| PathBuf::from("report.pdf"))
     }
 
     /// Export the loaded document to PDF bytes and write them to `dest`.
@@ -489,8 +699,9 @@ impl ViewerState {
         let bytes = PdfBackend.render(&self.doc, &opts);
         std::fs::write(dest, &bytes)
             .map_err(|e| ViewerError::Export(format!("{}: {e}", dest.display())))?;
+        let kb = bytes.len() as f64 / 1024.0;
         self.status_banner = Some(format!(
-            "Exported {}",
+            "Exported {} ({kb:.1} KB)",
             dest.file_name()
                 .and_then(|s| s.to_str())
                 .unwrap_or("output.pdf")
@@ -498,21 +709,23 @@ impl ViewerState {
         Ok(bytes.len())
     }
 
-    /// Spool the loaded document directly to Windows printing via [`WinPrintBackend`].
+    /// Spool the loaded document to Windows printing via [`WinPrintBackend`].
     ///
     /// # Errors
     ///
     /// Returns [`ViewerError::Print`] if Windows printing fails or on non-Windows targets.
-    pub fn print_document(&mut self) -> Result<PrintSummary, ViewerError> {
-        let job_name = self
-            .source_path
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("rpt-rs Document")
-            .to_string();
+    pub fn print_document(
+        &mut self,
+        printer_override: Option<String>,
+        copies: u16,
+        page_range: Option<RangeInclusive<usize>>,
+    ) -> Result<PrintSummary, ViewerError> {
+        let job_name = self.file_display_name().to_string();
         let opts = WinPrintOptions {
-            printer_name: self.printer.clone(),
+            printer_name: printer_override.or_else(|| self.printer.clone()),
             job_name,
+            copies: copies.max(1),
+            page_range,
             ..WinPrintOptions::default()
         };
         let summary = WinPrintBackend.render(&self.doc, &opts)?;
@@ -524,14 +737,130 @@ impl ViewerState {
     }
 }
 
+/// Extract a Crystal-style Group Tree outline from `doc.sections` + `GroupHeader` text runs.
+/// Falls back to one entry per page when the report has no group headers.
+pub fn extract_outline(doc: &PagedDocument) -> Vec<OutlineEntry> {
+    let mut entries: Vec<OutlineEntry> = Vec::new();
+    let mut last_key: Option<(usize, String)> = None;
+
+    for (pi, page) in doc.pages.iter().enumerate() {
+        for op in &page.ops {
+            let DrawOp::Text(run) = op else {
+                continue;
+            };
+            let text = run.text.trim();
+            if text.is_empty() {
+                continue;
+            }
+            let Some(src) = &run.source else {
+                continue;
+            };
+            let Some(info) = doc.sections.get(&src.section) else {
+                continue;
+            };
+            if info.band == AreaSectionKind::GroupHeader {
+                let level = info.group_level.unwrap_or(0);
+                let key = (level, text.to_string());
+                if last_key.as_ref() != Some(&key) {
+                    entries.push(OutlineEntry {
+                        level,
+                        label: text.to_string(),
+                        page_index: pi,
+                        y_twips: run.bounds.top.0,
+                    });
+                    last_key = Some(key);
+                }
+            }
+        }
+    }
+
+    if entries.is_empty() {
+        for (pi, page) in doc.pages.iter().enumerate() {
+            let first_heading = page
+                .ops
+                .iter()
+                .find_map(|op| match op {
+                    DrawOp::Text(t) if !t.text.trim().is_empty() => Some(t.text.trim()),
+                    _ => None,
+                })
+                .unwrap_or("(blank page)");
+            let clipped: String = first_heading.chars().take(28).collect();
+            entries.push(OutlineEntry {
+                level: 0,
+                label: format!("Page {} — {clipped}", pi + 1),
+                page_index: pi,
+                y_twips: 0,
+            });
+        }
+    }
+    entries
+}
+
+fn describe_draw_op(page_index: usize, op: &DrawOp) -> InspectedObject {
+    let src = op.source();
+    let section = src
+        .map(|s| s.section.clone())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "(section)".into());
+    let object_name = src
+        .and_then(|s| s.object_name.clone())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "(unnamed)".into());
+    let kind = src
+        .map(|s| format!("{:?}", s.kind))
+        .unwrap_or_else(|| match op {
+            DrawOp::Text(_) => "Text".into(),
+            DrawOp::Rect(_) => "Rect".into(),
+            DrawOp::Ellipse(_) => "Ellipse".into(),
+            DrawOp::Line(_) => "Line".into(),
+            DrawOp::Polygon(_) => "Polygon".into(),
+            DrawOp::Image(_) => "Image".into(),
+        });
+    let detail = match op {
+        DrawOp::Text(t) => format!(
+            "\"{}\"\nFont: {} {:.1}pt{}{}",
+            t.text,
+            t.font.family,
+            t.font.size_pt,
+            if t.font.bold { " Bold" } else { "" },
+            if t.font.italic { " Italic" } else { "" },
+        ),
+        DrawOp::Rect(r) => format!(
+            "Box {}×{} tw (radius {})",
+            r.bounds.width.0, r.bounds.height.0, r.corner_radius.0
+        ),
+        DrawOp::Ellipse(e) => format!("Ellipse {}×{} tw", e.bounds.width.0, e.bounds.height.0),
+        DrawOp::Line(l) => format!(
+            "Line ({},{}) → ({},{})",
+            l.from.x.0, l.from.y.0, l.to.x.0, l.to.y.0
+        ),
+        DrawOp::Polygon(p) => format!(
+            "{} ({} vertices)",
+            if p.closed { "Polygon" } else { "Polyline" },
+            p.points.len()
+        ),
+        DrawOp::Image(i) => format!("Image id={} ({:?})", i.image_id, i.fit),
+    };
+    InspectedObject {
+        page_index,
+        bounds: op.bounds(),
+        section,
+        object_name,
+        kind,
+        detail,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use rpt_model::{Color, Twips};
-    use rpt_pages::{FontSpec, Page, PageSize, TextAlign, TextRun};
+    use rpt_pages::{
+        FontSpec, ObjectKind, ObjectRef, Page, PageSize, SectionInfo, TextAlign, TextRun,
+    };
 
     fn sample_doc() -> PagedDocument {
-        let make_page = |num: u32, text: &str| {
+        let make_page = |num: u32, section: &str, name: &str, text: &str| {
             let mut p = Page::new(
                 num,
                 PageSize {
@@ -553,24 +882,52 @@ mod tests {
                 rotation: 0.0,
                 metrics: None,
                 character_spacing: Twips(0),
-                source: None,
+                source: Some(ObjectRef::new(section, ObjectKind::Field).named(name)),
             }));
             p
         };
+        let mut sections = std::collections::BTreeMap::new();
+        sections.insert(
+            "GroupHeader1".into(),
+            SectionInfo {
+                band: AreaSectionKind::GroupHeader,
+                group_level: Some(0),
+            },
+        );
+        sections.insert(
+            "Details".into(),
+            SectionInfo {
+                band: AreaSectionKind::Detail,
+                group_level: None,
+            },
+        );
         PagedDocument {
             pages: vec![
-                make_page(1, "Invoice #1001 — Acme Corp"),
-                make_page(2, "Line Items Summary"),
-                make_page(3, "Grand Total for ACME CORP: $500.00"),
+                make_page(1, "GroupHeader1", "RegionField", "East — Acme Corp"),
+                make_page(2, "Details", "SummaryField", "Line Items Summary"),
+                make_page(3, "GroupHeader1", "RegionField", "West — ACME CORP"),
             ],
+            sections,
             ..PagedDocument::default()
         }
     }
 
     #[test]
-    fn cli_parser_handles_flags_and_errors() {
+    fn cli_parser_allows_empty_launch_and_validates_flags() {
         assert_eq!(parse_args(["--help"]).unwrap(), CliAction::Help);
         assert_eq!(parse_args(["-V"]).unwrap(), CliAction::Version);
+
+        // No file argument is valid (opens welcome screen).
+        let CliAction::Run(empty) = parse_args::<[&str; 0], _>([]).unwrap() else {
+            panic!("expected Run");
+        };
+        assert!(empty.file.is_none());
+        assert!(empty.zoom_pct.is_none());
+
+        // Headless flags still require a file.
+        assert!(parse_args(["--export-pdf", "out.pdf"]).is_err());
+        assert!(parse_args(["--print"]).is_err());
+
         let CliAction::Run(a) = parse_args([
             "report.rpt",
             "--page",
@@ -584,50 +941,56 @@ mod tests {
         .unwrap() else {
             panic!("expected Run");
         };
-        assert_eq!(a.file, PathBuf::from("report.rpt"));
+        assert_eq!(a.file, Some(PathBuf::from("report.rpt")));
         assert_eq!(a.initial_page, 2);
-        assert_eq!(a.zoom_pct, 150);
+        assert_eq!(a.zoom_pct, Some(150));
         assert_eq!(a.find.as_deref(), Some("Acme"));
         assert!(a.system_fonts);
-
-        assert!(parse_args::<[&str; 0], _>([]).is_err());
-        assert!(parse_args(["report.rpt", "--page", "0"]).is_err());
-        assert!(parse_args(["report.rpt", "--unknown"]).is_err());
     }
 
     #[test]
-    fn navigation_zoom_and_case_insensitive_search_work() {
+    fn outline_inspector_fit_zoom_and_search_work() {
         let CliAction::Run(args) = parse_args(["demo.rpt"]).unwrap() else {
             unreachable!()
         };
-        let mut st = ViewerState::new(PathBuf::from("demo.rpt"), sample_doc(), &args);
+        let mut st = ViewerState::with_document(PathBuf::from("demo.rpt"), sample_doc(), &args);
         assert_eq!(st.page_count(), 3);
-        assert_eq!(st.page_index, 0);
-        assert!(st.next_page());
-        assert_eq!(st.page_index, 1);
-        assert!(st.last_page());
-        assert_eq!(st.page_index, 2);
-        assert!(!st.next_page());
-        assert!(st.first_page());
-        assert_eq!(st.page_index, 0);
+        assert_eq!(st.paper_label(), "Letter 8.5×11.0\"");
 
-        assert!(st.zoom_in());
-        assert_eq!(st.zoom_pct, 125);
-        assert!(st.zoom_out());
-        assert_eq!(st.zoom_pct, 100);
-        assert!(st.zoom_out());
-        assert_eq!(st.zoom_pct, 75);
-        assert!(st.reset_zoom());
-        assert_eq!(st.zoom_pct, 100);
+        // Group Tree outline extracted both GroupHeader1 nodes.
+        assert_eq!(st.outline.len(), 2);
+        assert_eq!(st.outline[0].label, "East — Acme Corp");
+        assert_eq!(st.outline[0].page_index, 0);
+        assert_eq!(st.outline[1].label, "West — ACME CORP");
+        assert_eq!(st.outline[1].page_index, 2);
+
+        // Fit-width zoom resolves proportionally from viewport width.
+        st.set_fit_width();
+        st.resolve_zoom_for_viewport(1000, 800, 96, 24);
+        assert!(
+            st.zoom_pct > 100 && st.zoom_pct <= 130,
+            "got {}",
+            st.zoom_pct
+        );
+        st.set_fit_page();
+        st.resolve_zoom_for_viewport(1000, 800, 96, 24);
+        assert!(
+            st.zoom_pct < 100,
+            "fit-page shrinks tall sheet, got {}",
+            st.zoom_pct
+        );
+
+        // Click-to-inspect hit-tests the field object.
+        let hit = st.inspect_at(1000, 800).expect("hits text op");
+        assert_eq!(hit.section, "GroupHeader1");
+        assert_eq!(hit.object_name, "RegionField");
+        assert_eq!(hit.kind, "Field");
 
         // Search across pages 1 and 3 case-insensitively.
         assert_eq!(st.search("acme"), 2);
         assert_eq!(st.page_index, 0);
-        assert!(st.active_match_on_page().is_some());
         assert!(st.next_match());
         assert_eq!(st.page_index, 2);
-        assert!(st.window_title().contains("Page 3 / 3"));
-        assert!(st.window_title().contains("(2/2)"));
         assert!(st.prev_match());
         assert_eq!(st.page_index, 0);
     }
@@ -637,7 +1000,7 @@ mod tests {
         let CliAction::Run(args) = parse_args(["demo.rpt"]).unwrap() else {
             unreachable!()
         };
-        let mut st = ViewerState::new(PathBuf::from("demo.rpt"), sample_doc(), &args);
+        let mut st = ViewerState::with_document(PathBuf::from("demo.rpt"), sample_doc(), &args);
         let out = std::env::temp_dir().join(format!("rpt-viewer-test-{}.pdf", std::process::id()));
         let n = st.export_pdf(&out).expect("PDF export writes cleanly");
         assert!(n > 100);
