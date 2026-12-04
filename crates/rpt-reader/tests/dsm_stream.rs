@@ -80,3 +80,39 @@ fn data_source_manager_logical_bytes_exposed_via_streams() {
         "a fixture exposes the DSM batch-entry record (0x6d)"
     );
 }
+
+#[test]
+fn subdocument_data_source_manager_logical_bytes_exposed_via_streams() {
+    let mut checked = 0usize;
+    for path in fixtures::public_rpts() {
+        let Ok(rpt) = Rpt::open(&path) else { continue };
+        for (id, dsm) in rpt.streams() {
+            let StreamId::Other(stream_path) = id else {
+                continue;
+            };
+            if !stream_path.starts_with("Subdocument ")
+                || !stream_path.contains("/DataSourceManager")
+            {
+                continue;
+            }
+            assert!(
+                !dsm.logical_bytes().is_empty(),
+                "{}: {stream_path} should expose non-empty logical bytes",
+                path.display()
+            );
+            let tree = dsm.record_tree();
+            assert!(
+                contains_rtype(&tree, DSM_FIELD_HEADER),
+                "{}: {stream_path} DSM field-header record (0x41) present",
+                path.display()
+            );
+            checked += 1;
+        }
+    }
+
+    eprintln!("[subdocument dsm] {checked} decoded Subdocument DataSourceManager stream(s)");
+    assert!(
+        checked >= 5,
+        "only {checked} fixture(s) expose a decoded Subdocument DataSourceManager stream"
+    );
+}

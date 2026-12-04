@@ -22,21 +22,35 @@ pub(crate) fn decode_saved_data(
     report: &Report,
 ) -> (Option<SavedData>, SavedDataStatus) {
     let find = |pred: fn(&StreamId) -> bool| streams.iter().find(|s| pred(s.id()));
-    let nothing = |status| (None, status);
     // The top-level `DataSourceManager` variant is inherently non-subdocument (nested streams stay
     // `StreamId::Other`), so no explicit Subdocument exclusion is needed. Its logical payload is
     // decoded once at stream-decode time.
     let dsm =
         find(|id| matches!(id, StreamId::DataSourceManager(_))).map(RecordStream::logical_bytes);
-    let Some(dsm) = dsm.filter(|d| !d.is_empty()) else {
-        return nothing(SavedDataStatus::NoCatalog);
-    };
 
     // Decodable only when the field values are in an external MemoValuesStream. Reports with no memo
     // columns (all-inline) still decode: the memo stream may be absent.
     let memo_raw = find(|id| matches!(id, StreamId::MemoValuesStream(_)))
-        .map(|s| s.encode())
-        .unwrap_or_default();
+        .map(RecordStream::raw_bytes)
+        .unwrap_or(&[]);
+
+    let srs_raw =
+        find(|id| matches!(id, StreamId::SavedRecordsStream(_))).map(RecordStream::raw_bytes);
+    decode_saved_data_from(dsm, srs_raw, memo_raw, report)
+}
+
+/// Decode a report's (or subreport's) stored saved data from its decoded `DataSourceManager`
+/// logical bytes and raw `SavedRecordsStream` / `MemoValuesStream` payloads.
+pub(super) fn decode_saved_data_from(
+    dsm_logical: Option<&[u8]>,
+    srs_raw: Option<&[u8]>,
+    memo_raw: &[u8],
+    report: &Report,
+) -> (Option<SavedData>, SavedDataStatus) {
+    let nothing = |status| (None, status);
+    let Some(dsm) = dsm_logical.filter(|d| !d.is_empty()) else {
+        return nothing(SavedDataStatus::NoCatalog);
+    };
 
     // The catalog is read before the row stream is looked for, so a report that carries neither is
     // reported as storing no fields rather than as missing a stream it never needed.
@@ -45,9 +59,7 @@ pub(crate) fn decode_saved_data(
     if schema.is_empty() {
         return nothing(SavedDataStatus::NoStoredFields);
     }
-    let Some(srs_raw) =
-        find(|id| matches!(id, StreamId::SavedRecordsStream(_))).map(|s| s.encode())
-    else {
+    let Some(srs_raw) = srs_raw else {
         return nothing(SavedDataStatus::MissingRowStream);
     };
     // Each stored column's value type: a memo column is a `PersistentMemo`; every other column takes
@@ -58,7 +70,7 @@ pub(crate) fn decode_saved_data(
     let field_types = saved_field_types(schema, report);
     // The stored rows: index batches (inline fields, packed or fixed) + memo-descriptor batches whose
     // cells point into the memo-value heaps (no delta reconstruction needed).
-    let rowset = decode_saved_rows(&catalog, &srs_raw, &memo_raw, &field_types);
+    let rowset = decode_saved_rows(&catalog, srs_raw, memo_raw, &field_types);
     if rowset.rows.is_empty() {
         return nothing(rowset.status);
     }
