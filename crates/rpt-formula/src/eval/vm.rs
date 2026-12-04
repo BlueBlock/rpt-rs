@@ -12,14 +12,15 @@ use std::collections::HashMap;
 
 use super::builtins;
 use super::lazy::{
-    group_name_needs_context, summary_needs_context, GroupNameCall, LazyForm, SummaryCall,
+    group_name_needs_context, hierarchy_level_needs_context, record_nav_needs_context,
+    summary_needs_context, GroupNameCall, HierarchyLevelCall, LazyForm, RecordNavCall, SummaryCall,
 };
 use super::ops::{
     apply_binary, apply_index, apply_unary, branch_default, exit_outside_loop, parse_date_literal,
     type_mismatch, var_default, LOOP_LIMIT,
 };
 use crate::ast::{Node, NodeKind, VarKind, VarScope};
-use crate::eval::{EvalContext, EvalError, SpannedEvalError, Value};
+use crate::eval::{EvalContext, EvalError, RecordNavDir, SpannedEvalError, Value};
 use crate::token::{op, RefKind, Span};
 
 /// How a conditional treats a `Null` condition value.
@@ -61,6 +62,17 @@ enum Op {
     /// Resolve a `GroupName({condition field})` reference against the context's group state and push
     /// the named group's key. Carries the condition field — the operand is a name, not a stack value.
     GroupName(String),
+    /// Resolve `Previous`/`Next`/`PreviousIsNull`/`NextIsNull` over a `{...}` reference against an
+    /// adjacent record in print order.
+    RecordNav {
+        call_name: String,
+        dir: RecordNavDir,
+        is_null_check: bool,
+        kind: RefKind,
+        name: String,
+    },
+    /// Resolve `HierarchyLevel(GroupingLevel({field}))` against the context's hierarchy depth.
+    HierarchyLevel(Option<String>),
     /// Pop rhs, lhs; push `apply_binary`.
     Bin(u8),
     /// Pop operand; push `apply_unary`.
@@ -317,6 +329,25 @@ impl Compiler {
         if let Some(gc) = GroupNameCall::from_call(name, args) {
             self.cur_span = span;
             self.emit(Op::GroupName(gc.field));
+            return;
+        }
+        // Adjacent-record navigation (`Previous`/`Next`/`PreviousIsNull`/`NextIsNull`) evaluates its
+        // `{...}` operand against the neighboring row rather than the current one.
+        if let Some(nav) = RecordNavCall::from_call(name, args) {
+            self.cur_span = span;
+            self.emit(Op::RecordNav {
+                call_name: nav.call_name,
+                dir: nav.dir,
+                is_null_check: nav.is_null_check,
+                kind: nav.kind,
+                name: nav.name,
+            });
+            return;
+        }
+        // `HierarchyLevel(GroupingLevel({field}))`: syntactic group-level wrapper, resolved from context.
+        if let Some(hl) = HierarchyLevelCall::from_call(name, args) {
+            self.cur_span = span;
+            self.emit(Op::HierarchyLevel(hl.field));
             return;
         }
         // Lazy forms compiled to jumps (only the selected branch runs). A lazy name with an
@@ -784,6 +815,33 @@ fn exec_op(
             let v = ctx
                 .group_name(field)
                 .ok_or_else(|| group_name_needs_context(field))?;
+            stack.push(v);
+        }
+        Op::RecordNav {
+            call_name,
+            dir,
+            is_null_check,
+            kind,
+            name,
+        } => {
+            let v = ctx
+                .resolve_adjacent(*dir, *kind, name)
+                .ok_or_else(|| record_nav_needs_context(call_name))?;
+            if *is_null_check {
+                stack.push(Value::Bool(v.is_null()));
+            } else {
+                let v = if nulls == super::NullTreatment::DefaultValue && v.is_null() {
+                    ctx.null_default(*kind, name).unwrap_or(v)
+                } else {
+                    v
+                };
+                stack.push(v);
+            }
+        }
+        Op::HierarchyLevel(field) => {
+            let v = ctx
+                .hierarchy_level(field.as_deref())
+                .ok_or_else(hierarchy_level_needs_context)?;
             stack.push(v);
         }
         Op::Bin(code) => {

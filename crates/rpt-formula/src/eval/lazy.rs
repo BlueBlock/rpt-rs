@@ -4,7 +4,7 @@
 //! keys off these classifications.
 
 use crate::ast::{Node, NodeKind};
-use crate::eval::EvalError;
+use crate::eval::{EvalError, RecordNavDir};
 use crate::token::RefKind;
 
 /// The three lazy-evaluation call forms: only the selected branch is evaluated, so they cannot be
@@ -86,6 +86,93 @@ impl GroupNameCall {
             field: reference_operand(args.first()?)?,
         })
     }
+}
+
+/// A record-navigation call (`Previous`, `PreviousValue`, `PreviousIsNull`, `Next`, `NextValue`,
+/// `NextIsNull`) over a `{...}` reference operand. Its operand is evaluated against the adjacent
+/// record via [`EvalContext::resolve_adjacent`](crate::eval::EvalContext::resolve_adjacent), not
+/// against the current row.
+#[derive(Debug, Clone)]
+pub(super) struct RecordNavCall {
+    /// Original call name (for error reporting when no record context is attached).
+    pub call_name: String,
+    /// Adjacent direction (`Previous` or `Next`).
+    pub dir: RecordNavDir,
+    /// `true` for `PreviousIsNull` / `NextIsNull`, returning a boolean null test.
+    pub is_null_check: bool,
+    /// Referenced symbol kind (`Field`, `Formula`, …).
+    pub kind: RefKind,
+    /// Sigil-stripped reference name.
+    pub name: String,
+}
+
+impl RecordNavCall {
+    /// Classify a call as record navigation when its name is one of the 6 navigation builtins and
+    /// its single argument is a `{...}` reference.
+    pub(super) fn from_call(name: &str, args: &[Node]) -> Option<RecordNavCall> {
+        let (dir, is_null_check) = match name.to_lowercase().as_str() {
+            "previous" | "previousvalue" => (RecordNavDir::Previous, false),
+            "previousisnull" => (RecordNavDir::Previous, true),
+            "next" | "nextvalue" => (RecordNavDir::Next, false),
+            "nextisnull" => (RecordNavDir::Next, true),
+            _ => return None,
+        };
+        if args.len() != 1 {
+            return None;
+        }
+        let NodeKind::Reference {
+            kind,
+            name: ref_name,
+        } = &args[0].kind
+        else {
+            return None;
+        };
+        Some(RecordNavCall {
+            call_name: name.to_lowercase(),
+            dir,
+            is_null_check,
+            kind: *kind,
+            name: ref_name.clone(),
+        })
+    }
+}
+
+/// Error raised when a record-navigation call runs without an adjacent-record context.
+pub(super) fn record_nav_needs_context(call_name: &str) -> EvalError {
+    EvalError::Unsupported(format!("`{call_name}` needs record context"))
+}
+
+/// A `HierarchyLevel(GroupingLevel({field}))` (or `HierarchyLevel(...)`) call resolving the
+/// 1-based depth of the active hierarchical group via [`EvalContext::hierarchy_level`].
+#[derive(Debug, Clone)]
+pub(super) struct HierarchyLevelCall {
+    /// Optional group condition field extracted from `GroupingLevel({field})` or `{field}`.
+    pub field: Option<String>,
+}
+
+impl HierarchyLevelCall {
+    /// Classify a `HierarchyLevel(...)` call so its `GroupingLevel({field})` argument is not
+    /// eagerly evaluated (since `GroupingLevel` is a syntactic marker for the group level).
+    pub(super) fn from_call(name: &str, args: &[Node]) -> Option<HierarchyLevelCall> {
+        if !name.eq_ignore_ascii_case("hierarchylevel") || args.len() > 1 {
+            return None;
+        }
+        let field = args.first().and_then(|arg| match &arg.kind {
+            NodeKind::Call {
+                name: inner,
+                args: inner_args,
+            } if inner.eq_ignore_ascii_case("groupinglevel") => {
+                inner_args.first().and_then(reference_operand)
+            }
+            _ => reference_operand(arg),
+        });
+        Some(HierarchyLevelCall { field })
+    }
+}
+
+/// Error raised when `HierarchyLevel` runs without a hierarchical group context.
+pub(super) fn hierarchy_level_needs_context() -> EvalError {
+    EvalError::Unsupported("`HierarchyLevel` needs hierarchical group context".into())
 }
 
 /// The error a group-name reference raises when the context cannot resolve it — a group's key is a

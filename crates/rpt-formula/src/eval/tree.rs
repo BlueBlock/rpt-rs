@@ -11,7 +11,8 @@ use crate::eval::{EvalContext, EvalError, Value};
 
 use super::builtins;
 use super::lazy::{
-    group_name_needs_context, summary_needs_context, GroupNameCall, LazyForm, SummaryCall,
+    group_name_needs_context, hierarchy_level_needs_context, record_nav_needs_context,
+    summary_needs_context, GroupNameCall, HierarchyLevelCall, LazyForm, RecordNavCall, SummaryCall,
 };
 use super::ops::{
     apply_binary, apply_index, apply_unary, branch_default, exit_outside_loop, loop_limit,
@@ -158,6 +159,25 @@ impl<'c> Evaluator<'c> {
                 .ctx
                 .group_name(&gc.field)
                 .ok_or_else(|| group_name_needs_context(&gc.field));
+        }
+        // Adjacent-record navigation (`Previous`/`Next`/`PreviousIsNull`/`NextIsNull`).
+        if let Some(nav) = RecordNavCall::from_call(name, args) {
+            let v = self
+                .ctx
+                .resolve_adjacent(nav.dir, nav.kind, &nav.name)
+                .ok_or_else(|| record_nav_needs_context(&nav.call_name))?;
+            return if nav.is_null_check {
+                Ok(Value::Bool(v.is_null()))
+            } else {
+                Ok(v)
+            };
+        }
+        // `HierarchyLevel(GroupingLevel({field}))`.
+        if let Some(hl) = HierarchyLevelCall::from_call(name, args) {
+            return self
+                .ctx
+                .hierarchy_level(hl.field.as_deref())
+                .ok_or_else(hierarchy_level_needs_context);
         }
         // Lazy forms: only the selected branch is evaluated (`IIf(x=0, 0, y/x)` must not run
         // the division when x=0 — the engine is lazy here too).

@@ -655,3 +655,53 @@ fn rewritten_page_total_run_keeps_character_spacing_in_its_advance() {
         );
     }
 }
+
+#[test]
+fn record_nav_and_print_specials_resolve_across_details() {
+    use rpt_model::{FieldDef, FieldKindData, Formula, FormulaField};
+
+    let mut report = Report::default();
+    report.data_definition.field_definitions = vec![FieldDef {
+        name: "Nav".into(),
+        value_type: FieldValueType::String,
+        kind: FieldKindData::Formula(FormulaField {
+            text: Formula(
+                r#"
+                (If OnFirstRecord Then "F" Else " ")
+                + (If OnLastRecord Then "L" Else " ")
+                + "|" + (If PreviousIsNull({t.v}) Then "-" Else ToText(Previous({t.v}), 0))
+                + "|" + ToText({t.v}, 0)
+                + "|" + (If NextIsNull({t.v}) Then "-" Else ToText(Next({t.v}), 0))
+                "#
+                .into(),
+            ),
+            ..Default::default()
+        }),
+        ..Default::default()
+    }];
+    let mut nav_obj = special_object("Nav", "{@Nav}", 0);
+    if let ReportObjectKind::Field(ref mut f) = nav_obj.kind {
+        f.ref_kind = FieldRefKind::Formula;
+    }
+    report.report_definition.areas = vec![area(
+        AreaSectionKind::Detail,
+        vec![section(AreaSectionKind::Detail, "D", 300, vec![nav_obj])],
+    )];
+    let saved = saved_data(
+        &[("t.v", FieldValueType::Number)],
+        &[&["10"], &["20"], &["30"]],
+    );
+    let ds = build_dataset(&SavedDataSource::new(&saved), &report.data_definition);
+    let formulas = rpt_data::compile_formulas(&report.data_definition);
+    let doc = layout(&report, &ds, &formulas);
+    let texts: Vec<String> = doc
+        .pages
+        .iter()
+        .flat_map(|p| &p.ops)
+        .filter_map(|op| match op {
+            DrawOp::Text(t) => Some(t.text.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(texts, vec!["F |-|10|20", "  |10|20|30", " L|20|30|-"]);
+}

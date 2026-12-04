@@ -115,6 +115,14 @@ pub struct ResolveState {
     pub page_number: i64,
     pub total_pages: i64,
     pub record_number: i64,
+    /// `true` on the first printed detail record (`OnFirstRecord`).
+    pub on_first_record: bool,
+    /// `true` on the last printed detail record (`OnLastRecord`).
+    pub on_last_record: bool,
+    /// 1-based ordinal of the active group instance (`GroupNumber`), `0` when ungrouped.
+    pub group_number: i64,
+    /// 1-based nesting depth inside a hierarchical group (`HierarchyLevel`), `1` at root.
+    pub hierarchy_level: i64,
 }
 
 /// The in-scope summaries resolve a summary function inside a formula body the same way a placed
@@ -163,6 +171,13 @@ pub fn context<'a>(
         .with_special("recordnumber", Value::Number(state.record_number as f64))
         .with_special("pagenumber", Value::Number(state.page_number as f64))
         .with_special("totalpagecount", Value::Number(state.total_pages as f64))
+        .with_special("onfirstrecord", Value::Bool(state.on_first_record))
+        .with_special("onlastrecord", Value::Bool(state.on_last_record))
+        .with_special("groupnumber", Value::Number(state.group_number as f64))
+        .with_special(
+            "hierarchylevel",
+            Value::Number(state.hierarchy_level.max(1) as f64),
+        )
 }
 
 /// Resolve a field object to a [`Value`] in the given context, recording any runtime formula error
@@ -869,6 +884,13 @@ fn special_value(
         "pagenumber" => Value::Number(state.page_number as f64),
         "totalpagecount" => Value::Number(state.total_pages as f64),
         "recordnumber" => Value::Number(state.record_number as f64),
+        "groupnumber" => {
+            if state.group_number > 0 {
+                Value::Number(state.group_number as f64)
+            } else {
+                Value::Null
+            }
+        }
         "pagenofm" => Value::Str(format!(
             "Page {} of {}",
             state.page_number, state.total_pages

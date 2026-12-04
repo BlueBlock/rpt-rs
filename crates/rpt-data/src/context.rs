@@ -9,7 +9,9 @@ use crate::diagnostics::{DiagnosticKind, DiagnosticSink, EvalDiagnostic};
 use crate::running_total::RunningTotals;
 use crate::source::Row;
 use rpt_formula::eval::vm::{self, Chunk};
-use rpt_formula::eval::{Date, EvalContext, NullTreatment, NumberSeparators, Time, Value};
+use rpt_formula::eval::{
+    Date, EvalContext, NullTreatment, NumberSeparators, RecordNavDir, Time, Value,
+};
 use rpt_formula::token::{split_reference, strip_braces};
 use rpt_formula::{RefKind, VarScope};
 use std::cell::RefCell;
@@ -318,6 +320,12 @@ pub struct DataContext<'a> {
     /// its name into this buffer and probes the caches with a borrowed key, so a cache **hit** on the
     /// record-eval hot path allocates nothing; only a miss clones an owned key for the caches.
     scratch: RefCell<String>,
+    /// Adjacent rows in print order for `Previous(...)` / `Next(...)` record navigation.
+    /// `has_adjacent_rows` distinguishes "in a record stream at its start/end boundary" (`Some(Null)`)
+    /// from "bare evaluation with no record stream" (`None` → `Unsupported`).
+    has_adjacent_rows: bool,
+    prev_row: Option<&'a Row>,
+    next_row: Option<&'a Row>,
 }
 
 impl<'a> DataContext<'a> {
@@ -338,7 +346,20 @@ impl<'a> DataContext<'a> {
             summaries: None,
             group_names: None,
             scratch: RefCell::new(String::new()),
+            has_adjacent_rows: false,
+            prev_row: None,
+            next_row: None,
         }
+    }
+
+    /// Attach the previous and next rows in print order so `Previous`/`Next`/`PreviousIsNull`/
+    /// `NextIsNull` resolve against neighboring records (chainable). Pass `None` for the missing
+    /// neighbor on the first or last record.
+    pub fn with_adjacent_rows(mut self, prev: Option<&'a Row>, next: Option<&'a Row>) -> Self {
+        self.has_adjacent_rows = true;
+        self.prev_row = prev;
+        self.next_row = next;
+        self
     }
 
     /// Attach a diagnostics sink so a `{@formula}` that fails to evaluate reports the underlying
@@ -533,5 +554,92 @@ impl EvalContext for DataContext<'_> {
         // Same contract as `resolve_summary`: an attached scope always answers, and its absence is
         // what tells the evaluator the reference is unresolvable here.
         self.group_names.map(|g| g.group_name(field))
+    }
+
+    fn resolve_adjacent(&self, dir: RecordNavDir, kind: RefKind, name: &str) -> Option<Value> {
+        if !self.has_adjacent_rows {
+            return None;
+        }
+        let target = match dir {
+            RecordNavDir::Previous => self.prev_row,
+            RecordNavDir::Next => self.next_row,
+        };
+        let Some(adj_row) = target else {
+            return Some(Value::Null);
+        };
+        match kind {
+            RefKind::Field | RefKind::SqlExpr => {
+                Some(adj_row.get(name).cloned().unwrap_or(Value::Null))
+            }
+            RefKind::Parameter => self.resolve(RefKind::Parameter, name).or(Some(Value::Null)),
+            RefKind::Formula => {
+                let mut adj_ctx = DataContext::new(adj_row, self.formulas);
+                if let Some(p) = self.params {
+                    adj_ctx = adj_ctx.with_params(p);
+                }
+                if let Some(b) = self.scheduled_before {
+                    adj_ctx = adj_ctx.with_scheduled(Some(b), None);
+                }
+                if let Some(s) = self.summaries {
+                    adj_ctx = adj_ctx.with_summaries(s);
+                }
+                if let Some(g) = self.group_names {
+                    adj_ctx = adj_ctx.with_group_names(g);
+                }
+                Some(
+                    adj_ctx
+                        .resolve(RefKind::Formula, name)
+                        .unwrap_or(Value::Null),
+                )
+            }
+            RefKind::RunningTotal => self
+                .resolve(RefKind::RunningTotal, name)
+                .or(Some(Value::Null)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn previous_next_and_hierarchy_level_resolve_in_context() {
+        let mut r1 = Row::default();
+        r1.insert("t.v", Value::Number(10.0));
+        let mut r2 = Row::default();
+        r2.insert("t.v", Value::Number(25.0));
+        let mut r3 = Row::default();
+        r3.insert("t.v", Value::Number(40.0));
+
+        let reg = FormulaRegistry::default();
+        let ctx_mid = DataContext::new(&r2, &reg)
+            .with_adjacent_rows(Some(&r1), Some(&r3))
+            .with_special("hierarchylevel", Value::Number(3.0));
+
+        let eval_src = |src: &str, ctx: &DataContext<'_>| {
+            let (ast, diags) = rpt_formula::parse(src, rpt_formula::Syntax::Crystal);
+            assert!(diags.is_empty(), "{src}: {diags:?}");
+            rpt_formula::eval::eval(&ast, ctx).expect(src)
+        };
+
+        assert_eq!(eval_src("Previous({t.v})", &ctx_mid), Value::Number(10.0));
+        assert_eq!(eval_src("Next({t.v})", &ctx_mid), Value::Number(40.0));
+        assert_eq!(
+            eval_src("PreviousIsNull({t.v})", &ctx_mid),
+            Value::Bool(false)
+        );
+        assert_eq!(eval_src("NextIsNull({t.v})", &ctx_mid), Value::Bool(false));
+        assert_eq!(
+            eval_src("HierarchyLevel(GroupingLevel({t.v}))", &ctx_mid),
+            Value::Number(3.0)
+        );
+
+        let ctx_first = DataContext::new(&r1, &reg).with_adjacent_rows(None, Some(&r2));
+        assert_eq!(
+            eval_src("PreviousIsNull({t.v})", &ctx_first),
+            Value::Bool(true)
+        );
+        assert_eq!(eval_src("Previous({t.v})", &ctx_first), Value::Null);
     }
 }

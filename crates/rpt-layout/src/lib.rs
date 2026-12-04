@@ -396,6 +396,15 @@ pub(crate) struct Formatter<'a> {
     cursor_y: i32,
     page_number: i64,
     record_number: i64,
+    /// Detail rows flattened in print order so `Previous`/`Next` and `OnFirstRecord`/`OnLastRecord`
+    /// see neighbors cleanly even across group boundaries.
+    print_rows: Vec<&'a Row>,
+    /// 0-based index into [`Self::print_rows`] of the active detail row (`None` outside details).
+    detail_idx: Option<usize>,
+    /// 1-based ordinal of the active group instance (`GroupNumber`), incremented on each group entry.
+    group_number: i64,
+    /// 0-based hierarchical group nesting depth (`HierarchyLevel` = `hierarchy_depth + 1`).
+    hierarchy_depth: usize,
     /// The detail record currently in scope during the print walk. A page header/footer resolves its
     /// field/formula objects against the record straddling the page boundary (the first record placed
     /// on a page for the header, the last for the footer) — this tracks that record, updated as each
@@ -619,6 +628,7 @@ impl<'a> Formatter<'a> {
         };
         let mut cur = Page::new(1, page_size);
         cur.origin = origin;
+        let print_rows = dataset.iter_detail_rows();
         Formatter {
             report,
             dataset,
@@ -633,6 +643,10 @@ impl<'a> Formatter<'a> {
             cursor_y: 0,
             page_number: 0,
             record_number: 0,
+            print_rows,
+            detail_idx: None,
+            group_number: 0,
+            hierarchy_depth: 0,
             current_row: None,
             text_layout,
             multi_column: po.multi_column,
@@ -784,6 +798,7 @@ impl<'a> Formatter<'a> {
     /// Build the print [`ResolveState`] for the current position: the in-scope group summaries (one
     /// entry per enclosing group), the print specials, and (optionally) the current group key.
     pub(crate) fn state(&self, group_key: Option<Value>) -> ResolveState {
+        let total_records = self.print_rows.len() as i64;
         ResolveState {
             group_key,
             summaries: Rc::new(Vec::new()),
@@ -793,6 +808,10 @@ impl<'a> Formatter<'a> {
             page_number: self.page_number,
             total_pages: self.pages.len() as i64 + 1,
             record_number: self.record_number,
+            on_first_record: total_records > 0 && self.record_number == 1,
+            on_last_record: total_records > 0 && self.record_number == total_records,
+            group_number: self.group_number,
+            hierarchy_level: self.hierarchy_depth as i64 + 1,
         }
     }
 
@@ -917,6 +936,14 @@ impl<'a> Formatter<'a> {
     where
         'a: 'r,
     {
+        let (prev, next) = match self.detail_idx {
+            Some(i) => (
+                i.checked_sub(1)
+                    .and_then(|p| self.print_rows.get(p).copied()),
+                self.print_rows.get(i + 1).copied(),
+            ),
+            None => (None, None),
+        };
         context(
             row,
             self.formulas,
@@ -926,6 +953,7 @@ impl<'a> Formatter<'a> {
             self.running_totals,
             self.scheduled,
         )
+        .with_adjacent_rows(prev, next)
     }
 }
 

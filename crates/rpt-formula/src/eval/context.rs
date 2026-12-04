@@ -144,6 +144,15 @@ impl Default for NumberSeparators {
     }
 }
 
+/// Direction of an adjacent-record navigation call (`Previous` vs `Next`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecordNavDir {
+    /// Look at the previous record in print order (`Previous`, `PreviousValue`, `PreviousIsNull`).
+    Previous,
+    /// Look at the next record in print order (`Next`, `NextValue`, `NextIsNull`).
+    Next,
+}
+
 /// Resolves the names a formula pulls from its surroundings: `{...}` references and the 0-ary
 /// print-state specials (`PageNumber`, `CurrentDate`, …).
 ///
@@ -236,6 +245,26 @@ pub trait EvalContext {
     fn group_name(&self, field: &str) -> Option<Value> {
         let _ = field;
         None
+    }
+
+    /// Resolve a `{...}` reference against an adjacent record in print order (`Previous`/`Next`).
+    ///
+    /// Returning `None` means the context has no record-stream neighborhood (bare evaluation), so
+    /// the evaluator reports the call as unsupported. Returning `Some(Value::Null)` means the
+    /// neighborhood is available and either the boundary has no adjacent record (first/last row) or
+    /// the adjacent record's value is null.
+    fn resolve_adjacent(&self, dir: RecordNavDir, kind: RefKind, name: &str) -> Option<Value> {
+        let _ = (dir, kind, name);
+        None
+    }
+
+    /// Resolve `HierarchyLevel(GroupingLevel({field}))` (1-based depth in a hierarchical group).
+    ///
+    /// Defaults to reading the `hierarchylevel` special when available; returns `None` if the
+    /// context carries no hierarchy state.
+    fn hierarchy_level(&self, field: Option<&str>) -> Option<Value> {
+        let _ = field;
+        self.special("hierarchylevel")
     }
 }
 
