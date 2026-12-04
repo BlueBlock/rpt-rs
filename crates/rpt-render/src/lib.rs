@@ -385,8 +385,9 @@ fn layout_dataset(
     as_of: DateTimeSpecials,
     fonts: FontSource,
 ) -> PagedDocument {
-    let formulas =
-        compile_formulas_at(&report.data_definition, as_of).with_separators(separators_of(&locale));
+    let formulas = compile_formulas_at(&report.data_definition, as_of)
+        .with_separators(separators_of(&locale))
+        .with_convert_null_fields(report.report_options.convert_null_field_to_default);
     rpt_layout::layout_scoped(
         report,
         dataset,
@@ -412,8 +413,9 @@ pub fn render_dataset_with(
     as_of: Option<DateTimeSpecials>,
 ) -> PagedDocument {
     let as_of = as_of.unwrap_or_else(default_as_of);
-    let formulas =
-        compile_formulas_at(&report.data_definition, as_of).with_separators(separators_of(&locale));
+    let formulas = compile_formulas_at(&report.data_definition, as_of)
+        .with_separators(separators_of(&locale))
+        .with_convert_null_fields(report.report_options.convert_null_field_to_default);
     rpt_layout::layout_scoped(report, dataset, &formulas, text_layout, scope, locale)
 }
 

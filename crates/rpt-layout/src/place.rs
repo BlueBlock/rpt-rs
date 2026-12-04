@@ -967,7 +967,8 @@ impl Formatter<'_> {
         let formulas = match self.formulas.separators() {
             Some(sep) => formulas.with_separators(sep),
             None => formulas,
-        };
+        }
+        .with_convert_null_fields(sub_report.report_options.convert_null_field_to_default);
         // A subreport gets its own Global variable store (its running totals / global counters reset
         // per subreport, matching the engine) but **shares the parent's `Shared` scope** — a `Shared`
         // variable set in the main report is visible in the subreport and vice-versa.

@@ -81,6 +81,9 @@ pub struct FormulaRegistry {
     /// The separators a bare numeric `ToText`/`CStr` prints with (the render locale's). `None` = not
     /// supplied: the en-US pair.
     separators: Option<NumberSeparators>,
+    /// Report-level `ReportOptions::convert_null_field_to_default`: when `true`, null database
+    /// fields substitute their type default across every formula and conditional expression.
+    convert_null_fields: bool,
 }
 
 impl FormulaRegistry {
@@ -138,6 +141,22 @@ impl FormulaRegistry {
     pub fn with_separators(mut self, separators: NumberSeparators) -> FormulaRegistry {
         self.separators = Some(separators);
         self
+    }
+
+    /// Enable or disable report-level database-NULL-to-default conversion (chainable), matching
+    /// `ReportOptions::convert_null_field_to_default`.
+    pub fn with_convert_null_fields(mut self, enabled: bool) -> FormulaRegistry {
+        self.convert_null_fields = enabled;
+        self
+    }
+
+    /// The report-level default [`NullTreatment`] derived from `convert_null_fields`.
+    pub fn default_null_treatment(&self) -> NullTreatment {
+        if self.convert_null_fields {
+            NullTreatment::DefaultValue
+        } else {
+            NullTreatment::Exception
+        }
     }
 
     /// The separators attached to this registry, if any. A child (sub)report registry is built with the
@@ -405,6 +424,11 @@ impl<'a> DataContext<'a> {
     pub fn with_record_number(self, record_number: i64) -> Self {
         self.with_special("recordnumber", Value::Number(record_number as f64))
     }
+
+    /// The report-level default [`NullTreatment`] from the attached [`FormulaRegistry`].
+    pub fn default_null_treatment(&self) -> NullTreatment {
+        self.formulas.default_null_treatment()
+    }
 }
 
 impl EvalContext for DataContext<'_> {
@@ -448,7 +472,14 @@ impl EvalContext for DataContext<'_> {
                 // the underlying error first so a strict caller can surface the broken formula. The
                 // formula's null-treatment decides whether a null field it reads propagates or is
                 // replaced by its type default.
-                let result = match vm::run_with(&compiled.chunk, self, compiled.null_treatment) {
+                let effective_nulls = if compiled.null_treatment == NullTreatment::DefaultValue
+                    || self.formulas.default_null_treatment() == NullTreatment::DefaultValue
+                {
+                    NullTreatment::DefaultValue
+                } else {
+                    NullTreatment::Exception
+                };
+                let result = match vm::run_with(&compiled.chunk, self, effective_nulls) {
                     Ok(value) => value,
                     Err(err) => {
                         if let Some(sink) = self.sink {
@@ -533,5 +564,52 @@ impl EvalContext for DataContext<'_> {
         // Same contract as `resolve_summary`: an attached scope always answers, and its absence is
         // what tells the evaluator the reference is unresolvable here.
         self.group_names.map(|g| g.group_name(field))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn report_level_convert_null_fields_applies_to_formula_fields() {
+        use rpt_model::{
+            DataDefinition, FieldDef, FieldKindData, FieldValueType, Formula, FormulaField,
+        };
+
+        let dd = DataDefinition {
+            field_definitions: vec![
+                FieldDef {
+                    name: "t.n".into(),
+                    value_type: FieldValueType::Number,
+                    kind: FieldKindData::Database(Default::default()),
+                    ..Default::default()
+                },
+                FieldDef {
+                    name: "PlusOne".into(),
+                    value_type: FieldValueType::Number,
+                    kind: FieldKindData::Formula(FormulaField {
+                        text: Formula("{t.n} + 1".into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        let mut row = Row::default();
+        row.insert("t.n", Value::Null);
+
+        let reg_exc = crate::compile_formulas(&dd).with_convert_null_fields(false);
+        assert_eq!(
+            DataContext::new(&row, &reg_exc).resolve(RefKind::Formula, "PlusOne"),
+            Some(Value::Null)
+        );
+
+        let reg_def = crate::compile_formulas(&dd).with_convert_null_fields(true);
+        assert_eq!(
+            DataContext::new(&row, &reg_def).resolve(RefKind::Formula, "PlusOne"),
+            Some(Value::Number(1.0))
+        );
     }
 }

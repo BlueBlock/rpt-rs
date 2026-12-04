@@ -448,7 +448,7 @@ pub fn cond_color(
     let ctx = ctx?;
     let body = conditions.iter().find(|(k, _)| k == key).map(|(_, b)| b)?;
     let ast = parse_cached(body);
-    let value = rpt_formula::eval::eval(&ast.node, ctx).ok()?;
+    let value = rpt_formula::eval::eval_with(&ast.node, ctx, ctx.default_null_treatment()).ok()?;
     color_from_colorref(&value)
 }
 
@@ -462,7 +462,7 @@ pub fn cond_bool(
     let ctx = ctx?;
     let body = conditions.iter().find(|(k, _)| k == key).map(|(_, b)| b)?;
     let ast = parse_cached(body);
-    match rpt_formula::eval::eval(&ast.node, ctx).ok()? {
+    match rpt_formula::eval::eval_with(&ast.node, ctx, ctx.default_null_treatment()).ok()? {
         Value::Bool(b) => Some(b),
         _ => None,
     }
