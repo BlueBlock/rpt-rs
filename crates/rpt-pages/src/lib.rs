@@ -892,6 +892,20 @@ pub struct PagedDocument {
     /// never delete content from the reading order.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub sections: BTreeMap<String, SectionInfo>,
+    /// Report alerts whose trigger condition evaluated to `true` during formatting.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub alerts: Vec<TriggeredAlert>,
+}
+
+/// A report alert that triggered during formatting.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TriggeredAlert {
+    /// Alert display name.
+    pub name: String,
+    /// Resolved message text (from the alert's message formula, or the alert's name when none).
+    pub message: String,
+    /// 1-based print-order record numbers where the alert condition evaluated to `true`.
+    pub record_numbers: Vec<i64>,
 }
 
 #[cfg(test)]
@@ -995,6 +1009,7 @@ mod tests {
             diagnostics: Vec::new(),
             assets: std::collections::BTreeMap::new(),
             sections: BTreeMap::new(),
+            alerts: Vec::new(),
         };
         let json = serde_json::to_string_pretty(&doc).unwrap();
         rpt_test_support::assert_golden(env!("CARGO_MANIFEST_DIR"), "page.json", &json);

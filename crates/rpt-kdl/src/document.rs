@@ -11,9 +11,10 @@ use rpt_model::{
     DbFieldDef, DynamicLovBinding, Embed, FieldDef, FieldKindData, FieldValueType, FormulaField,
     FormulaSyntax, FormulaVariable, Group, GroupAreaFormat, HierarchicalGroupValue, MultiColumn,
     PageMargins, ParameterField, ParameterRange, ParameterType, ParameterValue, PrintOptions,
-    RangeBoundType, Report, ReportDefinition, ReportOptions, RunningTotalField, Section,
-    SectionAreaFormatBase, SectionFormat, Sort, SortKind, SpecialField, SqlExpressionField,
-    Subreport, SubreportLink, SummaryField, SummaryInfo, Table, TableLink, TopBottomNSort,
+    RangeBoundType, Report, ReportAlert, ReportDefinition, ReportOptions, RunningTotalField,
+    Section, SectionAreaFormatBase, SectionFormat, Sort, SortKind, SpecialField,
+    SqlExpressionField, Subreport, SubreportLink, SummaryField, SummaryInfo, Table, TableLink,
+    TopBottomNSort,
 };
 
 use crate::build::{color, int, twips, Node};
@@ -364,6 +365,7 @@ fn data_definition_nodes(dd: &DataDefinition) -> Vec<Node> {
         // A redundant cross-check tally of `field_definitions`.
         field_manager_census: _,
         custom_functions,
+        alerts,
     } = dd;
 
     let mut out = Vec::new();
@@ -379,12 +381,33 @@ fn data_definition_nodes(dd: &DataDefinition) -> Vec<Node> {
     out.extend(record_sort_nodes(record_sorts));
     out.extend(formula_variables.iter().map(formula_variable_node));
     out.extend(custom_functions.iter().map(custom_function_node));
+    out.extend(alerts.iter().map(alert_node));
     out.extend(
         running_total_condition_formulas
             .iter()
             .map(|body| Node::new("running-total-condition").arg(body.as_str())),
     );
     out
+}
+
+/// One report alert: `alert <name> condition=… [message=…]`.
+fn alert_node(alert: &ReportAlert) -> Node {
+    let mut n = Node::new("alert")
+        .arg(alert.name.as_str())
+        .prop("condition", alert.condition.0.as_str())
+        .prop_if(
+            alert.condition_syntax != FormulaSyntax::default(),
+            "condition-syntax",
+            enums::formula_syntax(alert.condition_syntax),
+        );
+    if let Some(msg) = &alert.message_formula {
+        n = n.prop("message", msg.0.as_str()).prop_if(
+            alert.message_syntax != FormulaSyntax::default(),
+            "message-syntax",
+            enums::formula_syntax(alert.message_syntax),
+        );
+    }
+    n
 }
 
 /// One custom function: `custom-function <name> syntax=… <body>`.

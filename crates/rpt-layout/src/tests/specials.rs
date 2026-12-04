@@ -655,3 +655,43 @@ fn rewritten_page_total_run_keeps_character_spacing_in_its_advance() {
         );
     }
 }
+
+#[test]
+fn report_alerts_evaluate_during_print_pass() {
+    use rpt_model::{Formula, FormulaSyntax, ReportAlert};
+
+    let mut report = Report::default();
+    report.data_definition.alerts = vec![
+        ReportAlert {
+            name: "HighSales".into(),
+            condition: Formula("{t.sales} >= 100".into()),
+            condition_syntax: FormulaSyntax::Crystal,
+            message_formula: Some(Formula(
+                "\"High sales hit: \" + ToText({t.sales}, 0)".into(),
+            )),
+            message_syntax: FormulaSyntax::Crystal,
+        },
+        ReportAlert {
+            name: "Never".into(),
+            condition: Formula("{t.sales} > 9999".into()),
+            condition_syntax: FormulaSyntax::Crystal,
+            message_formula: None,
+            message_syntax: FormulaSyntax::Crystal,
+        },
+    ];
+    report.report_definition.areas = vec![area(
+        AreaSectionKind::Detail,
+        vec![section(AreaSectionKind::Detail, "D", 300, vec![])],
+    )];
+    let saved = saved_data(
+        &[("t.sales", FieldValueType::Number)],
+        &[&["50"], &["120"], &["80"], &["250"]],
+    );
+    let ds = build_dataset(&SavedDataSource::new(&saved), &report.data_definition);
+    let formulas = rpt_data::compile_formulas(&report.data_definition);
+    let doc = layout(&report, &ds, &formulas);
+    assert_eq!(doc.alerts.len(), 1);
+    assert_eq!(doc.alerts[0].name, "HighSales");
+    assert_eq!(doc.alerts[0].message, "High sales hit: 120");
+    assert_eq!(doc.alerts[0].record_numbers, vec![2, 4]);
+}

@@ -174,7 +174,15 @@ pub(super) struct Formulas {
     /// header. Not formula fields — the engine lists them under `CustomFunctions` — so they are
     /// collected here rather than in `user_formulas`.
     pub custom_functions: Vec<crate::model::CustomFunction>,
+    /// Report alerts paired from `0x0076` alert-condition (`0x0c`) and alert-message (`0x0d`)
+    /// formula records.
+    pub alerts: Vec<crate::model::ReportAlert>,
 }
+
+/// Formula role code (`formula_kind` in `0x0076`) for a report alert condition (`<Name>_ac`).
+const FORMULA_KIND_ALERT_CONDITION: u32 = 0x0c;
+/// Formula role code (`formula_kind` in `0x0076`) for a report alert message (`<Name>_mf`).
+const FORMULA_KIND_ALERT_MESSAGE: u32 = 0x0d;
 
 /// Whether a formula body is a Crystal *custom function* declaration (opens with the reserved
 /// `Function` keyword then `(`). The keyword can only begin a custom-function declaration — a report
@@ -231,6 +239,7 @@ pub(super) fn build_formulas(tree: &[RecordNode], logical: &[u8]) -> Formulas {
     let mut out = Formulas::default();
     let mut pending: Option<(
         String,
+        u32,
         crate::model::FormulaSyntax,
         crate::model::FormulaNullTreatment,
     )> = None;
@@ -239,13 +248,14 @@ pub(super) fn build_formulas(tree: &[RecordNode], logical: &[u8]) -> Formulas {
             let formula = row_of(n, logical, &ft::FORMULA);
             pending = Some((
                 formula.text("text").to_owned(),
+                formula.u("formula_kind"),
                 formula_syntax(&formula),
                 formula_null_treatment(&formula),
             ));
             continue;
         }
         // NAMED_VALUE: names the pending body, if any (db-field/parameter names have none).
-        let Some((body, syntax, null_treatment)) = pending.take() else {
+        let Some((body, formula_kind, syntax, null_treatment)) = pending.take() else {
             continue;
         };
         let nv = named_value(n, logical);
@@ -254,6 +264,47 @@ pub(super) fn build_formulas(tree: &[RecordNode], logical: &[u8]) -> Formulas {
             continue;
         }
         let name = nv.name;
+        if formula_kind == FORMULA_KIND_ALERT_CONDITION {
+            let alert_name = name.strip_suffix("_ac").unwrap_or(&name).to_owned();
+            if let Some(existing) = out
+                .alerts
+                .iter_mut()
+                .find(|a| a.name.eq_ignore_ascii_case(&alert_name))
+            {
+                existing.condition = Formula(body);
+                existing.condition_syntax = syntax;
+            } else {
+                out.alerts.push(crate::model::ReportAlert {
+                    name: alert_name,
+                    condition: Formula(body),
+                    condition_syntax: syntax,
+                    message_formula: None,
+                    message_syntax: crate::model::FormulaSyntax::default(),
+                });
+            }
+            continue;
+        }
+        if formula_kind == FORMULA_KIND_ALERT_MESSAGE {
+            let alert_name = name.strip_suffix("_mf").unwrap_or(&name).to_owned();
+            let msg = (!body.is_empty()).then_some(Formula(body));
+            if let Some(existing) = out
+                .alerts
+                .iter_mut()
+                .find(|a| a.name.eq_ignore_ascii_case(&alert_name))
+            {
+                existing.message_formula = msg;
+                existing.message_syntax = syntax;
+            } else {
+                out.alerts.push(crate::model::ReportAlert {
+                    name: alert_name,
+                    condition: Formula(String::new()),
+                    condition_syntax: crate::model::FormulaSyntax::default(),
+                    message_formula: msg,
+                    message_syntax: syntax,
+                });
+            }
+            continue;
+        }
         match name.as_str() {
             "Record Selection" | "Record_Selection" => out.record_selection = Some(body),
             "Group Selection" | "Group_Selection" => out.group_selection = Some(body),

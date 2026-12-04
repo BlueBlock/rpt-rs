@@ -36,8 +36,8 @@ pub use data_def::{
     CustomFunction, DataDefinition, DbField, DynamicLovBinding, FieldDef, FieldKind, FieldKindData,
     FieldManagerCensus, FormulaField, FormulaSyntax, FormulaVariable, Group, GroupCondition,
     GroupNameField, GroupOptions, HierarchicalGroupOptions, HierarchicalGroupValue, ParameterField,
-    ParameterRange, ParameterValue, RunningTotalField, Sort, SpecialField, SqlExpressionField,
-    SummaryField, TopBottomNSort,
+    ParameterRange, ParameterValue, ReportAlert, RunningTotalField, Sort, SpecialField,
+    SqlExpressionField, SummaryField, TopBottomNSort,
 };
 pub use database::{CommandParameter, ConnectionInfo, Database, DbFieldDef, Table, TableLink};
 pub use document::{

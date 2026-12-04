@@ -918,6 +918,7 @@ impl<'a> Formatter<'a> {
             // Advance running totals in print order before emitting the band, so a `{#name}` object
             // shows the value accumulated up to and including this record.
             self.advance_running_totals(row, &state);
+            self.evaluate_alerts(row, &state);
             let mut visible = false;
             for s in &detail_bands {
                 visible |= self.emit_band(s, Some(row), &state, None);
@@ -957,6 +958,7 @@ impl<'a> Formatter<'a> {
             let mut state = self.state(None);
             state.summaries = Rc::clone(&summaries);
             self.advance_running_totals(row, &state);
+            self.evaluate_alerts(row, &state);
             let ctx = self.context(row, &state);
             // Resolve every detail band's plans + height once (reused for pagination and emit).
             let banded: Vec<(&Section, Vec<Option<TextPlan>>, i32)> = bands

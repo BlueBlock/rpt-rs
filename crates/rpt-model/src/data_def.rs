@@ -58,6 +58,31 @@ pub struct DataDefinition {
     /// definitions rather than [`field_definitions`](Self::field_definitions), since the engine lists
     /// them under `CustomFunctions`, not the formula-field collection.
     pub custom_functions: Vec<CustomFunction>,
+    /// Report alerts: named boolean trigger conditions (`0x0076` kind `0x0c`, `<Name>_ac`) paired
+    /// with optional message formulas (`0x0076` kind `0x0d`, `<Name>_mf`). Evaluated during the print
+    /// pass to record triggered alerts on the formatted document.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Vec::is_empty")
+    )]
+    pub alerts: Vec<ReportAlert>,
+}
+
+/// A report alert definition: a named boolean condition formula paired with an optional message
+/// formula, evaluated during formatting to surface triggered alerts.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct ReportAlert {
+    /// Alert display name (e.g. `"Sales"`).
+    pub name: String,
+    /// Boolean condition formula that triggers the alert when `true`.
+    pub condition: Formula,
+    /// Authoring syntax of [`condition`](Self::condition).
+    pub condition_syntax: FormulaSyntax,
+    /// Optional message formula evaluated when the alert triggers.
+    pub message_formula: Option<Formula>,
+    /// Authoring syntax of [`message_formula`](Self::message_formula).
+    pub message_syntax: FormulaSyntax,
 }
 
 /// SDK: `CrystalReports.CustomFunction` (RAS `ISCRCustomFunction`) — a named, reusable formula
