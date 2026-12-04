@@ -15,7 +15,7 @@
 mod common;
 
 use common::{fixture_path, ViewerHarness};
-use windows::Win32::UI::Input::KeyboardAndMouse::{VK_ESCAPE, VK_F3, VK_NEXT, VK_PRIOR};
+use windows::Win32::UI::Input::KeyboardAndMouse::{VK_ESCAPE, VK_F1, VK_F3, VK_NEXT, VK_PRIOR};
 
 #[test]
 fn welcome_screen_launches_dark_chrome_and_exits_cleanly() {
@@ -47,15 +47,15 @@ fn grouped_report_sidebar_tabs_zoom_and_click_to_inspect() {
     let app = ViewerHarness::spawn(&[&rpt_str]);
     assert!(app.title().contains("Page 1/1"), "title={}", app.title());
 
-    // Switch to Outline tab (logical ~x=120, y=64), then Inspect tab (~x=200, y=64).
-    app.click_logical(120, 64);
-    app.click_logical(200, 64);
+    // Switch to Outline tab (~x=100, y=64), then Inspect tab (~x=224, y=64).
+    app.click_logical(100, 64);
+    app.click_logical(224, 64);
 
-    // Click the report title on the white paper sheet (~x=520, y=145) to trigger click-to-inspect.
-    app.click_logical(520, 145);
+    // Click the report title on the white paper sheet (~x=540, y=145) to trigger click-to-inspect.
+    app.click_logical(540, 145);
     let frame = app.capture();
     // Cyan selection outline (#38bdf8) must appear on the canvas right of the sidebar!
-    let sidebar_px = app.sc(248) as u32;
+    let sidebar_px = app.sc(264) as u32;
     let cyan_px = frame.count_color_near(
         sidebar_px,
         app.sc(46) as u32,
@@ -69,6 +69,26 @@ fn grouped_report_sidebar_tabs_zoom_and_click_to_inspect() {
         "expected cyan click-to-inspect outline on canvas, got {cyan_px} px"
     );
 
+    // Click Copy Text button inside the Inspect sidebar (~x=130, y=428) -> banner updates!
+    app.click_logical(130, 428);
+
+    // Toggle Keyboard Shortcuts Help overlay via F1, verify accent modal, and close with Esc.
+    app.press_key(VK_F1);
+    let f_help = app.capture();
+    let help_blue = f_help.count_color_near(
+        f_help.width / 4,
+        f_help.height / 4,
+        (f_help.width * 3) / 4,
+        (f_help.height * 3) / 4,
+        (0x3b, 0x82, 0xf6),
+        16,
+    );
+    assert!(
+        help_blue >= 500,
+        "expected F1 shortcuts help overlay card + Close button, got {help_blue} px"
+    );
+    app.press_key(VK_ESCAPE);
+
     // Click Fit Page button (~x=620, y=23) and confirm zoom shrinks below 100%.
     let title_before = app.title();
     app.click_logical(620, 23);
@@ -76,6 +96,32 @@ fn grouped_report_sidebar_tabs_zoom_and_click_to_inspect() {
     assert_ne!(
         title_before, title_after,
         "Fit Page should change resolved zoom in title: before={title_before}, after={title_after}"
+    );
+    app.close_and_assert_clean();
+}
+
+#[test]
+fn params_tab_displays_declared_parameters_and_apply_button() {
+    let Some(rpt) = fixture_path("synthetic/param_kind_discrete.rpt") else {
+        return;
+    };
+    let rpt_str = rpt.to_string_lossy().to_string();
+    let app = ViewerHarness::spawn(&[&rpt_str]);
+    // Click Params tab (3rd of 4 tabs: ~x=162, y=64).
+    app.click_logical(162, 64);
+    let frame = app.capture();
+    // Primary blue "Apply & Re-render" button must be visible inside the left sidebar.
+    let apply_blue = frame.count_color_near(
+        0,
+        app.sc(90) as u32,
+        app.sc(264) as u32,
+        frame.height,
+        (0x3b, 0x82, 0xf6),
+        16,
+    );
+    assert!(
+        apply_blue >= 800,
+        "expected blue Apply & Re-render button in Params sidebar, got {apply_blue} px"
     );
     app.close_and_assert_clean();
 }

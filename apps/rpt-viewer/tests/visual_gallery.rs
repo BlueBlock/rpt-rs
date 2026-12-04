@@ -12,7 +12,7 @@
 mod common;
 
 use common::{fixture_path, repo_root, ViewerHarness};
-use windows::Win32::UI::Input::KeyboardAndMouse::VK_ESCAPE;
+use windows::Win32::UI::Input::KeyboardAndMouse::{VK_ESCAPE, VK_F1};
 
 #[test]
 #[ignore = "generates visual PNG contact sheet into target/rpt-viewer-gallery/ on demand"]
@@ -49,7 +49,7 @@ fn generate_visual_contact_sheet() {
             "Live GDI-rendered sidebar page thumbnails + Fit Width viewport",
         ));
 
-        app.click_logical(120, 64);
+        app.click_logical(100, 64);
         app.capture()
             .save_png(&out_dir.join("03-grouped-outline.png"))
             .unwrap();
@@ -59,15 +59,41 @@ fn generate_visual_contact_sheet() {
             "Crystal-style GroupHeader outline with page jump badges",
         ));
 
-        app.click_logical(200, 64);
-        app.click_logical(520, 145);
+        app.click_logical(224, 64);
+        app.click_logical(540, 145);
         app.capture()
             .save_png(&out_dir.join("04-grouped-inspect.png"))
             .unwrap();
         cards.push((
             "04-grouped-inspect.png",
-            "Click-to-Inspect",
-            "Cyan selection box + Report Summary & Selected Object metadata",
+            "Click-to-Inspect + Copy Text",
+            "Cyan selection box + Report Summary, object metadata, and Copy Text button",
+        ));
+
+        app.press_key(VK_F1);
+        app.capture()
+            .save_png(&out_dir.join("10-shortcuts-help.png"))
+            .unwrap();
+        cards.push((
+            "10-shortcuts-help.png",
+            "Keyboard Shortcuts Overlay (F1)",
+            "Centered dark modal reference card for every viewer shortcut & control",
+        ));
+        app.close_and_assert_clean();
+    }
+
+    // 9. Parameterized report: interactive Params tab
+    if let Some(prpt) = fixture_path("synthetic/param_kind_discrete.rpt") {
+        let p = prpt.to_string_lossy().to_string();
+        let app = ViewerHarness::spawn(&[&p]);
+        app.click_logical(162, 64);
+        app.capture()
+            .save_png(&out_dir.join("09-params-tab.png"))
+            .unwrap();
+        cards.push((
+            "09-params-tab.png",
+            "Interactive Parameters Tab",
+            "Live report parameter inspector, inline value editor, and Apply & Re-render",
         ));
         app.close_and_assert_clean();
     }

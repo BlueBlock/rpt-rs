@@ -1,13 +1,16 @@
 //! Cross-platform viewer state, CLI argument parsing, page navigation, zoom modes, group-tree
 //! outline extraction, object hit-test inspection, text search, PDF export, and print dispatch.
 
-use rpt_model::{AreaSectionKind, Rect};
+use rpt_data::{normalize_param_name, Parameters};
+use rpt_formula::eval::{Date, Time, Value};
+use rpt_model::{AreaSectionKind, ParameterValueKind, Rect};
 use rpt_pages::{DrawOp, PageBackend, PagedDocument, Point};
 use rpt_render::{Locale, RenderOptions, ReportDocument};
 use rpt_render_pdf::{FontSource, PdfBackend, PdfOptions};
 use rpt_render_winprint::{
     default_printer, list_printers, PrintSummary, PrinterInfo, WinPrintBackend, WinPrintOptions,
 };
+use std::fmt;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
@@ -295,8 +298,44 @@ pub enum SidebarTab {
     Pages,
     /// Crystal-style Group Tree outline built from `GroupHeader` sections.
     Outline,
+    /// Interactive report parameters editor with live re-render.
+    Params,
     /// Report metadata, diagnostics, and clicked-object inspector.
     Inspect,
+}
+
+/// One editable report parameter shown in the sidebar **Params** tab.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewerParam {
+    /// Declared parameter name (e.g. `"Country"`).
+    pub name: String,
+    /// Optional prompt description shown to the user.
+    pub prompt: String,
+    /// Declared Crystal parameter value kind (`String`, `Number`, `Date`, …).
+    pub value_kind: ParameterValueKind,
+    /// Current editable string representation.
+    pub value_text: String,
+    /// Initial/default value captured when the report loaded (for Reset).
+    pub default_text: String,
+    /// Pick-list default choices extracted from `ParameterField::default_values`.
+    pub choices: Vec<String>,
+    /// Whether the user modified this parameter since the last Apply/Reset.
+    pub modified: bool,
+}
+
+impl ViewerParam {
+    /// Short human-readable type badge (`String`, `Number`, `Date`, …).
+    pub fn kind_label(&self) -> &'static str {
+        match self.value_kind {
+            ParameterValueKind::NumberParameter => "Number",
+            ParameterValueKind::CurrencyParameter => "Currency",
+            ParameterValueKind::BooleanParameter => "Boolean",
+            ParameterValueKind::DateParameter => "Date",
+            ParameterValueKind::TimeParameter => "Time",
+            ParameterValueKind::DateTimeParameter => "DateTime",
+            _ => "String",
+        }
+    }
 }
 
 /// Parsed command-line arguments for `rpt-viewer`.
@@ -320,6 +359,8 @@ pub struct CliArgs {
     pub system_fonts: bool,
     /// Optional render locale tag (e.g. `en-US`, `de-DE`).
     pub locale: Option<String>,
+    /// Initial parameter overrides supplied via `-p Name=Value` / `--param Name=Value`.
+    pub params: Vec<(String, String)>,
 }
 
 /// Action returned by [`parse_args`].
@@ -368,6 +409,7 @@ pub fn usage_text() -> String {
          \t--export-pdf <PATH>  export to PDF and exit without opening a window\n\
          \t--print              print to Windows printer and exit\n\
          \t--printer <NAME>     target Windows printer name (default: system default)\n\
+         \t-p, --param K=V      set report parameter K to V (repeatable)\n\
          \t--locale <TAG>       render locale (e.g. en-US, de-DE)\n\
          \t--system-fonts       use installed OS fonts for PDF export\n\
          \t-h, --help           show this help\n\
@@ -378,6 +420,8 @@ pub fn usage_text() -> String {
          \tCtrl+S               export to PDF (Save As dialog)\n\
          \tCtrl+P               open interactive Print Preview\n\
          \tCtrl+F / F3          focus Find bar / next match (Shift+F3 previous)\n\
+         \tCtrl+C               copy selected object text to clipboard\n\
+         \tF1                   toggle keyboard shortcuts help overlay\n\
          \tCtrl+B               toggle navigation sidebar (Pages / Outline / Inspect)\n\
          \tPgDn / PgUp / Home / End   navigate pages\n\
          \tCtrl++ / Ctrl+- / Ctrl+0   zoom in / out / 100%\n\
@@ -406,6 +450,7 @@ where
     let mut printer = None;
     let mut system_fonts = false;
     let mut locale = None;
+    let mut params: Vec<(String, String)> = Vec::new();
 
     while let Some(arg) = iter.next() {
         match arg.as_str() {
@@ -457,6 +502,15 @@ where
                     .ok_or_else(|| ViewerError::Usage("--locale requires a locale tag".into()))?;
                 locale = Some(v);
             }
+            "-p" | "--param" => {
+                let v = iter
+                    .next()
+                    .ok_or_else(|| ViewerError::Usage("-p/--param requires Name=Value".into()))?;
+                let (k, val) = v.split_once('=').ok_or_else(|| {
+                    ViewerError::Usage(format!("invalid parameter {v:?}; expected Name=Value"))
+                })?;
+                params.push((k.trim().to_string(), val.to_string()));
+            }
             "--system-fonts" => system_fonts = true,
             other if other.starts_with('-') => {
                 return Err(ViewerError::Usage(format!("unknown option {other:?}")));
@@ -488,6 +542,7 @@ where
         printer,
         system_fonts,
         locale,
+        params,
     }))
 }
 
@@ -530,13 +585,16 @@ pub struct InspectedObject {
     pub kind: String,
     /// Summary detail (text content, font spec, or shape description).
     pub detail: String,
+    /// Raw plain text suitable for copying to the clipboard (`None` for shapes/images).
+    pub copy_text: Option<String>,
 }
 
 /// Interactive state of `rpt-viewer`.
-#[derive(Debug)]
 pub struct ViewerState {
     /// Source `.rpt` file path (`None` on the empty welcome screen).
     pub source_path: Option<PathBuf>,
+    /// Loaded report document retained for live parameter re-rendering.
+    report_doc: Option<ReportDocument>,
     /// Rendered Page IR document.
     pub doc: PagedDocument,
     /// Monotonic generation counter bumped whenever a new document is loaded (invalidates thumbnail cache).
@@ -553,12 +611,18 @@ pub struct ViewerState {
     pub scroll_y: i32,
     /// Whether the left navigation sidebar is visible.
     pub sidebar_open: bool,
-    /// Active sidebar tab (`Pages`, `Outline`, `Inspect`).
+    /// Active sidebar tab (`Pages`, `Outline`, `Params`, `Inspect`).
     pub sidebar_tab: SidebarTab,
     /// Vertical scroll offset of the sidebar list in pixels.
     pub sidebar_scroll: i32,
     /// Extracted Crystal-style Group Tree outline entries.
     pub outline: Vec<OutlineEntry>,
+    /// Declared report parameters extracted from the loaded `.rpt` file.
+    pub params: Vec<ViewerParam>,
+    /// Currently selected parameter index in the **Params** sidebar tab.
+    pub selected_param: Option<usize>,
+    /// CLI parameter overrides (`-p Name=Value`) applied on initial load.
+    pub cli_params: Vec<(String, String)>,
     /// Currently selected / inspected draw-op on the page.
     pub inspected: Option<InspectedObject>,
     /// Hovered object one-liner for the status bar.
@@ -579,6 +643,24 @@ pub struct ViewerState {
     pub locale: Option<String>,
     /// Active Print Preview overlay state (`None` when viewing normally).
     pub print_preview: Option<PrintPreviewState>,
+    /// Whether the keyboard shortcuts help overlay (`F1` / `?`) is visible.
+    pub help_open: bool,
+}
+
+impl fmt::Debug for ViewerState {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ViewerState")
+            .field("source_path", &self.source_path)
+            .field("page_count", &self.doc.pages.len())
+            .field("page_index", &self.page_index)
+            .field("zoom_mode", &self.zoom_mode)
+            .field("zoom_pct", &self.zoom_pct)
+            .field("sidebar_tab", &self.sidebar_tab)
+            .field("params", &self.params.len())
+            .field("print_preview", &self.print_preview.is_some())
+            .field("help_open", &self.help_open)
+            .finish()
+    }
 }
 
 impl ViewerState {
@@ -590,6 +672,7 @@ impl ViewerState {
         };
         Self {
             source_path: None,
+            report_doc: None,
             doc: PagedDocument::default(),
             doc_generation: 0,
             page_index: 0,
@@ -601,6 +684,9 @@ impl ViewerState {
             sidebar_tab: SidebarTab::Pages,
             sidebar_scroll: 0,
             outline: Vec::new(),
+            params: Vec::new(),
+            selected_param: None,
+            cli_params: args.params.clone(),
             inspected: None,
             hover_summary: None,
             search_query: None,
@@ -611,6 +697,7 @@ impl ViewerState {
             system_fonts: args.system_fonts,
             locale: args.locale.clone(),
             print_preview: None,
+            help_open: false,
         }
     }
 
@@ -652,13 +739,125 @@ impl ViewerState {
     pub fn load_file(&mut self, path: &Path) -> Result<(), ViewerError> {
         let report_doc =
             ReportDocument::load(path).map_err(|e| ViewerError::Load(e.to_string()))?;
-        let mut render_opts = RenderOptions::default();
-        if let Some(tag) = &self.locale {
-            render_opts.locale = Locale::from_tag(tag);
+        let mut extracted: Vec<ViewerParam> = report_doc
+            .report()
+            .data_definition
+            .parameter_fields()
+            .map(|(fd, pf)| {
+                let default_text = if pf.has_current_value && !pf.current_values.is_empty() {
+                    pf.current_values[0].value.clone()
+                } else if !pf.default_values.is_empty() {
+                    pf.default_values[0].value.clone()
+                } else {
+                    String::new()
+                };
+                let choices: Vec<String> = pf
+                    .default_values
+                    .iter()
+                    .map(|v| v.value.clone())
+                    .filter(|s| !s.is_empty())
+                    .take(8)
+                    .collect();
+                ViewerParam {
+                    name: fd.name.clone(),
+                    prompt: pf.prompt_text.clone().unwrap_or_default(),
+                    value_kind: pf.value_kind,
+                    value_text: default_text.clone(),
+                    default_text,
+                    choices,
+                    modified: false,
+                }
+            })
+            .collect();
+
+        // Apply any CLI `-p Name=Value` overrides matching declared parameters.
+        for (cli_k, cli_v) in &self.cli_params {
+            let norm = normalize_param_name(cli_k);
+            if let Some(p) = extracted
+                .iter_mut()
+                .find(|p| normalize_param_name(&p.name) == norm)
+            {
+                p.value_text = cli_v.clone();
+                p.modified = p.value_text != p.default_text;
+            }
         }
+
+        let render_opts = self.build_render_options(&extracted);
         let paged = report_doc.render_with(render_opts);
+        self.report_doc = Some(report_doc);
+        self.params = extracted;
+        self.selected_param = (!self.params.is_empty()).then_some(0);
+        self.help_open = false;
         self.set_document(path.to_path_buf(), paged, 1);
         Ok(())
+    }
+
+    fn build_render_options(&self, params: &[ViewerParam]) -> RenderOptions<'_> {
+        let mut opts = RenderOptions::default();
+        if let Some(tag) = &self.locale {
+            opts.locale = Locale::from_tag(tag);
+        }
+        let mut map = Parameters::new();
+        for p in params {
+            let key = normalize_param_name(&p.name);
+            map.insert(key, coerce_param_value(p.value_kind, &p.value_text));
+        }
+        // Also forward any CLI overrides that might reference undeclared/dynamic names.
+        for (k, v) in &self.cli_params {
+            let key = normalize_param_name(k);
+            map.entry(key).or_insert_with(|| Value::Str(v.clone()));
+        }
+        opts.params = map;
+        opts
+    }
+
+    /// Update the editable text of parameter `index`.
+    pub fn set_param_value(&mut self, index: usize, value: impl Into<String>) {
+        if let Some(p) = self.params.get_mut(index) {
+            p.value_text = value.into();
+            p.modified = p.value_text != p.default_text;
+        }
+    }
+
+    /// Re-render the currently loaded `.rpt` document using the edited parameter values.
+    /// Returns `true` if a loaded report was re-rendered.
+    pub fn apply_parameters(&mut self) -> bool {
+        let Some(ref report_doc) = self.report_doc else {
+            return false;
+        };
+        let opts = self.build_render_options(&self.params);
+        let paged = report_doc.render_with(opts);
+        let prev_page = self.page_index + 1;
+        let prev_query = self.search_query.clone();
+        if let Some(src) = self.source_path.clone() {
+            self.set_document(src, paged, prev_page);
+        }
+        for p in &mut self.params {
+            p.modified = false;
+        }
+        if let Some(q) = prev_query {
+            self.search(&q);
+        }
+        self.status_banner = Some(format!(
+            "Applied {} parameter(s) — {} page(s)",
+            self.params.len(),
+            self.doc.pages.len()
+        ));
+        true
+    }
+
+    /// Reset all edited parameters back to their report defaults and re-render live.
+    pub fn reset_parameters(&mut self) -> bool {
+        for p in &mut self.params {
+            p.value_text = p.default_text.clone();
+            p.modified = false;
+        }
+        self.apply_parameters()
+    }
+
+    /// Plain text of the currently inspected object for clipboard copy (`Ctrl+C`).
+    pub fn selected_copy_text(&self) -> Option<&str> {
+        self.inspected.as_ref().and_then(|i| i.copy_text.as_deref())
     }
 
     /// Total number of pages in the loaded document.
@@ -1104,6 +1303,10 @@ fn describe_draw_op(page_index: usize, op: &DrawOp) -> InspectedObject {
         ),
         DrawOp::Image(i) => format!("Image id={} ({:?})", i.image_id, i.fit),
     };
+    let copy_text = match op {
+        DrawOp::Text(t) if !t.text.is_empty() => Some(t.text.clone()),
+        _ => None,
+    };
     InspectedObject {
         page_index,
         bounds: op.bounds(),
@@ -1111,6 +1314,81 @@ fn describe_draw_op(page_index: usize, op: &DrawOp) -> InspectedObject {
         object_name,
         kind,
         detail,
+        copy_text,
+    }
+}
+
+/// Coerce a user-entered parameter string into a typed formula [`Value`].
+pub fn coerce_param_value(kind: ParameterValueKind, raw: &str) -> Value {
+    let s = raw.trim();
+    if s.is_empty() {
+        return Value::Null;
+    }
+    match kind {
+        ParameterValueKind::NumberParameter => s
+            .replace(',', "")
+            .parse::<f64>()
+            .map(Value::Number)
+            .unwrap_or_else(|_| Value::Str(s.to_string())),
+        ParameterValueKind::CurrencyParameter => s
+            .replace(',', "")
+            .parse::<f64>()
+            .map(Value::Currency)
+            .unwrap_or_else(|_| Value::Str(s.to_string())),
+        ParameterValueKind::BooleanParameter => match s.to_ascii_lowercase().as_str() {
+            "true" | "1" | "yes" | "y" => Value::Bool(true),
+            "false" | "0" | "no" | "n" => Value::Bool(false),
+            _ => Value::Str(s.to_string()),
+        },
+        ParameterValueKind::DateParameter => parse_iso_date(s)
+            .map(Value::Date)
+            .unwrap_or_else(|| Value::Str(s.to_string())),
+        ParameterValueKind::TimeParameter => parse_iso_time(s)
+            .map(Value::Time)
+            .unwrap_or_else(|| Value::Str(s.to_string())),
+        ParameterValueKind::DateTimeParameter => {
+            if let Some((d, t)) = s.split_once('T').or_else(|| s.split_once(' ')) {
+                if let (Some(date), Some(time)) = (parse_iso_date(d), parse_iso_time(t)) {
+                    return Value::DateTime(date, time);
+                }
+            }
+            parse_iso_date(s)
+                .map(|d| Value::DateTime(d, Time::new(0, 0, 0)))
+                .unwrap_or_else(|| Value::Str(s.to_string()))
+        }
+        _ => Value::Str(raw.to_string()),
+    }
+}
+
+fn parse_iso_date(s: &str) -> Option<Date> {
+    // Accepts `YYYY-MM-DD` or `Date(YYYY,MM,DD)`.
+    let inner = s
+        .strip_prefix("Date(")
+        .and_then(|x| x.strip_suffix(')'))
+        .unwrap_or(s);
+    let mut parts = inner.split(['-', ',', '/']);
+    let y: i32 = parts.next()?.trim().parse().ok()?;
+    let m: u8 = parts.next()?.trim().parse().ok()?;
+    let d: u8 = parts.next()?.trim().parse().ok()?;
+    if (1..=12).contains(&m) && (1..=31).contains(&d) {
+        Some(Date::new(y, m, d))
+    } else {
+        None
+    }
+}
+
+fn parse_iso_time(s: &str) -> Option<Time> {
+    let mut parts = s.split(':');
+    let h: u8 = parts.next()?.trim().parse().ok()?;
+    let m: u8 = parts.next()?.trim().parse().ok()?;
+    let sec: u8 = parts
+        .next()
+        .and_then(|x| x.trim().parse().ok())
+        .unwrap_or(0);
+    if h < 24 && m < 60 && sec < 60 {
+        Some(Time::new(h, m, sec))
+    } else {
+        None
     }
 }
 

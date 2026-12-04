@@ -2,15 +2,16 @@
 //! print-preview state machine (including printer dropdown), PDF export, and real `.rpt` fixture
 //! loading.
 
-use rpt_model::{AreaSectionKind, Color, Rect, Twips};
+use rpt_formula::eval::{Date, Time, Value};
+use rpt_model::{AreaSectionKind, Color, ParameterValueKind, Rect, Twips};
 use rpt_pages::{
     DrawOp, FontSpec, ObjectKind, ObjectRef, Page, PageSize, PagedDocument, Point, SectionInfo,
     TextAlign, TextRun,
 };
 use rpt_render_winprint::PrinterInfo;
 use rpt_viewer::state::{
-    parse_args, CliAction, PreviewSpread, PrintPageSelection, PrintPreviewState, SidebarTab,
-    ViewerState, ZoomMode, MAX_ZOOM_PCT, MIN_ZOOM_PCT,
+    coerce_param_value, parse_args, CliAction, PreviewSpread, PrintPageSelection,
+    PrintPreviewState, SidebarTab, ViewerState, ZoomMode, MAX_ZOOM_PCT, MIN_ZOOM_PCT,
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -195,6 +196,69 @@ fn navigation_zoom_search_and_inspector_full_cycle() {
         "detail={}",
         insp.detail
     );
+    assert_eq!(st.selected_copy_text(), Some("North Region"));
+}
+
+#[test]
+fn cli_params_coercion_and_live_parameter_rerender() {
+    let CliAction::Run(args) =
+        parse_args(["report.rpt", "-p", "Country=Canada", "--param", "Limit=25"]).unwrap()
+    else {
+        panic!("expected Run");
+    };
+    assert_eq!(
+        args.params,
+        vec![
+            ("Country".to_string(), "Canada".to_string()),
+            ("Limit".to_string(), "25".to_string()),
+        ]
+    );
+    assert!(parse_args(["report.rpt", "-p", "MissingEquals"]).is_err());
+
+    // Typed parameter coercion checks.
+    assert_eq!(
+        coerce_param_value(ParameterValueKind::NumberParameter, "1,234.5"),
+        Value::Number(1234.5)
+    );
+    assert_eq!(
+        coerce_param_value(ParameterValueKind::CurrencyParameter, "42.50"),
+        Value::Currency(42.5)
+    );
+    assert_eq!(
+        coerce_param_value(ParameterValueKind::BooleanParameter, "yes"),
+        Value::Bool(true)
+    );
+    assert_eq!(
+        coerce_param_value(ParameterValueKind::DateParameter, "2026-04-15"),
+        Value::Date(Date::new(2026, 4, 15))
+    );
+    assert_eq!(
+        coerce_param_value(ParameterValueKind::TimeParameter, "14:30:05"),
+        Value::Time(Time::new(14, 30, 5))
+    );
+    assert_eq!(
+        coerce_param_value(ParameterValueKind::StringParameter, ""),
+        Value::Null
+    );
+
+    if let Some(p_rpt) = fixture_path("synthetic/param_kind_discrete.rpt") {
+        let CliAction::Run(a) = parse_args::<[&str; 0], _>([]).unwrap() else {
+            unreachable!()
+        };
+        let mut st = ViewerState::empty(&a);
+        st.load_file(&p_rpt).expect("loads parameterized report");
+        assert!(
+            !st.params.is_empty(),
+            "expected declared parameters on param_kind_discrete.rpt"
+        );
+        let gen0 = st.doc_generation;
+        st.set_param_value(0, "UpdatedValue");
+        assert!(st.params[0].modified);
+        assert!(st.apply_parameters());
+        assert!(st.doc_generation > gen0);
+        assert!(!st.params[0].modified);
+        assert!(st.reset_parameters());
+    }
 }
 
 #[test]

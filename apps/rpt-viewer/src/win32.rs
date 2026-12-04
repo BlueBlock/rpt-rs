@@ -41,8 +41,8 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetFocus, GetKeyState, ReleaseCapture, SetCapture, SetFocus, VIRTUAL_KEY, VK_CONTROL, VK_DOWN,
-    VK_END, VK_ESCAPE, VK_F3, VK_HOME, VK_LEFT, VK_NEXT, VK_OEM_MINUS, VK_OEM_PLUS, VK_PRIOR,
-    VK_RETURN, VK_RIGHT, VK_SHIFT, VK_UP,
+    VK_END, VK_ESCAPE, VK_F1, VK_F3, VK_HOME, VK_LEFT, VK_NEXT, VK_OEM_MINUS, VK_OEM_PLUS,
+    VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_UP,
 };
 use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -84,6 +84,7 @@ const C_AMBER_DIM: COLORREF = rgb(0xb4, 0x69, 0x0e);
 const C_CYAN: COLORREF = rgb(0x38, 0xbd, 0xf8);
 
 const EDIT_FIND_ID: usize = 1001;
+const EDIT_PARAM_ID: usize = 1002;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ButtonId {
@@ -101,9 +102,17 @@ enum ButtonId {
     FitPage,
     FindPrev,
     FindNext,
+    ToggleHelp,
+    CloseHelp,
     TabPages,
     TabOutline,
+    TabParams,
     TabInspect,
+    ParamSelect(usize),
+    ParamChoice(usize),
+    ParamApply,
+    ParamReset,
+    CopyInspected,
     WelcomeOpen,
     // Interactive Print Preview overlay controls
     PpPrinterDropdown,
@@ -167,6 +176,7 @@ struct WindowApp {
     state: ViewerState,
     dpi: u32,
     find_edit: HWND,
+    param_edit: HWND,
     edit_bg_brush: windows::Win32::Graphics::Gdi::HBRUSH,
     ui_font: HFONT,
     ui_font_bold: HFONT,
@@ -191,6 +201,8 @@ struct WindowApp {
     drag_origin_scroll_y: i32,
     /// Prevents recursive `EN_CHANGE` when updating the Find box programmatically.
     suppress_find_event: bool,
+    /// Prevents recursive `EN_CHANGE` when updating the Parameter box programmatically.
+    suppress_param_event: bool,
 }
 
 impl WindowApp {
@@ -204,6 +216,7 @@ impl WindowApp {
             state,
             dpi,
             find_edit: HWND::default(),
+            param_edit: HWND::default(),
             edit_bg_brush,
             ui_font,
             ui_font_bold,
@@ -223,6 +236,7 @@ impl WindowApp {
             drag_origin_scroll_x: 0,
             drag_origin_scroll_y: 0,
             suppress_find_event: false,
+            suppress_param_event: false,
         }
     }
 
@@ -240,7 +254,7 @@ impl WindowApp {
 
     fn sidebar_w(&self) -> i32 {
         if self.state.sidebar_open && self.state.source_path.is_some() {
-            self.sc(248)
+            self.sc(264)
         } else {
             0
         }
@@ -321,7 +335,42 @@ impl WindowApp {
                     let _ = ShowWindow(self.find_edit, SW_HIDE);
                 }
             }
+            if !self.param_edit.is_invalid() {
+                unsafe {
+                    let _ = ShowWindow(self.param_edit, SW_HIDE);
+                }
+            }
             self.layout_print_preview(cw, ch);
+            return;
+        }
+        if self.state.help_open {
+            if !self.find_edit.is_invalid() {
+                unsafe {
+                    let _ = ShowWindow(self.find_edit, SW_HIDE);
+                }
+            }
+            if !self.param_edit.is_invalid() {
+                unsafe {
+                    let _ = ShowWindow(self.param_edit, SW_HIDE);
+                }
+            }
+            let card_w = self.sc(520);
+            let card_h = self.sc(390);
+            let cx = cw / 2;
+            let cy = ch / 2;
+            let btn_w = self.sc(88);
+            let btn_h = self.sc(30);
+            self.buttons.push(UiButton {
+                id: ButtonId::CloseHelp,
+                rect: RECT {
+                    left: cx + card_w / 2 - self.sc(16) - btn_w,
+                    top: cy + card_h / 2 - self.sc(14) - btn_h,
+                    right: cx + card_w / 2 - self.sc(16),
+                    bottom: cy + card_h / 2 - self.sc(14),
+                },
+                label: "Close".into(),
+                active: true,
+            });
             return;
         }
         let tb_h = self.toolbar_h();
@@ -458,13 +507,26 @@ impl WindowApp {
             fit_page_active,
         );
 
-        // Right-aligned Find cluster (Edit control + prev/next buttons).
+        // Right-aligned Find cluster (Edit control + prev/next + ? help button).
         let nav_w = self.sc(24);
         let edit_w = self.sc(140);
         let right_edge = cw - pad;
-        let next_left = right_edge - nav_w;
+        let help_left = right_edge - nav_w;
+        let next_left = help_left - gap - nav_w;
         let prev_left = next_left - gap - nav_w;
         let edit_left = prev_left - gap - edit_w;
+
+        self.buttons.push(UiButton {
+            id: ButtonId::ToggleHelp,
+            rect: RECT {
+                left: help_left,
+                top: btn_y,
+                right: help_left + nav_w,
+                bottom: btn_y + btn_h,
+            },
+            label: "?".into(),
+            active: self.state.help_open,
+        });
 
         if edit_left > x + self.sc(12) {
             if !self.find_edit.is_invalid() {
@@ -503,16 +565,23 @@ impl WindowApp {
             }
         }
 
-        // Sidebar 3-tab segmented header.
+        // Sidebar 4-tab segmented header.
         let sb_w = self.sidebar_w();
+        let mut show_param_edit = false;
         if sb_w > 0 {
             let tab_y = tb_h + self.sc(8);
             let tab_h = self.sc(26);
             let tab_pad = self.sc(8);
-            let each_w = (sb_w - 2 * tab_pad - 2 * gap) / 3;
+            let each_w = (sb_w - 2 * tab_pad - 3 * gap) / 4;
+            let params_lbl = if self.state.params.is_empty() {
+                "Params".to_string()
+            } else {
+                format!("Params ({})", self.state.params.len())
+            };
             let tabs = [
                 (ButtonId::TabPages, "Pages", SidebarTab::Pages),
                 (ButtonId::TabOutline, "Outline", SidebarTab::Outline),
+                (ButtonId::TabParams, params_lbl.as_str(), SidebarTab::Params),
                 (ButtonId::TabInspect, "Inspect", SidebarTab::Inspect),
             ];
             for (i, (id, lbl, tab)) in tabs.into_iter().enumerate() {
@@ -528,6 +597,127 @@ impl WindowApp {
                     label: lbl.into(),
                     active: self.state.sidebar_tab == tab,
                 });
+            }
+
+            let body_top = tb_h + self.sc(42);
+            let vp_bottom = (ch - self.status_h()).max(body_top + 1);
+            if self.state.sidebar_tab == SidebarTab::Params && !self.state.params.is_empty() {
+                let p_pad = self.sc(10);
+                let mut py = body_top + self.sc(10);
+                let row_h = self.sc(34);
+                let max_rows = self.state.params.len().min(6);
+                for idx in 0..max_rows {
+                    let p = &self.state.params[idx];
+                    self.buttons.push(UiButton {
+                        id: ButtonId::ParamSelect(idx),
+                        rect: RECT {
+                            left: p_pad,
+                            top: py,
+                            right: sb_w - p_pad,
+                            bottom: py + row_h,
+                        },
+                        label: p.name.clone(),
+                        active: self.state.selected_param == Some(idx),
+                    });
+                    py += row_h + self.sc(4);
+                }
+
+                // Inline value editor for the selected parameter.
+                py += self.sc(24);
+                if !self.param_edit.is_invalid() && py + self.sc(26) < vp_bottom {
+                    let edit_h = self.sc(26);
+                    unsafe {
+                        let _ =
+                            MoveWindow(self.param_edit, p_pad, py, sb_w - 2 * p_pad, edit_h, true);
+                        let _ = ShowWindow(self.param_edit, SW_SHOWNORMAL);
+                    }
+                    show_param_edit = true;
+                }
+                py += self.sc(34);
+
+                // Preset pick-list choices (if any).
+                if let Some(sel_idx) = self.state.selected_param {
+                    if let Some(p) = self.state.params.get(sel_idx) {
+                        if !p.choices.is_empty() {
+                            py += self.sc(16);
+                            let mut cx = p_pad;
+                            let ch_h = self.sc(22);
+                            for (ci, choice) in p.choices.iter().take(6).enumerate() {
+                                let cw_chip = ((choice.len() as i32) * self.sc(7) + self.sc(16))
+                                    .clamp(self.sc(42), sb_w - 2 * p_pad);
+                                if cx + cw_chip > sb_w - p_pad {
+                                    cx = p_pad;
+                                    py += ch_h + self.sc(4);
+                                }
+                                if py + ch_h + self.sc(42) > vp_bottom {
+                                    break;
+                                }
+                                self.buttons.push(UiButton {
+                                    id: ButtonId::ParamChoice(ci),
+                                    rect: RECT {
+                                        left: cx,
+                                        top: py,
+                                        right: cx + cw_chip,
+                                        bottom: py + ch_h,
+                                    },
+                                    label: choice.clone(),
+                                    active: p.value_text == *choice,
+                                });
+                                cx += cw_chip + self.sc(4);
+                            }
+                            py += ch_h + self.sc(10);
+                        }
+                    }
+                }
+
+                // Apply & Re-render + Reset buttons.
+                let act_h = self.sc(30);
+                let act_y = py.min(vp_bottom - act_h - self.sc(12));
+                let reset_w = self.sc(64);
+                let apply_w = (sb_w - 2 * p_pad - reset_w - gap).max(self.sc(80));
+                self.buttons.push(UiButton {
+                    id: ButtonId::ParamApply,
+                    rect: RECT {
+                        left: p_pad,
+                        top: act_y,
+                        right: p_pad + apply_w,
+                        bottom: act_y + act_h,
+                    },
+                    label: "Apply & Re-render".into(),
+                    active: true,
+                });
+                self.buttons.push(UiButton {
+                    id: ButtonId::ParamReset,
+                    rect: RECT {
+                        left: p_pad + apply_w + gap,
+                        top: act_y,
+                        right: sb_w - p_pad,
+                        bottom: act_y + act_h,
+                    },
+                    label: "Reset".into(),
+                    active: false,
+                });
+            } else if self.state.sidebar_tab == SidebarTab::Inspect
+                && self.state.selected_copy_text().is_some()
+            {
+                let p_pad = self.sc(12);
+                let btn_y_copy = (body_top + self.sc(368)).min(vp_bottom - self.sc(38));
+                self.buttons.push(UiButton {
+                    id: ButtonId::CopyInspected,
+                    rect: RECT {
+                        left: p_pad,
+                        top: btn_y_copy,
+                        right: sb_w - p_pad,
+                        bottom: btn_y_copy + self.sc(28),
+                    },
+                    label: "Copy Text (Ctrl+C)".into(),
+                    active: false,
+                });
+            }
+        }
+        if !show_param_edit && !self.param_edit.is_invalid() {
+            unsafe {
+                let _ = ShowWindow(self.param_edit, SW_HIDE);
             }
         }
 
@@ -1154,6 +1344,52 @@ pub fn run_window(state: ViewerState) -> Result<(), ViewerError> {
             }
         }
         app.suppress_find_event = false;
+
+        // Create the inline parameter editor `EDIT` control (shown when Params tab is active).
+        app.suppress_param_event = true;
+        let param_init = app
+            .state
+            .selected_param
+            .and_then(|i| app.state.params.get(i))
+            .map(|p| p.value_text.as_str())
+            .unwrap_or("");
+        let param_init_w = to_wide_null(param_init);
+        if let Ok(p_hwnd) = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                PCWSTR(edit_cls.as_ptr()),
+                PCWSTR(param_init_w.as_ptr()),
+                WINDOW_STYLE(WS_CHILD.0 | WS_BORDER.0 | ES_AUTOHSCROLL as u32),
+                0,
+                0,
+                200,
+                26,
+                Some(hwnd),
+                Some(HMENU(EDIT_PARAM_ID as *mut _)),
+                Some(hinstance),
+                None,
+            )
+        } {
+            app.param_edit = p_hwnd;
+            let cue = to_wide_null("Enter parameter value\u{2026}");
+            const EM_SETCUEBANNER: u32 = 0x1501;
+            unsafe {
+                SendMessageW(
+                    p_hwnd,
+                    WM_SETFONT,
+                    Some(WPARAM(app.ui_font.0 as usize)),
+                    Some(LPARAM(1)),
+                );
+                SendMessageW(
+                    p_hwnd,
+                    EM_SETCUEBANNER,
+                    Some(WPARAM(1)),
+                    Some(LPARAM(cue.as_ptr() as isize)),
+                );
+            }
+        }
+        app.suppress_param_event = false;
+
         let mut cr = RECT::default();
         unsafe {
             let _ = GetClientRect(hwnd, &mut cr);
@@ -1174,7 +1410,8 @@ pub fn run_window(state: ViewerState) -> Result<(), ViewerError> {
             if let Some(app) =
                 unsafe { (GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut WindowApp).as_mut() }
             {
-                if unsafe { GetFocus() } == app.find_edit {
+                let focused = unsafe { GetFocus() };
+                if focused == app.find_edit {
                     let vk = VIRTUAL_KEY(msg.wParam.0 as u16);
                     if vk == VK_RETURN {
                         if is_key_down(VK_SHIFT) {
@@ -1183,6 +1420,20 @@ pub fn run_window(state: ViewerState) -> Result<(), ViewerError> {
                             app.state.next_match();
                         }
                         refresh_window(hwnd, app);
+                        continue;
+                    } else if vk == VK_ESCAPE {
+                        let _ = unsafe { SetFocus(Some(hwnd)) };
+                        continue;
+                    }
+                } else if focused == app.param_edit {
+                    let vk = VIRTUAL_KEY(msg.wParam.0 as u16);
+                    if vk == VK_RETURN {
+                        if app.state.apply_parameters() {
+                            app.thumbs.clear();
+                            app.gray_cache.clear();
+                            refresh_window(hwnd, app);
+                        }
+                        let _ = unsafe { SetFocus(Some(hwnd)) };
                         continue;
                     } else if vk == VK_ESCAPE {
                         let _ = unsafe { SetFocus(Some(hwnd)) };
@@ -1205,6 +1456,34 @@ pub fn run_window(state: ViewerState) -> Result<(), ViewerError> {
         }
     }
     Ok(())
+}
+
+fn sync_param_edit(app: &mut WindowApp) {
+    if app.param_edit.is_invalid() {
+        return;
+    }
+    let val = app
+        .state
+        .selected_param
+        .and_then(|i| app.state.params.get(i))
+        .map(|p| p.value_text.as_str())
+        .unwrap_or("");
+    let w = to_wide_null(val);
+    app.suppress_param_event = true;
+    unsafe {
+        let _ = SetWindowTextW(app.param_edit, PCWSTR(w.as_ptr()));
+    }
+    app.suppress_param_event = false;
+}
+
+fn trigger_copy_inspected(hwnd: HWND, app: &mut WindowApp) {
+    if let Some(text) = app.state.selected_copy_text().map(ToOwned::to_owned) {
+        if dialogs::copy_text_to_clipboard(hwnd, &text) {
+            let preview: String = text.chars().take(36).collect();
+            app.state.status_banner = Some(format!("Copied \"{preview}\" to clipboard"));
+            refresh_window(hwnd, app);
+        }
+    }
 }
 
 fn refresh_window(hwnd: HWND, app: &mut WindowApp) {
@@ -1248,6 +1527,7 @@ fn trigger_open(hwnd: HWND, app: &mut WindowApp) {
                 let _ = unsafe { SetWindowTextW(app.find_edit, PCWSTR(empty.as_ptr())) };
             }
             app.suppress_find_event = false;
+            sync_param_edit(app);
         }
         refresh_window(hwnd, app);
     }
@@ -1364,6 +1644,14 @@ fn handle_button_click(hwnd: HWND, app: &mut WindowApp, id: ButtonId) {
             app.state.next_match();
             refresh_window(hwnd, app);
         }
+        ButtonId::ToggleHelp => {
+            app.state.help_open = !app.state.help_open;
+            refresh_window(hwnd, app);
+        }
+        ButtonId::CloseHelp => {
+            app.state.help_open = false;
+            refresh_window(hwnd, app);
+        }
         ButtonId::TabPages => {
             app.state.sidebar_tab = SidebarTab::Pages;
             app.state.sidebar_scroll = 0;
@@ -1374,11 +1662,58 @@ fn handle_button_click(hwnd: HWND, app: &mut WindowApp, id: ButtonId) {
             app.state.sidebar_scroll = 0;
             refresh_window(hwnd, app);
         }
+        ButtonId::TabParams => {
+            app.state.sidebar_tab = SidebarTab::Params;
+            app.state.sidebar_scroll = 0;
+            sync_param_edit(app);
+            refresh_window(hwnd, app);
+        }
         ButtonId::TabInspect => {
             app.state.sidebar_tab = SidebarTab::Inspect;
             app.state.sidebar_scroll = 0;
             refresh_window(hwnd, app);
         }
+        ButtonId::ParamSelect(idx) => {
+            if idx < app.state.params.len() {
+                app.state.selected_param = Some(idx);
+                sync_param_edit(app);
+                refresh_window(hwnd, app);
+                if !app.param_edit.is_invalid() {
+                    let _ = unsafe { SetFocus(Some(app.param_edit)) };
+                }
+            }
+        }
+        ButtonId::ParamChoice(ci) => {
+            if let Some(sel) = app.state.selected_param {
+                if let Some(choice) = app
+                    .state
+                    .params
+                    .get(sel)
+                    .and_then(|p| p.choices.get(ci))
+                    .cloned()
+                {
+                    app.state.set_param_value(sel, choice);
+                    sync_param_edit(app);
+                    refresh_window(hwnd, app);
+                }
+            }
+        }
+        ButtonId::ParamApply => {
+            if app.state.apply_parameters() {
+                app.thumbs.clear();
+                app.gray_cache.clear();
+                refresh_window(hwnd, app);
+            }
+        }
+        ButtonId::ParamReset => {
+            if app.state.reset_parameters() {
+                app.thumbs.clear();
+                app.gray_cache.clear();
+                sync_param_edit(app);
+                refresh_window(hwnd, app);
+            }
+        }
+        ButtonId::CopyInspected => trigger_copy_inspected(hwnd, app),
         ButtonId::PpPrinterDropdown => {
             if let Some(pp) = app.state.print_preview.as_mut() {
                 pp.toggle_printer_dropdown();
@@ -1579,6 +1914,17 @@ unsafe extern "system" fn wnd_proc(
                 let query = String::from_utf16_lossy(&buf[..got.min(len)]);
                 app.state.search(&query);
                 refresh_window(hwnd, app);
+            } else if ctrl_id == EDIT_PARAM_ID && code == EN_CHANGE && !app.suppress_param_event {
+                if let Some(idx) = app.state.selected_param {
+                    let len = unsafe { GetWindowTextLengthW(app.param_edit) }.max(0) as usize;
+                    let mut buf = vec![0u16; len + 1];
+                    let got = unsafe { GetWindowTextW(app.param_edit, &mut buf) } as usize;
+                    let val = String::from_utf16_lossy(&buf[..got.min(len)]);
+                    app.state.set_param_value(idx, val);
+                    unsafe {
+                        let _ = InvalidateRect(Some(hwnd), None, false);
+                    }
+                }
             }
             LRESULT(0)
         }
@@ -1677,8 +2023,14 @@ unsafe extern "system" fn wnd_proc(
         WM_LBUTTONDOWN => {
             let x = lo_i16(lparam);
             let y = hi_i16(lparam);
-            // Return keyboard focus to main window when clicking outside the Find box.
+            // Return keyboard focus to main window when clicking outside edit boxes.
             let _ = unsafe { SetFocus(Some(hwnd)) };
+
+            if app.state.help_open {
+                app.state.help_open = false;
+                refresh_window(hwnd, app);
+                return LRESULT(0);
+            }
 
             if let Some(id) = app.hit_button(x, y) {
                 if let Some(pp) = app.state.print_preview.as_mut() {
@@ -1926,7 +2278,18 @@ unsafe extern "system" fn wnd_proc(
                 }
                 return LRESULT(0);
             }
+            if app.state.help_open {
+                if matches!(vk, VK_ESCAPE | VK_F1) {
+                    app.state.help_open = false;
+                    refresh_window(hwnd, app);
+                }
+                return LRESULT(0);
+            }
             match vk {
+                VK_F1 => {
+                    app.state.help_open = !app.state.help_open;
+                    refresh_window(hwnd, app);
+                }
                 VK_ESCAPE => unsafe { PostQuitMessage(0) },
                 VK_NEXT | VK_RIGHT => {
                     app.state.next_page();
@@ -1990,6 +2353,7 @@ unsafe extern "system" fn wnd_proc(
                     app.state.sidebar_open = !app.state.sidebar_open;
                     refresh_window(hwnd, app);
                 }
+                VIRTUAL_KEY(0x43) if ctrl => trigger_copy_inspected(hwnd, app),
                 VIRTUAL_KEY(0x46) if ctrl => {
                     if !app.find_edit.is_invalid() {
                         let _ = unsafe { SetFocus(Some(app.find_edit)) };
@@ -2174,6 +2538,11 @@ fn paint_all(hwnd: HWND, app: &mut WindowApp) {
 
     // 4. Bottom status bar.
     paint_status_bar(mem_dc, app, cw, vp_bottom, ch);
+
+    // 5. Optional keyboard shortcuts help overlay (`F1` / `?`).
+    if app.state.help_open {
+        paint_help_overlay(mem_dc, app, cw, ch);
+    }
 
     unsafe {
         let _ = BitBlt(hdc, 0, 0, cw, ch, Some(mem_dc), 0, 0, SRCCOPY);
@@ -2409,12 +2778,19 @@ fn paint_toolbar(mem_dc: HDC, app: &WindowApp, cw: i32, tb_h: i32) {
     draw_hline(mem_dc, 0, cw, tb_h - 1, C_BORDER);
 
     for btn in &app.buttons {
-        // Skip sidebar tabs & welcome button (painted in their own panels).
+        // Skip sidebar/overlay/welcome buttons (painted in their own panels).
         if matches!(
             btn.id,
             ButtonId::TabPages
                 | ButtonId::TabOutline
+                | ButtonId::TabParams
                 | ButtonId::TabInspect
+                | ButtonId::ParamSelect(_)
+                | ButtonId::ParamChoice(_)
+                | ButtonId::ParamApply
+                | ButtonId::ParamReset
+                | ButtonId::CopyInspected
+                | ButtonId::CloseHelp
                 | ButtonId::WelcomeOpen
         ) {
             continue;
@@ -2534,11 +2910,11 @@ fn paint_sidebar(mem_dc: HDC, app: &mut WindowApp, sb_w: i32, top: i32, bottom: 
     );
     draw_vline(mem_dc, sb_w - 1, top, bottom, C_BORDER);
 
-    // Draw the 3 tab pills.
+    // Draw the 4 tab pills.
     for btn in &app.buttons {
         if !matches!(
             btn.id,
-            ButtonId::TabPages | ButtonId::TabOutline | ButtonId::TabInspect
+            ButtonId::TabPages | ButtonId::TabOutline | ButtonId::TabParams | ButtonId::TabInspect
         ) {
             continue;
         }
@@ -2571,7 +2947,215 @@ fn paint_sidebar(mem_dc: HDC, app: &mut WindowApp, sb_w: i32, top: i32, bottom: 
     match app.state.sidebar_tab {
         SidebarTab::Pages => paint_sidebar_thumbs(mem_dc, app, sb_w, body_top, bottom),
         SidebarTab::Outline => paint_sidebar_outline(mem_dc, app, sb_w, body_top, bottom),
+        SidebarTab::Params => paint_sidebar_params(mem_dc, app, sb_w, body_top, bottom),
         SidebarTab::Inspect => paint_sidebar_inspect(mem_dc, app, sb_w, body_top, bottom),
+    }
+}
+
+fn paint_sidebar_params(mem_dc: HDC, app: &WindowApp, sb_w: i32, body_top: i32, bottom: i32) {
+    let pad = app.sc(12);
+    if app.state.params.is_empty() {
+        draw_label(
+            mem_dc,
+            RECT {
+                left: pad,
+                top: body_top + app.sc(16),
+                right: sb_w - pad,
+                bottom: body_top + app.sc(52),
+            },
+            "This report has no declared parameters.",
+            app.ui_font,
+            C_TEXT,
+            DT_LEFT | DT_WORDBREAK,
+        );
+        draw_label(
+            mem_dc,
+            RECT {
+                left: pad,
+                top: body_top + app.sc(58),
+                right: sb_w - pad,
+                bottom: body_top + app.sc(110),
+            },
+            "Open a parameterized .rpt report (or pass -p Name=Value on the CLI) to edit values and re-render live.",
+            app.ui_font_small,
+            C_MUTED,
+            DT_LEFT | DT_WORDBREAK,
+        );
+        return;
+    }
+
+    // Paint parameter selector cards.
+    for btn in &app.buttons {
+        let hovered = app.hovered_btn == Some(btn.id);
+        match btn.id {
+            ButtonId::ParamSelect(idx) => {
+                let (fill, border) = if btn.active {
+                    (C_ACCENT_DARK, C_ACCENT)
+                } else if hovered {
+                    (C_BTN_HOVER, C_BORDER)
+                } else {
+                    (C_BTN_BG, C_BORDER)
+                };
+                draw_pill(
+                    mem_dc,
+                    btn.rect,
+                    "",
+                    app.ui_font,
+                    PillStyle {
+                        radius: app.sc(6),
+                        fill,
+                        border,
+                        text_color: C_TEXT,
+                    },
+                );
+                if let Some(p) = app.state.params.get(idx) {
+                    let l = btn.rect.left + app.sc(8);
+                    let r = btn.rect.right - app.sc(8);
+                    let mid = btn.rect.top + app.sc(17);
+                    let title = if p.modified {
+                        format!("\u{2022} {}", p.name)
+                    } else {
+                        p.name.clone()
+                    };
+                    draw_label(
+                        mem_dc,
+                        RECT {
+                            left: l,
+                            top: btn.rect.top + app.sc(1),
+                            right: r - app.sc(52),
+                            bottom: mid,
+                        },
+                        &title,
+                        app.ui_font_bold,
+                        if p.modified { C_AMBER } else { C_TEXT },
+                        DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+                    );
+                    draw_label(
+                        mem_dc,
+                        RECT {
+                            left: r - app.sc(52),
+                            top: btn.rect.top + app.sc(1),
+                            right: r,
+                            bottom: mid,
+                        },
+                        p.kind_label(),
+                        app.ui_font_small,
+                        C_CYAN,
+                        DT_RIGHT | DT_VCENTER | DT_SINGLELINE,
+                    );
+                    let val_display = if p.value_text.is_empty() {
+                        "(empty / null)".to_string()
+                    } else {
+                        p.value_text.clone()
+                    };
+                    draw_label(
+                        mem_dc,
+                        RECT {
+                            left: l,
+                            top: mid,
+                            right: r,
+                            bottom: btn.rect.bottom - app.sc(1),
+                        },
+                        &val_display,
+                        app.ui_font_small,
+                        C_MUTED,
+                        DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+                    );
+                }
+            }
+            ButtonId::ParamChoice(_) => {
+                let (fill, border) = if btn.active {
+                    (C_ACCENT_DARK, C_ACCENT)
+                } else if hovered {
+                    (C_BTN_HOVER, C_BORDER)
+                } else {
+                    (C_BTN_BG, C_BORDER)
+                };
+                draw_pill(
+                    mem_dc,
+                    btn.rect,
+                    &btn.label,
+                    app.ui_font_small,
+                    PillStyle {
+                        radius: app.sc(4),
+                        fill,
+                        border,
+                        text_color: C_TEXT,
+                    },
+                );
+            }
+            ButtonId::ParamApply => {
+                let fill = if hovered {
+                    rgb(0x25, 0x63, 0xeb)
+                } else {
+                    C_ACCENT
+                };
+                draw_pill(
+                    mem_dc,
+                    btn.rect,
+                    &btn.label,
+                    app.ui_font_bold,
+                    PillStyle {
+                        radius: app.sc(6),
+                        fill,
+                        border: fill,
+                        text_color: C_PAPER,
+                    },
+                );
+            }
+            ButtonId::ParamReset => {
+                let fill = if hovered { C_BTN_HOVER } else { C_BTN_BG };
+                draw_pill(
+                    mem_dc,
+                    btn.rect,
+                    &btn.label,
+                    app.ui_font_small,
+                    PillStyle {
+                        radius: app.sc(6),
+                        fill,
+                        border: C_BORDER,
+                        text_color: C_TEXT,
+                    },
+                );
+            }
+            _ => {}
+        }
+    }
+
+    // Label directly above the inline parameter EDIT box.
+    if let Some(last_p) = app
+        .buttons
+        .iter()
+        .rfind(|b| matches!(b.id, ButtonId::ParamSelect(_)))
+    {
+        let lbl_y = last_p.rect.bottom + app.sc(8);
+        if lbl_y + app.sc(18) < bottom {
+            let prompt_lbl = app
+                .state
+                .selected_param
+                .and_then(|i| app.state.params.get(i))
+                .map(|p| {
+                    if p.prompt.is_empty() {
+                        format!("VALUE FOR {}", p.name.to_uppercase())
+                    } else {
+                        p.prompt.clone()
+                    }
+                })
+                .unwrap_or_else(|| "VALUE".to_string());
+            draw_label(
+                mem_dc,
+                RECT {
+                    left: app.sc(10),
+                    top: lbl_y,
+                    right: sb_w - app.sc(10),
+                    bottom: lbl_y + app.sc(18),
+                },
+                &prompt_lbl,
+                app.ui_font_small,
+                C_CYAN,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+            );
+        }
     }
 }
 
@@ -2850,6 +3434,22 @@ fn paint_sidebar_inspect(mem_dc: HDC, app: &WindowApp, sb_w: i32, body_top: i32,
             DT_LEFT | DT_WORDBREAK | DT_NOPREFIX,
         );
         y += app.sc(76);
+        if let Some(btn) = app.buttons.iter().find(|b| b.id == ButtonId::CopyInspected) {
+            let hovered = app.hovered_btn == Some(ButtonId::CopyInspected);
+            draw_pill(
+                mem_dc,
+                btn.rect,
+                &btn.label,
+                app.ui_font_small,
+                PillStyle {
+                    radius: app.sc(6),
+                    fill: if hovered { C_BTN_HOVER } else { C_BTN_BG },
+                    border: C_CYAN,
+                    text_color: C_TEXT,
+                },
+            );
+            y = btn.rect.bottom + app.sc(10);
+        }
     } else {
         draw_label(
             mem_dc,
@@ -3781,4 +4381,136 @@ fn paint_preview_sheet(
         C_MUTED,
         DT_CENTER | DT_VCENTER | DT_SINGLELINE,
     );
+}
+
+fn paint_help_overlay(mem_dc: HDC, app: &WindowApp, cw: i32, ch: i32) {
+    let card_w = app.sc(520);
+    let card_h = app.sc(390);
+    let cx = cw / 2;
+    let cy = ch / 2;
+    let card = RECT {
+        left: cx - card_w / 2,
+        top: cy - card_h / 2,
+        right: cx + card_w / 2,
+        bottom: cy + card_h / 2,
+    };
+    let sh = app.sc(10);
+    fill_solid(
+        mem_dc,
+        RECT {
+            left: card.left + sh,
+            top: card.top + sh,
+            right: card.right + sh,
+            bottom: card.bottom + sh,
+        },
+        C_SHADOW,
+    );
+    draw_pill(
+        mem_dc,
+        card,
+        "",
+        app.ui_font,
+        PillStyle {
+            radius: app.sc(12),
+            fill: C_TOOLBAR_BG,
+            border: C_ACCENT,
+            text_color: C_TEXT,
+        },
+    );
+
+    let pad = app.sc(20);
+    draw_label(
+        mem_dc,
+        RECT {
+            left: card.left + pad,
+            top: card.top + app.sc(14),
+            right: card.right - pad,
+            bottom: card.top + app.sc(44),
+        },
+        "Keyboard Shortcuts & Controls",
+        app.ui_font_title,
+        C_TEXT,
+        DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+    );
+    draw_hline(
+        mem_dc,
+        card.left + pad,
+        card.right - pad,
+        card.top + app.sc(48),
+        C_BORDER,
+    );
+
+    let rows: &[(&str, &str)] = &[
+        ("Ctrl+O / Drop .rpt", "Open Crystal Report file"),
+        ("Ctrl+S", "Export report to PDF (Save As)"),
+        ("Ctrl+P", "Open interactive Print Preview"),
+        ("Ctrl+F / F3 / Shift+F3", "Find text & cycle matches"),
+        ("Ctrl+C", "Copy selected object text to clipboard"),
+        ("Ctrl+B", "Toggle left navigation sidebar"),
+        (
+            "Ctrl+0 / Ctrl+1 / Ctrl+2",
+            "100% / Fit Width / Fit Page zoom",
+        ),
+        (
+            "Ctrl++ / Ctrl+- / Ctrl+Wheel",
+            "Zoom in / zoom out smoothly",
+        ),
+        ("PgUp / PgDn / Home / End", "Navigate pages"),
+        ("Click on page", "Inspect object (section, bounds, font)"),
+        ("Drag on page", "Pan zoomed page smoothly"),
+        ("F1 / Esc", "Toggle help / close active overlay"),
+    ];
+    let mut y = card.top + app.sc(58);
+    let row_h = app.sc(22);
+    let key_w = app.sc(195);
+    for (keys, desc) in rows {
+        draw_label(
+            mem_dc,
+            RECT {
+                left: card.left + pad,
+                top: y,
+                right: card.left + pad + key_w,
+                bottom: y + row_h,
+            },
+            keys,
+            app.ui_font_bold,
+            C_CYAN,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+        );
+        draw_label(
+            mem_dc,
+            RECT {
+                left: card.left + pad + key_w + app.sc(8),
+                top: y,
+                right: card.right - pad,
+                bottom: y + row_h,
+            },
+            desc,
+            app.ui_font_small,
+            C_TEXT,
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+        );
+        y += row_h;
+    }
+
+    if let Some(btn) = app.buttons.iter().find(|b| b.id == ButtonId::CloseHelp) {
+        let hovered = app.hovered_btn == Some(ButtonId::CloseHelp);
+        let fill = if hovered {
+            rgb(0x25, 0x63, 0xeb)
+        } else {
+            C_ACCENT
+        };
+        draw_pill(
+            mem_dc,
+            btn.rect,
+            &btn.label,
+            app.ui_font_bold,
+            PillStyle {
+                radius: app.sc(6),
+                fill,
+                border: fill,
+                text_color: C_PAPER,
+            },
+        );
+    }
 }
