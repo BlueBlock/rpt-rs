@@ -81,7 +81,6 @@ containing credentials, or any private data.
 
 - Keep changes focused; one logical change per PR.
 - Make sure `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test`, and the three `scripts/check-*.sh` guards pass.
-- Update [`CHANGELOG.md`](CHANGELOG.md) under `## [Unreleased]` for user-visible changes.
 - Update the docs when you change behavior or add support for a record type.
 
 ## Releasing
@@ -95,12 +94,11 @@ never supplies the version, so a binary reports the same thing whether it came f
 To cut a release:
 
 1. Bump `[workspace.package] version` in the root `Cargo.toml`, and `cargo build` so `Cargo.lock` follows.
-2. Roll `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md) into `## [x.y.z] - YYYY-MM-DD`.
-3. Check the tag you are about to push before you push it:
+2. Check the tag you are about to push before you push it:
 
    ```sh
    bash scripts/check-release-version.sh v0.4.0
    ```
 
-4. Commit, then tag the commit `vx.y.z` and push the tag. CI's `create-release` job runs the same check and fails the
+3. Commit, then tag the commit `vx.y.z` and push the tag. CI's `create-release` job runs the same check and fails the
    release if the tag and the manifest disagree, so a mistyped tag cannot ship binaries that name a different version.
