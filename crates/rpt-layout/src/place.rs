@@ -156,6 +156,7 @@ impl Formatter<'_> {
         height: i32,
         ctx: Option<&DataContext>,
         subs: &[Option<SubreportRender>],
+        crosstabs: &[Option<crate::crosstab::CrossTabPlan>],
         skip: Option<usize>,
     ) {
         // Boxes that were waiting for this section end here, wherever it really landed.
@@ -219,6 +220,7 @@ impl Formatter<'_> {
                     height,
                     design_height,
                     subs.get(i).and_then(Option::as_ref),
+                    crosstabs.get(i).and_then(Option::as_ref),
                 );
             }
         }
@@ -235,6 +237,7 @@ impl Formatter<'_> {
         band_height: i32,
         section_design_height: i32,
         sub: Option<&SubreportRender>,
+        crosstab: Option<&crate::crosstab::CrossTabPlan>,
     ) {
         // A conditional visibility formula, when present, overrides the static suppress flag. It is
         // stored under its reserved Crystal name (`Object_Visibility`), evaluated per row: a `True`
@@ -273,7 +276,7 @@ impl Formatter<'_> {
             }
             ReportObjectKind::CrossTab(ct) => {
                 let rect = self.page_rect(&obj.bounds, origin_y);
-                self.emit_crosstab(ct, rect, section_name, obj)
+                self.emit_crosstab(ct, rect, section_name, obj, crosstab)
             }
             ReportObjectKind::Subreport(sr) => {
                 let rect = self.page_rect(&obj.bounds, origin_y);

@@ -503,6 +503,10 @@ pub(crate) struct Formatter<'a> {
     /// footer pins to `body_bottom`), parallel to [`Self::pages`]. Used by inline subreports so
     /// trailing unsuppressed sections (e.g. blank `ReportFooter` bands) keep their full height.
     page_content_heights: Vec<i32>,
+    /// Horizontal overflow strips accumulated for the current vertical page (index 0 = strip 1,
+    /// index 1 = strip 2, …) by wide cross-tabs. Drained by [`Formatter::finish_page`] right after
+    /// the main vertical page without incrementing `page_number` or repeating page headers/footers.
+    overflow_pages: Vec<Vec<DrawOp>>,
 }
 
 /// A placed text run whose value depends on the final page count (`TotalPageCount` / `PageNofM`),
@@ -659,6 +663,7 @@ impl<'a> Formatter<'a> {
             groups_on_page: vec![0; group_levels],
             underlay_spans: Vec::new(),
             page_content_heights: Vec::new(),
+            overflow_pages: Vec::new(),
         }
     }
 
