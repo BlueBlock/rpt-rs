@@ -696,3 +696,109 @@ fn group_footers_fall_back_to_reverse_when_names_do_not_pair() {
     assert_eq!(ordered[0][0].name, "yFooter");
     assert_eq!(ordered[1][0].name, "xFooter");
 }
+
+#[test]
+fn non_text_objects_emit_authored_fill_and_border() {
+    use rpt_model::{Border, Color, LineStyle as RptLineStyle, PictureObject, SubreportObject};
+
+    let steel = Color {
+        a: 255,
+        r: 90,
+        g: 121,
+        b: 165,
+    };
+    let bg = Color {
+        a: 255,
+        r: 238,
+        g: 238,
+        b: 238,
+    };
+    let framed = Border {
+        top: RptLineStyle::SingleLine,
+        bottom: RptLineStyle::SingleLine,
+        left: RptLineStyle::SingleLine,
+        right: RptLineStyle::SingleLine,
+        border_color: Some(steel),
+        background_color: Some(bg),
+        ..Border::default()
+    };
+
+    let mut pic = ReportObject::default();
+    pic.name = "Logo".into();
+    pic.bounds = Rect {
+        left: Twips(100),
+        top: Twips(100),
+        width: Twips(1000),
+        height: Twips(600),
+    };
+    pic.border = framed.clone();
+    pic.kind = ReportObjectKind::Picture(PictureObject::default());
+
+    let mut chart = ReportObject::default();
+    chart.name = "SalesChart".into();
+    chart.bounds = Rect {
+        left: Twips(1200),
+        top: Twips(100),
+        width: Twips(2000),
+        height: Twips(1000),
+    };
+    chart.border = framed.clone();
+    chart.kind = ReportObjectKind::Chart(Box::default());
+
+    let mut sub = ReportObject::default();
+    sub.name = "OnDemandSub".into();
+    sub.bounds = Rect {
+        left: Twips(3400),
+        top: Twips(100),
+        width: Twips(1500),
+        height: Twips(300),
+    };
+    sub.border = framed;
+    sub.kind = ReportObjectKind::Subreport(SubreportObject {
+        subreport_name: "DetailsSub".into(),
+        on_demand: true,
+        ..SubreportObject::default()
+    });
+
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(15840);
+    report.report_definition.areas = vec![area(
+        AreaSectionKind::ReportHeader,
+        vec![section(
+            AreaSectionKind::ReportHeader,
+            "ReportHeader",
+            1400,
+            vec![pic, chart, sub],
+        )],
+    )];
+    let ds = build_dataset(&crate::EmptyRows, &report.data_definition);
+    let formulas = rpt_data::compile_formulas(&report.data_definition);
+    let doc = layout(&report, &ds, &formulas);
+    let ops = &doc.pages[0].ops;
+
+    for name in ["Logo", "SalesChart", "OnDemandSub"] {
+        let rects: Vec<&rpt_pages::RectOp> = ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Rect(r)
+                    if r.source.as_ref().and_then(|s| s.object_name.as_deref()) == Some(name)
+                        && r.source.as_ref().map(|s| s.kind)
+                            == Some(rpt_pages::ObjectKind::Box) =>
+                {
+                    Some(r)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            rects.len(),
+            2,
+            "{name} should emit background fill rect and border stroke rect"
+        );
+        assert!(rects[0].fill.is_some() && rects[0].stroke.is_none());
+        assert!(
+            rects[1].fill.is_none() && rects[1].stroke.as_ref().map(|s| s.color) == Some(steel)
+        );
+    }
+}
