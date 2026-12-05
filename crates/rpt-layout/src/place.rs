@@ -22,7 +22,7 @@ use rpt_model::{
 };
 use rpt_pages::{
     Diagnostic, DiagnosticKind, DrawOp, ImageFit, ImageOp, LineOp, LineStyle, ObjectKind,
-    ObjectRef, RectOp, Stroke, TextRun,
+    ObjectRef, Point, RectOp, Stroke, TextRun,
 };
 
 /// The engine's default thin rule width (a hairline, ~0.7px at 96dpi) — used for object borders,
@@ -1255,27 +1255,51 @@ impl Formatter<'_> {
     }
 
     /// Draw a text/field object's border stroke, emitted *after* its text so the frame sits on top.
-    /// No-op when every edge is `NoLine`. The fill is drawn separately by [`Self::push_object_fill`].
+    /// No-op when every edge is `NoLine`. When all four edges carry identical `SingleLine` strokes,
+    /// emits a single `Rect` for clean corner joins; otherwise emits one `Line` per visible edge
+    /// preserving each edge's own [`LineStyle`] (e.g. top+bottom rules or accounting `DoubleLine`
+    /// underlines on totals). The fill is drawn separately by [`Self::push_object_fill`].
     fn push_border(&mut self, obj: &ReportObject, rect: Rect, section_name: &str, instance: u32) {
         let b = &obj.border;
-        let visible = [b.top, b.bottom, b.left, b.right]
-            .iter()
-            .any(|s| !matches!(s, RptLineStyle::NoLine));
-        if !visible {
+        let edges = [b.top, b.bottom, b.left, b.right];
+        if edges.iter().all(|s| matches!(s, RptLineStyle::NoLine)) {
             return;
         }
         let color = b.border_color.unwrap_or(DEFAULT_BORDER);
-        self.push_op(DrawOp::Rect(RectOp {
-            bounds: rect,
-            fill: None,
-            stroke: Some(hairline_stroke(color)),
-            corner_radius: Twips(0),
-            source: Some(
+        let source = || {
+            Some(
                 ObjectRef::new(section_name, ObjectKind::Box)
                     .named(&obj.name)
                     .with_instance(instance),
-            ),
-        }));
+            )
+        };
+        if edges.iter().all(|s| matches!(s, RptLineStyle::SingleLine)) {
+            self.push_op(DrawOp::Rect(RectOp {
+                bounds: rect,
+                fill: None,
+                stroke: Some(hairline_stroke(color)),
+                corner_radius: Twips(0),
+                source: source(),
+            }));
+            return;
+        }
+        let (x0, y0, x1, y1) = (rect.left, rect.top, rect.right(), rect.bottom());
+        let segments = [
+            (b.top, Point { x: x0, y: y0 }, Point { x: x1, y: y0 }),
+            (b.bottom, Point { x: x0, y: y1 }, Point { x: x1, y: y1 }),
+            (b.left, Point { x: x0, y: y0 }, Point { x: x0, y: y1 }),
+            (b.right, Point { x: x1, y: y0 }, Point { x: x1, y: y1 }),
+        ];
+        for (style, from, to) in segments {
+            if let Some(stroke) = stroke_of(style, color, HAIRLINE_W) {
+                self.push_op(DrawOp::Line(LineOp {
+                    from,
+                    to,
+                    stroke,
+                    source: source(),
+                }));
+            }
+        }
     }
 
     pub(crate) fn page_rect(&self, b: &Rect, origin_y: i32) -> Rect {

@@ -14,8 +14,8 @@ use crate::tagging::{self, ArtifactKind, UnitKind};
 use crate::{ArtifactRole, Conformance, PdfError, PdfOptions, Timestamp};
 use rpt_model::{Color, Rect, Twips};
 use rpt_pages::{
-    DrawOp, EllipseOp, FontSpec, ImageAsset, ImageFit, ImageOp, LineOp, Page, PageSize, PolygonOp,
-    RectOp, SectionInfo, TextAlign, TextRun,
+    DrawOp, EllipseOp, FontSpec, ImageAsset, ImageFit, ImageOp, LineOp, LineStyle, Page, PageSize,
+    PolygonOp, RectOp, SectionInfo, TextAlign, TextRun,
 };
 use rpt_text::{FontDb, FontSource};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -28,7 +28,7 @@ use krilla::image::Image;
 use krilla::metadata::{DateTime, Metadata};
 use krilla::outline::Outline;
 use krilla::page::PageSettings;
-use krilla::paint::Stroke;
+use krilla::paint::{Stroke, StrokeDash};
 use krilla::surface::Surface;
 use krilla::tagging::{
     Artifact, ArtifactType, ContentTag, Node, SpanTag, Tag, TagGroup, TagKind, TagTree,
@@ -683,14 +683,51 @@ fn draw_ellipse(surface: &mut Surface, e: &EllipseOp) {
 }
 
 fn draw_line(surface: &mut Surface, l: &LineOp) {
+    let (x1, y1) = (pt(l.from.x.0) as f32, pt(l.from.y.0) as f32);
+    let (x2, y2) = (pt(l.to.x.0) as f32, pt(l.to.y.0) as f32);
+    let mut stroke = stroke_for(l.stroke.color, l.stroke.width.0);
+    match l.stroke.style {
+        LineStyle::Dashed => {
+            stroke.dash = Some(StrokeDash {
+                array: vec![4.0, 2.0],
+                offset: 0.0,
+            });
+        }
+        LineStyle::Dotted => {
+            stroke.dash = Some(StrokeDash {
+                array: vec![1.0, 2.0],
+                offset: 0.0,
+            });
+        }
+        LineStyle::Double => {
+            let (dx, dy) = (x2 - x1, y2 - y1);
+            let len = (dx * dx + dy * dy).sqrt();
+            if len > 0.0 {
+                let offset = (stroke.width * 1.5).max(1.0);
+                let (nx, ny) = (-dy / len * offset, dx / len * offset);
+                surface.set_fill(None);
+                surface.set_stroke(Some(stroke));
+                for sign in [-1.0f32, 1.0] {
+                    let mut pb = PathBuilder::new();
+                    pb.move_to(x1 + nx * sign, y1 + ny * sign);
+                    pb.line_to(x2 + nx * sign, y2 + ny * sign);
+                    if let Some(path) = pb.finish() {
+                        surface.draw_path(&path);
+                    }
+                }
+                return;
+            }
+        }
+        LineStyle::Single => {}
+    }
     let mut pb = PathBuilder::new();
-    pb.move_to(pt(l.from.x.0) as f32, pt(l.from.y.0) as f32);
-    pb.line_to(pt(l.to.x.0) as f32, pt(l.to.y.0) as f32);
+    pb.move_to(x1, y1);
+    pb.line_to(x2, y2);
     let Some(path) = pb.finish() else {
         return;
     };
     surface.set_fill(None);
-    surface.set_stroke(Some(stroke_for(l.stroke.color, l.stroke.width.0)));
+    surface.set_stroke(Some(stroke));
     surface.draw_path(&path);
 }
 

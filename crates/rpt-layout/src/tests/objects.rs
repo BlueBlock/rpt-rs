@@ -696,3 +696,127 @@ fn group_footers_fall_back_to_reverse_when_names_do_not_pair() {
     assert_eq!(ordered[0][0].name, "yFooter");
     assert_eq!(ordered[1][0].name, "xFooter");
 }
+
+#[test]
+fn object_border_emits_only_configured_edges_and_preserves_line_styles() {
+    use rpt_model::{Border, LineStyle as RptLineStyle, TextObject};
+    use rpt_pages::LineStyle;
+
+    let make_text = |name: &str, left: i32, border: Border| {
+        let mut obj = ReportObject::default();
+        obj.name = name.into();
+        obj.bounds = Rect {
+            left: Twips(left),
+            top: Twips(0),
+            width: Twips(2000),
+            height: Twips(240),
+        };
+        obj.border = border;
+        obj.kind = ReportObjectKind::Text(TextObject {
+            text: name.into(),
+            ..TextObject::default()
+        });
+        obj
+    };
+
+    // 1) Top + bottom single lines only (no left/right) -> two Line ops, zero Rect ops.
+    let top_bottom = make_text(
+        "SubTotal",
+        100,
+        Border {
+            top: RptLineStyle::SingleLine,
+            bottom: RptLineStyle::SingleLine,
+            ..Border::default()
+        },
+    );
+    // 2) Bottom double line only -> one Line op with LineStyle::Double.
+    let grand_total = make_text(
+        "GrandTotal",
+        2500,
+        Border {
+            bottom: RptLineStyle::DoubleLine,
+            ..Border::default()
+        },
+    );
+    // 3) All four edges SingleLine -> single Rect op (clean corner joins).
+    let full_box = make_text(
+        "Framed",
+        5000,
+        Border {
+            top: RptLineStyle::SingleLine,
+            bottom: RptLineStyle::SingleLine,
+            left: RptLineStyle::SingleLine,
+            right: RptLineStyle::SingleLine,
+            ..Border::default()
+        },
+    );
+
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(15840);
+    report.report_definition.areas = vec![area(
+        AreaSectionKind::ReportHeader,
+        vec![section(
+            AreaSectionKind::ReportHeader,
+            "ReportHeader",
+            300,
+            vec![top_bottom, grand_total, full_box],
+        )],
+    )];
+    let ds = build_dataset(&crate::EmptyRows, &report.data_definition);
+    let formulas = rpt_data::compile_formulas(&report.data_definition);
+    let doc = layout(&report, &ds, &formulas);
+    let ops = &doc.pages[0].ops;
+
+    let lines_for = |name: &str| {
+        ops.iter()
+            .filter_map(|op| match op {
+                DrawOp::Line(l)
+                    if l.source.as_ref().and_then(|s| s.object_name.as_deref()) == Some(name) =>
+                {
+                    Some(l)
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let rects_for = |name: &str| {
+        ops.iter()
+            .filter(|op| {
+                matches!(op, DrawOp::Rect(r) if r.source.as_ref().and_then(|s| s.object_name.as_deref()) == Some(name))
+            })
+            .count()
+    };
+
+    let sub_lines = lines_for("SubTotal");
+    assert_eq!(
+        sub_lines.len(),
+        2,
+        "top+bottom border emits exactly 2 lines"
+    );
+    assert_eq!(
+        rects_for("SubTotal"),
+        0,
+        "partial border must not emit a full Rect"
+    );
+    assert_eq!(sub_lines[0].from.y, Twips(0));
+    assert_eq!(sub_lines[0].to.y, Twips(0));
+    assert_eq!(sub_lines[1].from.y, Twips(240));
+    assert_eq!(sub_lines[1].to.y, Twips(240));
+    assert!(sub_lines
+        .iter()
+        .all(|l| l.stroke.style == LineStyle::Single));
+
+    let gt_lines = lines_for("GrandTotal");
+    assert_eq!(gt_lines.len(), 1, "bottom-only border emits 1 line");
+    assert_eq!(rects_for("GrandTotal"), 0);
+    assert_eq!(gt_lines[0].from.y, Twips(240));
+    assert_eq!(gt_lines[0].stroke.style, LineStyle::Double);
+
+    assert_eq!(
+        rects_for("Framed"),
+        1,
+        "4-edge SingleLine keeps single Rect"
+    );
+    assert!(lines_for("Framed").is_empty());
+}

@@ -262,6 +262,45 @@ fn rounded_rect_emits_beziers_not_re() {
 }
 
 #[test]
+fn line_styles_emit_double_dashed_and_dotted_strokes() {
+    let make_line = |style: LineStyle| {
+        content_of(DrawOp::Line(LineOp {
+            from: Point::new(100, 400),
+            to: Point::new(1500, 400),
+            stroke: Stroke {
+                color: BLACK,
+                width: Twips(10),
+                style,
+            },
+            source: None,
+        }))
+    };
+
+    let double = make_line(LineStyle::Double);
+    assert_eq!(
+        double.matches("\nS\n").count(),
+        2,
+        "LineStyle::Double must stroke two parallel lines:\n{double}"
+    );
+    assert!(
+        double.contains("5 19 m\n") && double.contains("5 21 m\n"),
+        "LineStyle::Double horizontal rule should offset symmetrically by ±1pt:\n{double}"
+    );
+
+    let dashed = make_line(LineStyle::Dashed);
+    assert!(
+        dashed.contains("[ 4 2 ] 0 d\n"),
+        "LineStyle::Dashed must emit PDF dash array:\n{dashed}"
+    );
+
+    let dotted = make_line(LineStyle::Dotted);
+    assert!(
+        dotted.contains("[ 1 2 ] 0 d\n"),
+        "LineStyle::Dotted must emit PDF dot array:\n{dotted}"
+    );
+}
+
+#[test]
 fn rotated_text_wraps_in_a_transform() {
     let s = content_of(DrawOp::Text(TextRun {
         bounds: rpt_model::Rect {
