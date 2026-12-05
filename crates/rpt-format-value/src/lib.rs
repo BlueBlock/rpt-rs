@@ -161,6 +161,8 @@ impl Locale {
             reserve_sign: false,
             reverse_sign: false,
             zero_value: None,
+            decimal_sep_override: None,
+            thousands_sep_override: None,
         }
     }
 }
@@ -501,6 +503,24 @@ pub struct NumberFormat {
     /// the zero normally. It replaces the whole rendering, currency symbol included, but yields to
     /// [`suppress_if_zero`](Self::suppress_if_zero), which blanks the field outright.
     pub zero_value: Option<String>,
+    /// Optional explicit decimal separator string (SDK `DecimalSymbol`). When `Some`, replaces
+    /// [`decimal_sep`](Self::decimal_sep) verbatim — including `Some("")`, which butts the
+    /// fractional digits directly onto the integer part with no separator. `None` uses
+    /// [`decimal_sep`](Self::decimal_sep).
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub decimal_sep_override: Option<String>,
+    /// Optional explicit thousands separator string (SDK `ThousandSymbol`). When `Some`, replaces
+    /// [`thousands_sep`](Self::thousands_sep) verbatim — including `Some("")`, which emits no
+    /// separator even when [`use_thousands`](Self::use_thousands) is `true`. `None` uses
+    /// [`thousands_sep`](Self::thousands_sep).
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub thousands_sep_override: Option<String>,
 }
 
 impl Default for NumberFormat {
@@ -516,6 +536,8 @@ impl Default for NumberFormat {
             reserve_sign: false,
             reverse_sign: false,
             zero_value: None,
+            decimal_sep_override: None,
+            thousands_sep_override: None,
         }
     }
 }
@@ -663,12 +685,19 @@ pub fn format_number(value: f64, spec: &NumberFormat) -> String {
     if !spec.leading_zero && int_part == 0 && spec.decimals > 0 {
         int_str.clear();
     } else if spec.use_thousands {
-        int_str = group_thousands(&int_str, spec.thousands_sep);
+        match spec.thousands_sep_override.as_deref() {
+            Some("") => {}
+            Some(sep) => int_str = group_thousands_str(&int_str, sep),
+            None => int_str = group_thousands(&int_str, spec.thousands_sep),
+        }
     }
 
     let mut body = int_str;
     if spec.decimals > 0 {
-        body.push(spec.decimal_sep);
+        match spec.decimal_sep_override.as_deref() {
+            Some(sep) => body.push_str(sep),
+            None => body.push(spec.decimal_sep),
+        }
         body.push_str(&format!(
             "{frac_part:0width$}",
             width = spec.decimals as usize
@@ -817,11 +846,16 @@ pub fn format_picture_in(
 // --- helpers ---
 
 fn group_thousands(digits: &str, sep: char) -> String {
+    let mut buf = [0u8; 4];
+    group_thousands_str(digits, sep.encode_utf8(&mut buf))
+}
+
+fn group_thousands_str(digits: &str, sep: &str) -> String {
     let bytes = digits.as_bytes();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    let mut out = String::with_capacity(digits.len() + (digits.len() / 3) * sep.len());
     for (i, b) in bytes.iter().enumerate() {
         if i > 0 && (bytes.len() - i).is_multiple_of(3) {
-            out.push(sep);
+            out.push_str(sep);
         }
         out.push(*b as char);
     }
@@ -1116,6 +1150,28 @@ mod tests {
             ..NumberFormat::default()
         };
         assert_eq!(format_number(1234.5, &euro), "1.234,50");
+    }
+
+    #[test]
+    fn explicit_empty_separator_overrides_suppress_separators() {
+        let empty = NumberFormat {
+            decimals: 2,
+            use_thousands: true,
+            decimal_sep_override: Some(String::new()),
+            thousands_sep_override: Some(String::new()),
+            ..NumberFormat::default()
+        };
+        assert_eq!(format_number(8_057_519.69, &empty), "805751969");
+        assert_eq!(format_number(-4_175_412.53, &empty), "-417541253");
+
+        let custom = NumberFormat {
+            decimals: 2,
+            use_thousands: true,
+            decimal_sep_override: Some(",".to_string()),
+            thousands_sep_override: Some(" ".to_string()),
+            ..NumberFormat::default()
+        };
+        assert_eq!(format_number(12345.67, &custom), "12 345,67");
     }
 
     #[test]

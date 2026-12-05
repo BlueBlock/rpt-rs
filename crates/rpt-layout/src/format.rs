@@ -173,11 +173,14 @@ fn numeric_spec(fmt: Option<&FieldFormat>, vt: FieldValueType, loc: &Locale) -> 
             // Whether a value below one keeps its integer `0` is one of the Windows regional number
             // settings, so it belongs inside the system-defaults gate with the rest of them.
             nf.leading_zero = slot.use_lead_zero;
+            // Explicit decimal/thousand separator strings (including `""`) win over locale defaults.
+            nf.decimal_sep_override = Some(slot.decimal_symbol.clone());
+            nf.thousands_sep_override = Some(slot.thousand_symbol.clone());
         }
         // The sign flip and the zero literal have no regional counterpart — they are Crystal-only
         // display rules, so a field that otherwise defers to the host settings still applies them.
         nf.reverse_sign = slot.display_reverse_sign;
-        nf.zero_value = zero_value_override(&slot.zero_value_string);
+        nf.zero_value = zero_value_override(&slot.zero_value_string, !f.common.use_system_defaults);
     }
     nf
 }
@@ -186,12 +189,17 @@ fn numeric_spec(fmt: Option<&FieldFormat>, vt: FieldValueType, loc: &Locale) -> 
 /// a string to print.
 const ZERO_VALUE_UNSET: &str = "<Default Format>";
 
-/// The stored `ZeroValueString` as a display override, or `None` to format the zero normally. Both
-/// the engine's marker and an empty value (a field whose leaf carries no zero literal at all) mean
-/// "no override".
-fn zero_value_override(stored: &str) -> Option<String> {
-    if stored.is_empty() || stored == ZERO_VALUE_UNSET {
+/// The stored `ZeroValueString` as a display override, or `None` to format the zero normally.
+///
+/// The engine's unset marker (`<Default Format>`) always means "no override". An empty string on a
+/// field that defers to system defaults (`explicit == false`) also means "no override" (synthetic
+/// or unauthored leaf), whereas an explicit field (`use_system_defaults == false`) with an empty
+/// `ZeroValueString` renders zero as blank (`Some("")`), matching the native engine.
+fn zero_value_override(stored: &str, explicit: bool) -> Option<String> {
+    if stored == ZERO_VALUE_UNSET {
         None
+    } else if stored.is_empty() {
+        explicit.then(String::new)
     } else {
         Some(stored.to_string())
     }
@@ -547,6 +555,12 @@ mod tests {
     fn explicit_fmt() -> FieldFormat {
         let mut f = FieldFormat::default();
         f.common.use_system_defaults = false;
+        f.numeric.decimal_symbol = ".".to_string();
+        f.numeric.thousand_symbol = ",".to_string();
+        f.numeric.zero_value_string = "<Default Format>".to_string();
+        f.currency_numeric.decimal_symbol = ".".to_string();
+        f.currency_numeric.thousand_symbol = ",".to_string();
+        f.currency_numeric.zero_value_string = "<Default Format>".to_string();
         f.date.day_of_week = DayOfWeekFormat::NoDayOfWeek;
         f.date.first_separator = "/".to_string();
         f.date.second_separator = "/".to_string();
@@ -1475,6 +1489,43 @@ mod tests {
         let loc = Locale::from_tag("en-US");
         let spec = field_format_spec(Some(&fmt), FieldValueType::Number, &loc);
         assert_eq!(render_value(&Value::Number(0.0), &spec, &loc), " 0.00");
+    }
+
+    /// An explicit field (`use_system_defaults == false`) honours stored `DecimalSymbol`,
+    /// `ThousandSymbol`, and `ZeroValueString` verbatim — including empty strings, which omit
+    /// separators and blank zero values just as the native engine does.
+    #[test]
+    fn explicit_numeric_symbols_honour_custom_and_empty_strings() {
+        let loc = Locale::from_tag("en-US");
+
+        // Empty symbols and empty zero string (as stored on explicit fields that omit separators).
+        let mut empty = explicit_fmt();
+        empty.numeric.decimal_places = 2;
+        empty.numeric.thousands_separator = true;
+        empty.numeric.use_lead_zero = false;
+        empty.numeric.decimal_symbol = String::new();
+        empty.numeric.thousand_symbol = String::new();
+        empty.numeric.zero_value_string = String::new();
+        let spec = field_format_spec(Some(&empty), FieldValueType::Number, &loc);
+        assert_eq!(
+            render_value(&Value::Number(8_057_519.69), &spec, &loc),
+            " 805751969"
+        );
+        assert_eq!(
+            render_value(&Value::Number(-4_175_412.53), &spec, &loc),
+            "-417541253"
+        );
+        assert_eq!(render_value(&Value::Number(0.0), &spec, &loc), "");
+
+        // Explicit European separators override an en-US render locale.
+        let mut euro = explicit_fmt();
+        euro.numeric.decimal_symbol = ",".to_string();
+        euro.numeric.thousand_symbol = ".".to_string();
+        let spec = field_format_spec(Some(&euro), FieldValueType::Number, &loc);
+        assert_eq!(
+            render_value(&Value::Number(1234.5), &spec, &loc),
+            " 1.234,50"
+        );
     }
 
     #[test]

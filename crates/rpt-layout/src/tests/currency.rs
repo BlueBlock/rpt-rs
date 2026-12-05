@@ -14,6 +14,9 @@ fn currency_field(name: &str, reference: &str, symbol: &str, per_page: bool) -> 
     fmt.currency_numeric.currency_symbol = CurrencySymbolFormat::FloatingSymbol;
     fmt.currency_numeric.currency_symbol_text = symbol.to_string();
     fmt.currency_numeric.decimal_places = 2;
+    fmt.currency_numeric.decimal_symbol = ".".to_string();
+    fmt.currency_numeric.thousand_symbol = ",".to_string();
+    fmt.currency_numeric.zero_value_string = "<Default Format>".to_string();
     fmt.currency_numeric.one_currency_symbol_per_page = per_page;
     if let ReportObjectKind::Field(f) = &mut o.kind {
         f.value_type = FieldValueType::Currency;

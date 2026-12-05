@@ -88,6 +88,9 @@ fn formula_field_honours_stored_currency_format() {
         },
         currency_numeric: NumericFieldFormat {
             decimal_places: 2,
+            decimal_symbol: ".".into(),
+            thousand_symbol: ",".into(),
+            zero_value_string: "<Default Format>".into(),
             currency_symbol: CurrencySymbolFormat::FixedSymbol,
             currency_symbol_text: "$".into(),
             ..Default::default()

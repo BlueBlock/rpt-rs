@@ -206,6 +206,9 @@ fn crosstab_template_sizes_cells_and_paginates_horizontally_and_vertically() {
     cur_fmt.currency_numeric.currency_symbol = CurrencySymbolFormat::FloatingSymbol;
     cur_fmt.currency_numeric.currency_symbol_text = "$".into();
     cur_fmt.currency_numeric.decimal_places = 2;
+    cur_fmt.currency_numeric.decimal_symbol = ".".into();
+    cur_fmt.currency_numeric.thousand_symbol = ",".into();
+    cur_fmt.currency_numeric.zero_value_string = "<Default Format>".into();
 
     let col_hdr = make_field(
         1300,
