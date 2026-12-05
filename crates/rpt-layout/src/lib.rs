@@ -394,6 +394,11 @@ pub(crate) struct Formatter<'a> {
     checkpoints: Vec<PageCheckpoint>,
     cur: Page,
     cursor_y: i32,
+    /// The vertical cursor right after the repeating page header on an otherwise empty page. A flow
+    /// band or `KeepGroupTogether` group knows the page already holds body content iff
+    /// `cursor_y > page_body_top`, preventing blank pages when a group taller than one page starts
+    /// at the top of a fresh page with a page header.
+    page_body_top: i32,
     page_number: i64,
     record_number: i64,
     /// The detail record currently in scope during the print walk. A page header/footer resolves its
@@ -631,6 +636,7 @@ impl<'a> Formatter<'a> {
             checkpoints: Vec::new(),
             cur,
             cursor_y: 0,
+            page_body_top: 0,
             page_number: 0,
             record_number: 0,
             current_row: None,

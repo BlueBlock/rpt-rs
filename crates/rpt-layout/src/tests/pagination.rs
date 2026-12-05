@@ -817,6 +817,75 @@ fn without_keep_group_together_a_group_splits_across_the_page_break() {
 }
 
 #[test]
+fn keep_group_together_starts_oversized_group_on_fresh_page_without_blank_pages() {
+    use rpt_model::{Group, GroupAreaFormat};
+    // Page height 1200 with a 200-twip PageHeader (1000 twips of body per page).
+    // Group A (GH 300 + 1 detail 300 = 600 twips) prints on page 1; Group B (GH 300 + 4 details
+    // × 300 = 1500 twips) is taller than a whole page. With KeepGroupTogether, Group B still
+    // starts at the top of page 2 (rather than halfway down page 1) and then spills its final rows
+    // onto page 3, with no blank page emitted before it.
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(1200);
+    let mut g = Group::default();
+    g.condition_field = "t.grp".into();
+    report.data_definition.groups = vec![g];
+    let mut gh_area = area(
+        AreaSectionKind::GroupHeader,
+        vec![section(
+            AreaSectionKind::GroupHeader,
+            "GH",
+            300,
+            vec![text_object("H", "GH", 0)],
+        )],
+    );
+    let mut gaf = GroupAreaFormat::default();
+    gaf.keep_group_together = true;
+    gh_area.format.group = Some(gaf);
+    report.report_definition.areas = vec![
+        area(
+            AreaSectionKind::PageHeader,
+            vec![section(
+                AreaSectionKind::PageHeader,
+                "PH",
+                200,
+                vec![text_object("P", "PH", 0)],
+            )],
+        ),
+        gh_area,
+        area(
+            AreaSectionKind::Detail,
+            vec![section(
+                AreaSectionKind::Detail,
+                "Details",
+                300,
+                vec![text_object("Row", "line", 0)],
+            )],
+        ),
+    ];
+    let saved = saved_data(
+        &[("t.grp", FieldValueType::String)],
+        &[&["A"], &["B"], &["B"], &["B"], &["B"]],
+    );
+    let doc = rendered(&report, &saved);
+    assert_eq!(
+        doc.pages.len(),
+        3,
+        "Group A on p1, oversized Group B starts on p2 and spills onto p3"
+    );
+    assert_eq!(page_text_tops(&doc.pages[0], "GH").len(), 1);
+    assert_eq!(page_text_tops(&doc.pages[0], "line").len(), 1);
+    assert_eq!(
+        page_text_tops(&doc.pages[1], "GH"),
+        vec![200],
+        "oversized Group B starts right under the PageHeader on page 2"
+    );
+    assert_eq!(page_text_tops(&doc.pages[1], "line").len(), 2);
+    assert_eq!(page_text_tops(&doc.pages[2], "GH").len(), 0);
+    assert_eq!(page_text_tops(&doc.pages[2], "line").len(), 2);
+}
+
+#[test]
 fn print_at_bottom_of_page_pins_a_footer_to_the_body_bottom() {
     // A report footer with PrintAtBottomOfPage is pinned against the bottom of the body (above where a
     // page footer would sit), not printed directly under the last detail.

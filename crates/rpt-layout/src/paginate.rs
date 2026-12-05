@@ -707,10 +707,13 @@ impl<'a> Formatter<'a> {
     }
 
     /// Keep Group Together: measure the whole group subtree and, if it won't fit in the space left on
-    /// the current page but *would* fit on a fresh page, move it to a new page before its header. A
-    /// group taller than a whole page is left to paginate naturally (forcing a break wouldn't help).
-    /// Measured from static design heights only — resolving can-grow content here would re-fire
-    /// `WhilePrintingRecords` variable writes, so growth is deliberately not anticipated.
+    /// the current page, move it to a new page before its header whenever the current page already
+    /// holds body content (or a report header). Even a group taller than a single page starts at the
+    /// top of a fresh page (matching the native engine) and then spills across subsequent pages,
+    /// while a group already at the top of a fresh page (`cursor_y == page_body_top`) starts
+    /// immediately so no blank page is ever emitted. Measured from static design heights only —
+    /// resolving can-grow content here would re-fire `WhilePrintingRecords` variable writes, so
+    /// growth is deliberately not anticipated.
     fn keep_group_together(&mut self, g: &GroupInstance) {
         let keep = self
             .bands
@@ -721,8 +724,7 @@ impl<'a> Formatter<'a> {
             return;
         }
         let height = self.measure_group_height(g);
-        let body_height = self.body_bottom;
-        if height <= body_height && self.cursor_y + height > self.body_bottom && self.cursor_y > 0 {
+        if self.cursor_y + height > self.body_bottom && self.cursor_y > self.page_body_top {
             self.finish_page();
             self.begin_page();
         }
@@ -1083,6 +1085,7 @@ impl<'a> Formatter<'a> {
         self.cur = Page::new(self.page_number as u32, self.page_size);
         self.cur.origin = self.origin;
         self.cursor_y = 0;
+        self.page_body_top = 0;
         // An underlay section is drawn once, on the page it lands on; a span left open by a page
         // turn has nothing left to back, so the new page starts with none.
         self.underlay_spans.clear();
@@ -1127,6 +1130,7 @@ impl<'a> Formatter<'a> {
         self.resume_spans();
         if !self.in_report_header {
             self.emit_page_header();
+            self.page_body_top = self.cursor_y;
         }
     }
 
@@ -1195,8 +1199,12 @@ impl<'a> Formatter<'a> {
                 }
             }
         }
+        let had_rh = self.cursor_y > 0;
         self.in_report_header = false;
         self.emit_page_header();
+        if !had_rh {
+            self.page_body_top = self.cursor_y;
+        }
     }
 
     pub(crate) fn finish_page(&mut self) {
