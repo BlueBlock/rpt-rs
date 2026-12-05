@@ -398,12 +398,18 @@ fn resolve_run(
             .unwrap_or_else(|| render_value_default(&group_name_value(text, state), loc));
     }
     // Any other parenthesized form is a summary (`Sum ({field})`); a bare name is a special field.
-    let value = if text.contains('(') {
-        summary_value(text, state)
-    } else {
-        special_value(text, report, ctx, state)
-    };
-    render_value_default(&value, loc)
+    if text.contains('(') {
+        let value = summary_value(text, state);
+        return render_value_in(&value, fmt, loc);
+    }
+    let value = special_value(text, report, ctx, state);
+    if let Some(vt) =
+        rpt_model::SpecialFieldType::from_name(text).map(rpt_model::SpecialFieldType::value_type)
+    {
+        let spec = field_format_spec(fmt, vt, loc);
+        return render_value(&value, &spec, loc);
+    }
+    render_value_in(&value, fmt, loc)
 }
 
 /// Stored conditional-format formula names, keyed exactly as `rpt-reader` decodes them from the record
@@ -1359,6 +1365,62 @@ mod tests {
         assert_eq!(
             render(Some(G::Monthly), Value::Str("East".into())),
             ("East".into(), "East".into())
+        );
+    }
+
+    #[test]
+    fn embedded_special_and_summary_runs_honour_value_type_and_format() {
+        use rpt_model::{CommonFieldFormat, CurrencySymbolFormat, NumericFieldFormat};
+
+        let report = Report::default();
+        let locale = Locale::from_tag("en-US");
+        let diag = DiagSink::default();
+        let state = ResolveState {
+            page_number: 3,
+            record_number: 42,
+            grand_summaries: Rc::new(vec![summ("t.amt", 1234.5)]),
+            ..ResolveState::default()
+        };
+
+        // Integer special fields embedded in TextObjects must render as integers, not `3.00`.
+        assert_eq!(
+            resolve_run("PageNumber", None, &report, None, &state, &locale, &diag),
+            "3"
+        );
+        assert_eq!(
+            resolve_run("RecordNumber", None, &report, None, &state, &locale, &diag),
+            "42"
+        );
+
+        // Embedded summary runs honour their stored FieldFormat (e.g. currency symbol + decimals).
+        let fmt = FieldFormat {
+            common: CommonFieldFormat {
+                use_system_defaults: false,
+                ..Default::default()
+            },
+            numeric: NumericFieldFormat {
+                decimal_places: 2,
+                thousands_separator: true,
+                currency_symbol: CurrencySymbolFormat::FixedSymbol,
+                currency_symbol_text: "$".into(),
+                decimal_symbol: ".".into(),
+                thousand_symbol: ",".into(),
+                zero_value_string: "<Default Format>".into(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        assert_eq!(
+            resolve_run(
+                "Sum ({t.amt})",
+                Some(&fmt),
+                &report,
+                None,
+                &state,
+                &locale,
+                &diag
+            ),
+            "$1,234.50"
         );
     }
 }
