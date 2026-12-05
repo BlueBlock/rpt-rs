@@ -16,11 +16,11 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 /// Vertical squash of the pie face for the 3-D variant: the disc is drawn as an ellipse
 /// `ry = PIE_3D_TILT · rx`, faking a viewer looking down on the pie at an angle.
-const PIE_3D_TILT: f64 = 0.6;
+const PIE_3D_TILT: f64 = 0.65;
 /// Crust (rim) height for the 3-D variant, as a fraction of the pie radius.
-const PIE_3D_CRUST_FRAC: f64 = 0.16;
+const PIE_3D_CRUST_FRAC: f64 = 0.14;
 /// Shade factor applied to a slice's color on its extruded crust wall (a darker, shadowed rim).
-const PIE_3D_CRUST_SHADE: f32 = 0.65;
+const PIE_3D_CRUST_SHADE: f32 = 0.78;
 
 /// Build the draw-ops for a pie chart of `series` (category label → value): no axes/scale — each
 /// slice's sweep angle is `value / total × 360°`, drawn as a filled polygon wedge (the arc
@@ -175,9 +175,10 @@ fn depth_pie(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp> {
         angle += sweep;
     }
 
-    // Crust walls along the front rim only (`sin a > 0`, i.e. `a ∈ (0, π)`): each slice's outer edge
-    // extruded downward by `crust`, shaded darker. Drawn before the face so the ellipse overlaps the
-    // crust's upper edge.
+    // Crust walls along the front rim only (`sin a > 0`, i.e. `a ∈ (0, π)`): each visible slice
+    // emits one single closed curved-band polygon (top arc forward, bottom arc backward) so PDF
+    // rasterizers paint a smooth rim with no sub-pixel vertical seams between segments. Drawn
+    // before the face so the ellipse overlaps the crust's upper edge.
     for &(i, _, a0, a1, _) in &slices {
         let lo = a0.max(0.0);
         let hi = a1.min(PI);
@@ -186,63 +187,52 @@ fn depth_pie(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp> {
         }
         let steps = (((hi - lo) * rx / 30.0).ceil() as i32).clamp(1, 512);
         let wall = darken(slice_color(i), PIE_3D_CRUST_SHADE);
-        for s in 0..steps {
-            let aa = lo + (hi - lo) * (s as f64 / steps as f64);
-            let ab = lo + (hi - lo) * ((s + 1) as f64 / steps as f64);
-            let (tax, tay) = (cxf + rx * aa.cos(), cyf + ry * aa.sin());
-            let (tbx, tby) = (cxf + rx * ab.cos(), cyf + ry * ab.sin());
-            ops.push(DrawOp::Polygon(PolygonOp {
-                points: vec![
-                    Point {
-                        x: Twips(tax as i32),
-                        y: Twips(tay as i32),
-                    },
-                    Point {
-                        x: Twips(tbx as i32),
-                        y: Twips(tby as i32),
-                    },
-                    Point {
-                        x: Twips(tbx as i32),
-                        y: Twips((tby + crust) as i32),
-                    },
-                    Point {
-                        x: Twips(tax as i32),
-                        y: Twips((tay + crust) as i32),
-                    },
-                ],
-                closed: true,
-                fill: Some(wall.into()),
-                stroke: None,
-                source: src(),
-            }));
+        let mut points = Vec::with_capacity((steps as usize + 1) * 2);
+        for s in 0..=steps {
+            let a = lo + (hi - lo) * (s as f64 / steps as f64);
+            points.push(Point {
+                x: Twips((cxf + rx * a.cos()).round() as i32),
+                y: Twips((cyf + ry * a.sin()).round() as i32),
+            });
         }
+        for s in (0..=steps).rev() {
+            let a = lo + (hi - lo) * (s as f64 / steps as f64);
+            points.push(Point {
+                x: Twips((cxf + rx * a.cos()).round() as i32),
+                y: Twips((cyf + ry * a.sin() + crust).round() as i32),
+            });
+        }
+        ops.push(DrawOp::Polygon(PolygonOp {
+            points,
+            closed: true,
+            fill: Some(wall.into()),
+            stroke: None,
+            source: src(),
+        }));
     }
 
-    // The tilted ellipse face: a wedge per slice, plus its labels.
+    // The tilted ellipse face: a seamless wedge per slice (no white separator halo over the crust),
+    // plus its labels.
     for &(i, label, a0, a1, frac) in &slices {
         let sweep = a1 - a0;
         let steps = ((sweep * rx / 30.0).ceil() as i32).clamp(2, 512);
         let mut points = Vec::with_capacity(steps as usize + 2);
         points.push(Point {
-            x: Twips(cxf as i32),
-            y: Twips(cyf as i32),
+            x: Twips(cxf.round() as i32),
+            y: Twips(cyf.round() as i32),
         });
         for s in 0..=steps {
             let a = a0 + sweep * (s as f64 / steps as f64);
             points.push(Point {
-                x: Twips((cxf + rx * a.cos()) as i32),
-                y: Twips((cyf + ry * a.sin()) as i32),
+                x: Twips((cxf + rx * a.cos()).round() as i32),
+                y: Twips((cyf + ry * a.sin()).round() as i32),
             });
         }
         ops.push(DrawOp::Polygon(PolygonOp {
             points,
             closed: true,
             fill: Some(slice_color(i).into()),
-            stroke: Some(Stroke {
-                color: WHITE,
-                width: SLICE_BORDER_W,
-                style: LineStyle::Single,
-            }),
+            stroke: None,
             source: src(),
         }));
         let mid = a0 + sweep / 2.0;
@@ -475,6 +465,13 @@ mod tests {
             })
             .collect();
         assert!(!crust_polys.is_empty(), "some crust is drawn");
+        // One continuous curved-band polygon per front-facing slice (at most one per slice), never
+        // dozens of per-segment quads that produce anti-aliasing seams.
+        assert!(
+            crust_polys.len() <= series().len(),
+            "one unified crust band per front slice, got {}",
+            crust_polys.len()
+        );
         for p in &crust_polys {
             // Endpoint segments touch the centre line where `sin a = 0`; allow a twip of rounding.
             assert!(
