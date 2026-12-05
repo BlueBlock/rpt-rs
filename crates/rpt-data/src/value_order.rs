@@ -10,17 +10,16 @@ use std::cmp::Ordering;
 /// boolean values compare by their natural order; numbers compare numerically; only genuinely mixed
 /// types fall back to the canonical key text.
 ///
-/// Strings compare by **case-sensitive** Unicode-scalar order (so uppercase ASCII sorts before
-/// lowercase, and `"abc"` / `"ABC"` are distinct group buckets). This one comparison drives record
-/// sort, group ordering, and group bucketing together, so they never disagree. A locale- or
-/// case-insensitive collation is not modelled; case-sensitivity is the fixed default.
+/// Strings compare **case-insensitively** first (matching Crystal's default dictionary collation so
+/// `"Ukraine" < "United Arab Emirates" < "USA"`), with an exact Unicode-scalar tiebreak so
+/// case-differing strings still form a strict total order (`"A" < "a"`, `"ABC" < "abc"`) and keep
+/// distinct [`value_key`] buckets.
 pub fn compare_values(a: &Value, b: &Value) -> Ordering {
     match (a, b) {
         (Value::Null, Value::Null) => Ordering::Equal,
         (Value::Null, _) => Ordering::Less,
         (_, Value::Null) => Ordering::Greater,
-        // Case-sensitive Unicode-scalar order (see the type-level note above).
-        (Value::Str(x), Value::Str(y)) => x.cmp(y),
+        (Value::Str(x), Value::Str(y)) => compare_str_case_insensitive(x, y),
         (Value::Bool(x), Value::Bool(y)) => x.cmp(y),
         (Value::Date(x), Value::Date(y)) => x.cmp(y),
         (Value::Time(x), Value::Time(y)) => x.cmp(y),
@@ -29,6 +28,25 @@ pub fn compare_values(a: &Value, b: &Value) -> Ordering {
             (Some(x), Some(y)) => x.partial_cmp(&y).unwrap_or(Ordering::Equal),
             _ => value_key(a).cmp(&value_key(b)),
         },
+    }
+}
+
+/// Case-insensitive primary comparison with an exact Unicode-scalar tiebreak: allocates nothing and
+/// yields standard dictionary ordering (`"Ukraine" < "United Arab Emirates" < "USA"`) while
+/// remaining a strict total order (`"A" < "a"`, `"ABC" < "abc"`).
+fn compare_str_case_insensitive(x: &str, y: &str) -> Ordering {
+    let mut xi = x.chars().flat_map(char::to_lowercase);
+    let mut yi = y.chars().flat_map(char::to_lowercase);
+    loop {
+        match (xi.next(), yi.next()) {
+            (Some(a), Some(b)) => match a.cmp(&b) {
+                Ordering::Equal => continue,
+                non_eq => return non_eq,
+            },
+            (None, Some(_)) => return Ordering::Less,
+            (Some(_), None) => return Ordering::Greater,
+            (None, None) => return x.cmp(y),
+        }
     }
 }
 
@@ -77,15 +95,19 @@ mod tests {
     }
 
     #[test]
-    fn strings_compare_case_sensitively() {
-        // Pinned decision: string ordering is case-sensitive Unicode-scalar order (uppercase ASCII
-        // sorts before lowercase). The same comparison and key drive record sort, group ordering, and
-        // group bucketing, so case-differing values land in distinct buckets. A locale/case-insensitive
-        // collation is not modelled.
+    fn strings_compare_case_insensitively_with_exact_tiebreak() {
         let s = |t: &str| Value::Str(t.to_string());
+        // Dictionary collation: all-caps acronyms sort alphabetically with mixed-case words.
+        assert_eq!(compare_values(&s("Ukraine"), &s("USA")), Ordering::Less);
+        assert_eq!(
+            compare_values(&s("United Arab Emirates"), &s("USA")),
+            Ordering::Less
+        );
+        assert_eq!(compare_values(&s("USA"), &s("Venezuela")), Ordering::Less);
+        // Exact Unicode-scalar tiebreak keeps same-letter different-case strings strictly ordered…
         assert_eq!(compare_values(&s("A"), &s("a")), Ordering::Less);
         assert_eq!(compare_values(&s("abc"), &s("ABC")), Ordering::Greater);
-        // Case-differing strings are distinct group buckets (distinct keys)…
+        // …and distinct group buckets (distinct keys)…
         assert_ne!(value_key(&s("abc")), value_key(&s("ABC")));
         // …while identical strings tie and share a bucket.
         assert_eq!(compare_values(&s("x"), &s("x")), Ordering::Equal);
