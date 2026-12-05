@@ -11,7 +11,7 @@ use super::common::{
 };
 #[cfg(test)]
 use rpt_model::Rect;
-use rpt_model::{Color, Twips};
+use rpt_model::Twips;
 use rpt_pages::{DrawOp, LineOp, Point, PolygonOp, Stroke};
 
 /// Build the draw-ops for an area chart of `series` (category label → value): the shared axis frame,
@@ -53,21 +53,12 @@ pub(crate) fn area_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp>
         x: point(series.len() as i32 - 1, series[series.len() - 1].1).x,
         y: Twips(f.plot_bottom),
     });
-    // A light tint of the series color for the fill: the series color blended toward white and
-    // painted opaque, so the fill reads as a wash under the opaque polyline without depending on a
-    // backend's alpha compositing.
+    // Solid opaque series fill matching the engine's area ribbon.
     let base = PALETTE[0];
-    let blend = |c: u8| (c as f64 * 0.25 + 255.0 * 0.75) as u8;
-    let tint = Color {
-        a: 255,
-        r: blend(base.r),
-        g: blend(base.g),
-        b: blend(base.b),
-    };
     ops.push(DrawOp::Polygon(PolygonOp {
         points: fill,
         closed: true,
-        fill: Some(tint.into()),
+        fill: Some(base.into()),
         stroke: None,
         source: src(),
     }));

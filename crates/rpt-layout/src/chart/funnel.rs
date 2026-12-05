@@ -1,25 +1,24 @@
-//! Funnel chart: proportional horizontal bands stacked top-to-bottom, each band's width scaled by
-//! its value relative to the series maximum. Each band is a trapezoid whose top edge is this value's
-//! width and whose bottom edge is the next value's width, so a descending series tapers to a tip.
-//! No axes.
+//! Funnel chart: an inverted cone tapering to a bottom spout, sliced horizontally so each slice's
+//! vertical height is proportional to its share of the series total. No axes.
 
 #[cfg(test)]
 use super::common::AxisTitles;
-use super::common::{fmt_val, title_op, ChartCtx, LABEL_PT, PALETTE, SLICE_BORDER_W, WHITE};
+use super::common::{fmt_val, title_op, ChartCtx, LABEL_PT, PALETTE, WHITE};
 use rpt_model::{Rect, Twips};
-use rpt_pages::{DrawOp, FontSpec, Point, PolygonOp, Stroke, TextAlign, TextRun};
+use rpt_pages::{DrawOp, FontSpec, Point, PolygonOp, TextAlign, TextRun};
 
-/// Build the draw-ops for a funnel chart of `series` (category label → value): stacked proportional
-/// bands, widest at the top and tapering down, each band a centered trapezoid from this value's width
-/// (top edge) to the next value's width (bottom edge). Bands are palette-cycled with a thin white
-/// separator. The category label always draws; `show_labels` gates the per-band value label. Returns
-/// an empty vec if `series` is empty or every value is ≤ 0.
+/// Fraction of the funnel's total height occupied by the tapering cone above the vertical spout.
+const CONE_FRAC: f64 = 0.88;
+/// Width of the vertical spout as a fraction of the funnel's top width.
+const NECK_WIDTH_FRAC: f64 = 0.11;
+
+/// Build the draw-ops for a funnel chart of `series` (category label → value): an inverted cone
+/// tapering to a narrow bottom spout, sliced horizontally with each slice's vertical height
+/// proportional to its share of the series total. `show_labels` gates per-slice value labels.
+/// Returns an empty vec if `series` is empty or the sum of non-negative values is ≤ 0.
 pub(crate) fn funnel_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawOp> {
-    let max = series
-        .iter()
-        .map(|(_, v)| v.max(0.0))
-        .fold(0.0_f64, f64::max);
-    if series.is_empty() || max <= 0.0 {
+    let total: f64 = series.iter().map(|(_, v)| v.max(0.0)).sum();
+    if series.is_empty() || total <= 0.0 {
         return Vec::new();
     }
     let &ChartCtx {
@@ -43,30 +42,70 @@ pub(crate) fn funnel_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawO
         ops.push(title_op(style, rl, rt + pad / 2, rw, title_h, title, &src));
     }
 
-    let cx = rl + rw / 2;
     let plot_top = rt + title_h + pad;
     let plot_h = (rt + rh - pad - plot_top).max(1);
-    let plot_w = (rw - 2 * pad).max(1) as f64;
+    let plot_w = (rw - 2 * pad).max(1);
+    let side = plot_w.min(plot_h) as f64;
+    let cx = rl + rw / 2;
+    let top_y = plot_top + ((plot_h as f64 - side) / 2.0) as i32;
+    let cone_h = side * CONE_FRAC;
+    let neck_y = top_y + cone_h as i32;
+    let neck_hw = (side * NECK_WIDTH_FRAC / 2.0) as i32;
 
-    let n = series.len();
-    let band_h = plot_h / n as i32;
-    // Each value's band width, scaled so the largest value fills the plot width.
-    let width_of = |v: f64| (v.max(0.0) / max) * plot_w;
-
-    for (i, (label, val)) in series.iter().enumerate() {
-        let top_w = width_of(*val);
-        // The bottom edge is the next value's width; the final band tapers to a tip.
-        let bot_w = if i + 1 < n {
-            width_of(series[i + 1].1)
+    // Half-width of the funnel silhouette at vertical offset `dy` from `top_y`.
+    let half_w_at = |dy: f64| -> i32 {
+        if dy >= cone_h {
+            neck_hw
         } else {
-            top_w * 0.6
-        };
-        let ty = plot_top + i as i32 * band_h;
-        let by = ty + band_h;
-        let hw_top = (top_w / 2.0) as i32;
-        let hw_bot = (bot_w / 2.0) as i32;
-        ops.push(DrawOp::Polygon(PolygonOp {
-            points: vec![
+            let t = (dy / cone_h).clamp(0.0, 1.0);
+            let frac = 1.0 - t * (1.0 - NECK_WIDTH_FRAC);
+            (side * frac / 2.0) as i32
+        }
+    };
+
+    let mut acc = 0.0_f64;
+    for (i, (_, val)) in series.iter().enumerate() {
+        let v = val.max(0.0);
+        let dy0 = (acc / total) * side;
+        acc += v;
+        let dy1 = (acc / total) * side;
+        if dy1 <= dy0 {
+            continue;
+        }
+        let ty = top_y + dy0 as i32;
+        let by = top_y + dy1 as i32;
+        let hw_top = half_w_at(dy0);
+        let hw_bot = half_w_at(dy1);
+
+        let points = if ty < neck_y && by > neck_y {
+            vec![
+                Point {
+                    x: Twips(cx - hw_top),
+                    y: Twips(ty),
+                },
+                Point {
+                    x: Twips(cx + hw_top),
+                    y: Twips(ty),
+                },
+                Point {
+                    x: Twips(cx + neck_hw),
+                    y: Twips(neck_y),
+                },
+                Point {
+                    x: Twips(cx + neck_hw),
+                    y: Twips(by),
+                },
+                Point {
+                    x: Twips(cx - neck_hw),
+                    y: Twips(by),
+                },
+                Point {
+                    x: Twips(cx - neck_hw),
+                    y: Twips(neck_y),
+                },
+            ]
+        } else {
+            vec![
                 Point {
                     x: Twips(cx - hw_top),
                     y: Twips(ty),
@@ -83,44 +122,40 @@ pub(crate) fn funnel_chart(cx: &ChartCtx, series: &[(String, f64)]) -> Vec<DrawO
                     x: Twips(cx - hw_bot),
                     y: Twips(by),
                 },
-            ],
+            ]
+        };
+
+        ops.push(DrawOp::Polygon(PolygonOp {
+            points,
             closed: true,
             fill: Some(PALETTE[i % PALETTE.len()].into()),
-            stroke: Some(Stroke {
-                color: WHITE,
-                width: SLICE_BORDER_W,
-                style: rpt_pages::LineStyle::Single,
-            }),
+            stroke: None,
             source: src(),
         }));
 
-        // Category (always) + value (gated) labels, centred in the band.
-        let mid_y = ty + band_h / 2;
-        let text = if show_labels {
-            format!("{}  {}", label, fmt_val(*val))
-        } else {
-            label.clone()
-        };
-        ops.push(DrawOp::Text(TextRun {
-            bounds: Rect {
-                left: Twips(cx - 1400),
-                top: Twips(mid_y - 100),
-                width: Twips(2800),
-                height: Twips(200),
-            },
-            text,
-            font: FontSpec {
-                family: "Arial".into(),
-                size_pt: style.scaled_pt(LABEL_PT),
-                ..Default::default()
-            },
-            color: WHITE,
-            align: TextAlign::Center,
-            rotation: 0.0,
-            metrics: None,
-            character_spacing: Twips(0),
-            source: src(),
-        }));
+        if show_labels {
+            let mid_y = (ty + by) / 2;
+            ops.push(DrawOp::Text(TextRun {
+                bounds: Rect {
+                    left: Twips(cx - 1400),
+                    top: Twips(mid_y - 100),
+                    width: Twips(2800),
+                    height: Twips(200),
+                },
+                text: fmt_val(*val),
+                font: FontSpec {
+                    family: "Arial".into(),
+                    size_pt: style.scaled_pt(LABEL_PT),
+                    ..Default::default()
+                },
+                color: WHITE,
+                align: TextAlign::Center,
+                rotation: 0.0,
+                metrics: None,
+                character_spacing: Twips(0),
+                source: src(),
+            }));
+        }
     }
 
     ops
@@ -139,12 +174,16 @@ mod tests {
         }
     }
 
-    /// The trapezoids in emit order (each is a 4-point closed polygon). Returns the top-edge width.
-    fn band_top_widths(ops: &[DrawOp]) -> Vec<i32> {
+    /// The funnel slices in emit order (4-vertex trapezoids or a 6-vertex spout slice). Returns
+    /// each slice's `(top_width, height, vertex_count)`.
+    fn slices(ops: &[DrawOp]) -> Vec<(i32, i32, usize)> {
         ops.iter()
             .filter_map(|o| match o {
-                DrawOp::Polygon(p) if p.closed && p.points.len() == 4 => {
-                    Some(p.points[1].x.0 - p.points[0].x.0)
+                DrawOp::Polygon(p) if p.closed && p.points.len() >= 4 => {
+                    let top_w = p.points[1].x.0 - p.points[0].x.0;
+                    let top_y = p.points[0].y.0;
+                    let bot_y = p.points.iter().map(|pt| pt.y.0).max().unwrap_or(top_y);
+                    Some((top_w, bot_y - top_y, p.points.len()))
                 }
                 _ => None,
             })
@@ -160,29 +199,32 @@ mod tests {
         .is_empty());
     }
 
-    /// n values → n trapezoid bands whose top widths decrease monotonically as the values decrease.
+    /// Slices always taper monotonically top-to-bottom (even for ascending values), their vertical
+    /// heights are proportional to their values, and the slice crossing the neck forms a 6-vertex
+    /// spout polygon.
     #[test]
-    fn bands_taper_with_decreasing_values() {
+    fn bands_taper_top_to_bottom_with_proportional_heights() {
         let s = vec![
-            ("Leads".into(), 100.0),
-            ("Qualified".into(), 60.0),
-            ("Proposals".into(), 25.0),
-            ("Won".into(), 10.0),
+            ("1/2024".into(), 10.0),
+            ("2/2024".into(), 30.0),
+            ("3/2024".into(), 60.0),
         ];
         let ops = funnel_chart(
-            &ChartCtx::test(rect(), "Sales", AxisTitles::default(), true),
+            &ChartCtx::test(rect(), "Orders", AxisTitles::default(), false),
             &s,
         );
-        let widths = band_top_widths(&ops);
-        assert_eq!(widths.len(), s.len(), "one trapezoid per value");
-        for w in widths.windows(2) {
-            assert!(w[0] > w[1], "widths taper: {widths:?}");
+        let sl = slices(&ops);
+        assert_eq!(sl.len(), 3, "one polygon per slice");
+        for w in sl.windows(2) {
+            assert!(w[0].0 > w[1].0, "top widths taper down: {sl:?}");
+            assert!(w[0].1 < w[1].1, "heights grow with value share: {sl:?}");
         }
+        assert_eq!(sl[2].2, 6, "bottom slice spanning neck has 6 vertices");
     }
 
-    /// With "show value" off, the bands and category labels draw, but the value text is dropped.
+    /// With "show value" off, no inline band text is drawn; with it on, value labels appear.
     #[test]
-    fn show_labels_false_omits_value_labels() {
+    fn show_labels_false_omits_inline_labels() {
         let s = vec![("Leads".into(), 100.0), ("Won".into(), 12.0)];
         let with = funnel_chart(
             &ChartCtx::test(rect(), "T", AxisTitles::default(), true),
@@ -200,7 +242,9 @@ mod tests {
         };
         assert!(has_value(&with, "12"), "value shown when enabled");
         assert!(!has_value(&without, "12"), "value omitted when disabled");
-        // Category labels remain in both.
-        assert!(has_value(&without, "Leads"), "category label remains");
+        assert!(
+            !has_value(&without, "Leads"),
+            "no inline text when disabled"
+        );
     }
 }

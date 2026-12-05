@@ -360,6 +360,7 @@ fn chart_ungrouped_report_renders_non_empty_series() {
     cdef.category_refs = vec!["t.region".into()];
     cdef.definition.data_axis_title = "Sum of amt".into();
     cdef.definition.graph_type = ChartGraphType::Funnel;
+    cdef.definition.legend_visible = true;
     let mut chart = ReportObject::default();
     chart.name = "Graph1".into();
     chart.bounds = Rect {
