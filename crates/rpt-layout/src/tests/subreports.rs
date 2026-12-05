@@ -453,6 +453,100 @@ fn page_header_waits_out_a_flowing_report_header() {
 }
 
 #[test]
+fn flowing_subreport_continuation_pages_clear_parent_page_header() {
+    // A tall subreport placed in the Report Footer (below the parent's repeating Page Header)
+    // flows across multiple parent pages. On every continuation page, the parent's Page Header
+    // prints at the top and the subreport's continuation rows must start BELOW the Page Header
+    // (`top >= page_header_height`), never colliding with it at y = 0.
+    let sr = subreport_rows("Sub", 20, 300); // 6000 twips tall
+    let mut sub_obj = ReportObject::default();
+    sub_obj.name = "SubObj".into();
+    sub_obj.bounds = Rect {
+        left: Twips(0),
+        top: Twips(0),
+        width: Twips(6000),
+        height: Twips(300),
+    };
+    let mut so = rpt_model::SubreportObject::default();
+    so.subreport_name = "Sub".into();
+    sub_obj.kind = ReportObjectKind::Subreport(so);
+
+    let mut main = Report::default();
+    main.print_options.content_width = Twips(12240);
+    main.print_options.content_height = Twips(2400);
+    main.report_definition.areas = vec![
+        area(
+            AreaSectionKind::PageHeader,
+            vec![section(
+                AreaSectionKind::PageHeader,
+                "PH",
+                500,
+                vec![text_object("Hdr", "PARENT_PH", 0)],
+            )],
+        ),
+        area(
+            AreaSectionKind::Detail,
+            vec![section(
+                AreaSectionKind::Detail,
+                "MainDetail",
+                200,
+                vec![db_field_object("Main", "t.x", 0)],
+            )],
+        ),
+        area(
+            AreaSectionKind::ReportFooter,
+            vec![section(
+                AreaSectionKind::ReportFooter,
+                "RF",
+                300,
+                vec![sub_obj],
+            )],
+        ),
+    ];
+    main.subreports = vec![sr];
+
+    let saved = saved_data(&[("t.x", FieldValueType::String)], &[&["M1"]]);
+    let ds = build_dataset(&SavedDataSource::new(&saved), &main.data_definition);
+    let formulas = rpt_data::compile_formulas(&main.data_definition);
+    let doc = layout(&main, &ds, &formulas);
+
+    assert!(
+        doc.pages.len() >= 3,
+        "subreport should flow across at least 3 pages, got {}",
+        doc.pages.len()
+    );
+    for (pi, page) in doc.pages.iter().enumerate().skip(1) {
+        let ph_tops: Vec<i32> = page
+            .ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Text(t) if t.text == "PARENT_PH" => Some(t.bounds.top.0),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            ph_tops,
+            vec![0],
+            "page {} carries parent PageHeader",
+            pi + 1
+        );
+        for op in &page.ops {
+            if let DrawOp::Text(t) = op {
+                if t.text.starts_with('R') {
+                    assert!(
+                        t.bounds.top.0 >= 500,
+                        "page {} subreport row {:?} at y={} collides with 500-twip PageHeader",
+                        pi + 1,
+                        t.text,
+                        t.bounds.top.0
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn oversized_single_row_force_advances_without_spinning() {
     // A subreport whose single object is taller than a whole page must still terminate: the flow
     // splitter force-advances past a row taller than the available height rather than looping forever.

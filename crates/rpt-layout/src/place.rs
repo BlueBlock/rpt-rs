@@ -839,10 +839,10 @@ impl Formatter<'_> {
         let mut max_instance: Option<u32> = None;
         for (ci, chunk) in chunks.iter().enumerate() {
             if ci > 0 {
-                // A child page break: each subsequent chunk starts a fresh parent page.
+                // A child page break: each subsequent chunk starts a fresh parent page (leaving
+                // `cursor_y` right below any repeating Page Header emitted by `begin_page`).
                 self.finish_page();
                 self.begin_page();
-                self.cursor_y = 0;
             }
             // Row boundaries = the distinct op-bottom Y values in the chunk (detail rows are stacked
             // bands, so op-bottoms cluster at row edges); a slice breaks at one of these.
@@ -854,9 +854,14 @@ impl Formatter<'_> {
             let mut y_lo = 0;
             let mut first_slice = true;
             loop {
-                // The first slice of a chunk anchors at the box top; a slice after a soft break starts
-                // at the top of the fresh page.
-                let parent_top = if first_slice { rect.top.0 } else { 0 };
+                // The first slice of the first chunk anchors at the box top; any subsequent slice
+                // or chunk starts at `cursor_y` (below the parent's repeating Page Header, or 0
+                // when there is none).
+                let parent_top = if ci == 0 && first_slice {
+                    rect.top.0
+                } else {
+                    self.cursor_y
+                };
                 first_slice = false;
                 // Available body height for this slice (`.max(1)` guarantees forward progress even if
                 // the box top sits at/below the body bottom, so the loop can never spin).
@@ -893,10 +898,10 @@ impl Formatter<'_> {
                         (parent_top + (chunk.height - slice_start)).min(self.body_bottom);
                     break;
                 }
-                // Soft break: the chunk overflows this page, so continue it on the next.
+                // Soft break: the chunk overflows this page, so continue it on the next (below any
+                // repeating Page Header emitted by `begin_page`).
                 self.finish_page();
                 self.begin_page();
-                self.cursor_y = 0;
             }
         }
         // Advance past the merged subreport ids so the parent's next placement id is unique.
