@@ -104,6 +104,8 @@ pub(super) enum RdRecord {
     SectionCondition,
     /// `0x0101` — the current object's font conditional-format formula slot array.
     FontCondition,
+    /// `0x00bf` — one Highlighting Expert rule on the current field object.
+    HighlightCondition,
     /// `0xec` — the current object's border styles + border/background colors.
     Border,
     /// `0xed` — wrapper parenting `0xec`; carries the border's color condition-formula slots
@@ -157,6 +159,7 @@ impl RdRecord {
             AREA_SECTION_FORMAT => RdRecord::AreaSectionFormat,
             SECTION_FORMAT_WRAPPER => RdRecord::SectionCondition,
             FONT_CONDITION_FORMAT => RdRecord::FontCondition,
+            HIGHLIGHT_CONDITION => RdRecord::HighlightCondition,
             BORDER => RdRecord::Border,
             BORDER_WRAPPER => RdRecord::BorderCondition,
             FONT_COLOR => RdRecord::FontColor,

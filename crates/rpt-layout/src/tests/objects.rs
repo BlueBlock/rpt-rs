@@ -696,3 +696,117 @@ fn group_footers_fall_back_to_reverse_when_names_do_not_pair() {
     assert_eq!(ordered[0][0].name, "yFooter");
     assert_eq!(ordered[1][0].name, "xFooter");
 }
+
+#[test]
+fn highlight_conditions_override_font_color_background_and_border() {
+    use rpt_model::{
+        Color, FieldObject, FieldRefKind, HighlightCondition, HighlightOperator,
+        LineStyle as RptLineStyle,
+    };
+
+    let red = Color {
+        a: 255,
+        r: 255,
+        g: 0,
+        b: 0,
+    };
+    let green = Color {
+        a: 255,
+        r: 0,
+        g: 128,
+        b: 0,
+    };
+    let silver = Color {
+        a: 255,
+        r: 192,
+        g: 192,
+        b: 192,
+    };
+    let black = Color {
+        a: 255,
+        r: 0,
+        g: 0,
+        b: 0,
+    };
+
+    let mut field = FieldObject::default();
+    field.data_source = "{t.amt}".into();
+    field.ref_kind = FieldRefKind::DatabaseField;
+    field.value_type = FieldValueType::Number;
+    field.font_color.color = black;
+    // Conditional Font_Color turns values < 1000 red; HighlightCondition overrides >= 100000 green
+    // and highlights values <= 50 with silver background + single border.
+    field.font_color.condition_formulas.push((
+        "Font_Color".into(),
+        "If {t.amt} < 1000 Then crRed Else crBlack".into(),
+    ));
+    field.highlights = vec![
+        HighlightCondition {
+            operator: HighlightOperator::LessOrEqual,
+            value1: "50.00".into(),
+            value2: "0.00".into(),
+            font_color: Some(red),
+            background_color: Some(silver),
+            border_style: RptLineStyle::SingleLine,
+        },
+        HighlightCondition {
+            operator: HighlightOperator::GreaterOrEqual,
+            value1: "100000.00".into(),
+            value2: "0.00".into(),
+            font_color: Some(green),
+            background_color: None,
+            border_style: RptLineStyle::NoLine,
+        },
+    ];
+
+    let mut obj = ReportObject::default();
+    obj.name = "Amt".into();
+    obj.bounds = Rect {
+        left: Twips(100),
+        top: Twips(0),
+        width: Twips(2000),
+        height: Twips(240),
+    };
+    obj.kind = ReportObjectKind::Field(Box::new(field));
+
+    let mut report = Report::default();
+    report.print_options.content_width = Twips(12240);
+    report.print_options.content_height = Twips(15840);
+    report.report_definition.areas = vec![area(
+        AreaSectionKind::Detail,
+        vec![section(AreaSectionKind::Detail, "Details", 300, vec![obj])],
+    )];
+
+    let saved = saved_data(
+        &[("t.amt", FieldValueType::Number)],
+        &[&["25"], &["500"], &["5000"], &["150000"]],
+    );
+    let ds = build_dataset(&SavedDataSource::new(&saved), &report.data_definition);
+    let formulas = rpt_data::compile_formulas(&report.data_definition);
+    let doc = layout(&report, &ds, &formulas);
+    let ops = &doc.pages[0].ops;
+
+    let text_colors: Vec<Color> = ops
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Text(t) => Some(t.color),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        text_colors,
+        vec![red, red, black, green],
+        "25 -> highlight red, 500 -> Font_Color red, 5000 -> default black, 150000 -> highlight green"
+    );
+
+    let bg_fills: usize = ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::Rect(r) if r.fill.is_some()))
+        .count();
+    let borders: usize = ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::Rect(r) if r.stroke.is_some()))
+        .count();
+    assert_eq!(bg_fills, 1, "only row 25 gets highlight silver fill");
+    assert_eq!(borders, 1, "only row 25 gets highlight border");
+}

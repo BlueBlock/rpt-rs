@@ -236,7 +236,8 @@ pub(crate) struct CurrencyMark {
 }
 
 /// [`field_text`], plus a [`CurrencyMark`] when the field asks for one currency symbol per page and
-/// the value actually rendered through a currency spec.
+/// the value actually rendered through a currency spec, and the resolved [`Value`] for Highlighting
+/// Expert evaluation (avoiding a second field evaluation).
 pub(crate) fn field_text_marked(
     report: &Report,
     obj: &FieldObject,
@@ -244,12 +245,13 @@ pub(crate) fn field_text_marked(
     state: &ResolveState,
     loc: &Locale,
     diag: &DiagSink,
-) -> (String, Option<CurrencyMark>) {
+) -> (String, Option<CurrencyMark>, Value) {
     // A date group's name is printed at the group's own granularity, which no date format spec can
     // express — the period-start key still carries the day the engine drops.
     if obj.ref_kind == FieldRefKind::GroupName {
         if let Some(text) = group_name_display(&obj.data_source, report, state) {
-            return (text, None);
+            let val = Value::Str(text.clone());
+            return (text, None, val);
         }
     }
     let value = field_value(report, obj, ctx, state, diag);
@@ -269,7 +271,103 @@ pub(crate) fn field_text_marked(
         }
         _ => None,
     };
-    (text, mark)
+    (text, mark, value)
+}
+
+/// First-match overrides produced by evaluating a field's Highlighting Expert rules (`0x00bf`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct HighlightStyle {
+    pub(crate) font_color: Option<Color>,
+    pub(crate) background_color: Option<Color>,
+    pub(crate) border_style: Option<rpt_model::LineStyle>,
+}
+
+/// Evaluate Highlighting Expert rules in stored order against `value`. Returns the first matching
+/// rule's non-default overrides, or `None` when no rule matches.
+pub(crate) fn eval_highlights(
+    rules: &[rpt_model::HighlightCondition],
+    value: &Value,
+) -> Option<HighlightStyle> {
+    if rules.is_empty() || matches!(value, Value::Null) {
+        return None;
+    }
+    for rule in rules {
+        if highlight_matches(rule, value) {
+            return Some(HighlightStyle {
+                font_color: rule.font_color,
+                background_color: rule.background_color,
+                border_style: (!matches!(rule.border_style, rpt_model::LineStyle::NoLine))
+                    .then_some(rule.border_style),
+            });
+        }
+    }
+    None
+}
+
+fn highlight_matches(rule: &rpt_model::HighlightCondition, value: &Value) -> bool {
+    use rpt_model::HighlightOperator as Op;
+    match value {
+        Value::Number(n) | Value::Currency(n) => {
+            let Ok(v1) = rule.value1.trim().parse::<f64>() else {
+                return false;
+            };
+            match rule.operator {
+                Op::Equal => (*n - v1).abs() <= 1e-9,
+                Op::NotEqual => (*n - v1).abs() > 1e-9,
+                Op::LessThan => *n < v1,
+                Op::LessOrEqual => *n <= v1,
+                Op::GreaterThan => *n > v1,
+                Op::GreaterOrEqual => *n >= v1,
+                Op::Between | Op::NotBetween => {
+                    let Ok(v2) = rule.value2.trim().parse::<f64>() else {
+                        return false;
+                    };
+                    let (lo, hi) = if v1 <= v2 { (v1, v2) } else { (v2, v1) };
+                    let inside = *n >= lo && *n <= hi;
+                    if rule.operator == Op::Between {
+                        inside
+                    } else {
+                        !inside
+                    }
+                }
+            }
+        }
+        Value::Str(s) => {
+            let lhs = s.to_lowercase();
+            let v1 = rule.value1.to_lowercase();
+            match rule.operator {
+                Op::Equal => lhs == v1,
+                Op::NotEqual => lhs != v1,
+                Op::LessThan => lhs < v1,
+                Op::LessOrEqual => lhs <= v1,
+                Op::GreaterThan => lhs > v1,
+                Op::GreaterOrEqual => lhs >= v1,
+                Op::Between | Op::NotBetween => {
+                    let v2 = rule.value2.to_lowercase();
+                    let (lo, hi) = if v1 <= v2 { (v1, v2) } else { (v2, v1) };
+                    let inside = lhs >= lo && lhs <= hi;
+                    if rule.operator == Op::Between {
+                        inside
+                    } else {
+                        !inside
+                    }
+                }
+            }
+        }
+        Value::Bool(b) => {
+            let target = match rule.value1.trim().to_ascii_lowercase().as_str() {
+                "true" | "1" => true,
+                "false" | "0" => false,
+                _ => return false,
+            };
+            match rule.operator {
+                Op::Equal => *b == target,
+                Op::NotEqual => *b != target,
+                _ => false,
+            }
+        }
+        _ => false,
+    }
 }
 
 /// The display string of a special field named by its bare placeholder (`PageNofM`, `PrintDate`, …),

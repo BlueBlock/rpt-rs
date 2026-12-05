@@ -12,14 +12,14 @@ use super::objects::{current_object, open_object, push_text_run, set_object_text
 use super::sections::current_section;
 use super::summary::{collect_summary_defs, SummaryDef};
 use super::{sections, DrawingShapeKind, RdRecord};
-use crate::build_model::record_values::colorref_or_white;
+use crate::build_model::record_values::{colorref, colorref_or_white};
 use crate::build_model::row_of;
 use crate::codec::RecordNode;
 use crate::field_table::table::{Cell, Row, Table, UNSET_FIELD_INDEX};
 use crate::field_table::tables as ft;
 use crate::model::{
-    Alignment, Area, AreaSectionKind, FieldRefKind, Group, ReportObject, ReportObjectKind,
-    TextObject, Twips,
+    Alignment, Area, AreaSectionKind, FieldRefKind, Group, HighlightCondition, HighlightOperator,
+    LineStyle, ReportObject, ReportObjectKind, TextObject, Twips,
 };
 use std::collections::BTreeMap;
 
@@ -136,6 +136,7 @@ impl<'a> RdWalk<'a> {
             RdRecord::FontColor => self.apply_font_color(node),
             RdRecord::Font => self.apply_font(node),
             RdRecord::FontCondition => self.apply_font_conditions(node),
+            RdRecord::HighlightCondition => self.apply_highlight_condition(node),
             RdRecord::FieldFormatBlock => self.apply_field_format(node),
 
             // The current text object's body, run by run.
@@ -469,6 +470,29 @@ impl<'a> RdWalk<'a> {
         let resolved = resolve_conditions(&condition_slots(&row), &self.conditions);
         if let Some(fc) = self.object().and_then(font_color_mut) {
             fc.condition_formulas.extend(resolved);
+        }
+    }
+
+    /// `0x00bf` — one Highlighting Expert rule attached to the current field object.
+    ///
+    /// A `COLORREF` whose top byte is non-zero (`0x02ffffff` = default / unchanged, `0xffffffff` =
+    /// no color) leaves that color attribute unchanged (`None`).
+    fn apply_highlight_condition(&mut self, node: &RecordNode) {
+        let row = self.row(&ft::HIGHLIGHT_CONDITION, node);
+        let Some(operator) = HighlightOperator::from_code(row.u("operator") as u8) else {
+            return;
+        };
+        let opt_color = |raw: u32| (raw >> 24 == 0).then(|| colorref(raw));
+        let cond = HighlightCondition {
+            operator,
+            value1: row.text("value1").to_owned(),
+            value2: row.text("value2").to_owned(),
+            font_color: opt_color(row.u("font_color")),
+            background_color: opt_color(row.u("background_color")),
+            border_style: LineStyle::from_code(row.u("border_style") as i32),
+        };
+        if let Some(ReportObjectKind::Field(f)) = self.object().map(|o| &mut o.kind) {
+            f.highlights.push(cond);
         }
     }
 

@@ -144,10 +144,12 @@ impl<'a> Formatter<'a> {
         state: &ResolveState,
         allow_grow: bool,
     ) -> Option<TextPlan> {
-        use crate::resolve::{cond, cond_color, field_text_marked, text_display};
+        use crate::resolve::{cond, cond_color, eval_highlights, field_text_marked, text_display};
         // Set by the `Field` arm below when the field prints one currency symbol per page; the plan
         // carries it so the emit path can record a fixup without resolving the value again.
         let mut currency = None;
+        let mut highlight_bg = None;
+        let mut highlight_border = None;
         // `reading_order` (Text/FieldHeading only) sets the paragraph's base direction; `paragraphs`
         // carries per-paragraph indentation for a text object (fields/headings have none).
         let (raw, font, color, kind, reading_order, paragraphs): (
@@ -158,26 +160,28 @@ impl<'a> Formatter<'a> {
             _,
             Option<&[Paragraph]>,
         ) = match &obj.kind {
-            ReportObjectKind::Field(f) => (
-                {
-                    let (text, mark) = field_text_marked(
-                        self.report,
-                        f,
-                        ctx,
-                        state,
-                        &self.locale,
-                        &self.diagnostics,
-                    );
-                    currency = mark;
-                    text
-                },
-                font_of(&f.font_color.font),
-                cond_color(&f.font_color.condition_formulas, cond::FONT_COLOR, ctx)
-                    .unwrap_or(f.font_color.color),
-                ObjectKind::Field,
-                ReadingOrder::LeftToRight,
-                None,
-            ),
+            ReportObjectKind::Field(f) => {
+                let (text, mark, value) =
+                    field_text_marked(self.report, f, ctx, state, &self.locale, &self.diagnostics);
+                currency = mark;
+                let mut color = cond_color(&f.font_color.condition_formulas, cond::FONT_COLOR, ctx)
+                    .unwrap_or(f.font_color.color);
+                if let Some(hl) = eval_highlights(&f.highlights, &value) {
+                    if let Some(fc) = hl.font_color {
+                        color = fc;
+                    }
+                    highlight_bg = hl.background_color;
+                    highlight_border = hl.border_style;
+                }
+                (
+                    text,
+                    font_of(&f.font_color.font),
+                    color,
+                    ObjectKind::Field,
+                    ReadingOrder::LeftToRight,
+                    None,
+                )
+            }
             ReportObjectKind::Text(t) => (
                 text_display(self.report, t, ctx, state, &self.locale, &self.diagnostics),
                 font_of(&t.font_color.font),
@@ -328,6 +332,8 @@ impl<'a> Formatter<'a> {
             color,
             kind,
             currency,
+            highlight_bg,
+            highlight_border,
         })
     }
 

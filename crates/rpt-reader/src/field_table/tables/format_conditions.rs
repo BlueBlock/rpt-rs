@@ -259,6 +259,27 @@ pub(crate) const FONT_CONDITION_FORMAT: Table = Table {
     ],
 };
 
+/// `0x00bf HighlightCondition` — one Highlighting Expert rule attached to a field object.
+///
+/// Carries the comparison operator byte, two length-prefixed threshold strings (`value1` and
+/// `value2`, the latter used by between / not-between), a leading flag byte, big-endian `COLORREF`
+/// values for font and background color (a non-zero high byte marks "no change / default"), and a
+/// trailing border-style code.
+pub(crate) const HIGHLIGHT_CONDITION: Table = Table {
+    dialect: Dialect::Contents,
+    rtype: 0x00bf,
+    name: "HighlightCondition",
+    fields: &[
+        Field::new("operator", Kind::U8),
+        Field::new("value1", Kind::Str),
+        Field::new("value2", Kind::Str),
+        Field::new("_flags", Kind::U8),
+        Field::new("font_color", Kind::U32Be),
+        Field::new("background_color", Kind::U32Be),
+        Field::new("border_style", Kind::U8),
+    ],
+};
+
 /// `0x0111 ObjectConnection` — one edge of the report designer's connection graph: the layout
 /// object a guideline is attached to, and the state of the attachment.
 ///

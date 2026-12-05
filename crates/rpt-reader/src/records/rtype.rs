@@ -131,6 +131,8 @@ numbers! {
     FONT_COLOR,
     /// An object's font conditional-format formula slot array.
     FONT_CONDITION_FORMAT,
+    /// A Highlighting Expert rule attached to a field object.
+    HIGHLIGHT_CONDITION,
     /// An object's font (name + size + weight).
     FONT,
 

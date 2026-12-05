@@ -118,6 +118,68 @@ impl FieldRefKind {
     }
 }
 
+/// Comparison operator of a Highlighting Expert condition (`HighlightCondition`, `0x00bf`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum HighlightOperator {
+    /// Field value equals `value1`.
+    #[default]
+    Equal,
+    /// Field value does not equal `value1`.
+    NotEqual,
+    /// Field value is less than `value1`.
+    LessThan,
+    /// Field value is less than or equal to `value1`.
+    LessOrEqual,
+    /// Field value is greater than `value1`.
+    GreaterThan,
+    /// Field value is greater than or equal to `value1`.
+    GreaterOrEqual,
+    /// Field value lies between `value1` and `value2` (inclusive).
+    Between,
+    /// Field value lies outside `[value1, value2]`.
+    NotBetween,
+}
+
+impl HighlightOperator {
+    /// Map the stored operator byte of a `HighlightCondition` record to a [`HighlightOperator`].
+    pub fn from_code(code: u8) -> Option<Self> {
+        match code {
+            0 => Some(Self::Equal),
+            1 => Some(Self::NotEqual),
+            2 => Some(Self::LessThan),
+            3 => Some(Self::LessOrEqual),
+            4 => Some(Self::GreaterThan),
+            5 => Some(Self::GreaterOrEqual),
+            6 => Some(Self::Between),
+            7 => Some(Self::NotBetween),
+            _ => None,
+        }
+    }
+}
+
+/// One Highlighting Expert rule attached to a [`FieldObject`] (`0x00bf`).
+///
+/// Rules are evaluated in stored order against the field's value; the first matching rule overrides
+/// any non-default font color, background color, or border style it carries.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct HighlightCondition {
+    /// Comparison applied to the field's value.
+    pub operator: HighlightOperator,
+    /// Primary comparison operand (stored as text; compared numerically when both sides parse as
+    /// numbers, otherwise case-insensitively as strings).
+    pub value1: String,
+    /// Upper bound operand for [`HighlightOperator::Between`] / [`HighlightOperator::NotBetween`].
+    pub value2: String,
+    /// Font color applied when the rule matches, or `None` to leave unchanged.
+    pub font_color: Option<Color>,
+    /// Background fill color applied when the rule matches, or `None` to leave unchanged.
+    pub background_color: Option<Color>,
+    /// Border line style applied when the rule matches (`LineStyle::NoLine` leaves unchanged).
+    pub border_style: crate::LineStyle,
+}
+
 /// SDK: `IFieldObject`.
 #[derive(Debug, Clone, PartialEq, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -142,6 +204,12 @@ pub struct FieldObject {
     /// identically have distinct codes — so this is the identity used to deduplicate
     /// `<SummaryFields>`. `None` for non-summary objects.
     pub summary_code: Option<u16>,
+    /// Highlighting Expert rules (`0x00bf`) evaluated in order against the field's value.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Vec::is_empty")
+    )]
+    pub highlights: Vec<HighlightCondition>,
 }
 
 /// One run within a text-object paragraph — the engine's `ISCRParagraphElement`. A run is either a

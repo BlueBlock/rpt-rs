@@ -176,6 +176,10 @@ pub(crate) struct TextPlan {
     /// pure data — a plan that is built and then discarded (a suppressed or blank band) records
     /// nothing, because the fixup is pushed by the emit path, not here.
     pub(crate) currency: Option<resolve::CurrencyMark>,
+    /// Optional Highlighting Expert background fill override (`0x00bf`).
+    pub(crate) highlight_bg: Option<Color>,
+    /// Optional Highlighting Expert border-style override (`0x00bf`).
+    pub(crate) highlight_border: Option<rpt_model::LineStyle>,
 }
 
 /// Lay out a whole report against its dataset, producing the paginated Page IR. Uses the
